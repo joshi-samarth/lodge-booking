@@ -77,10 +77,18 @@ export const logout = asyncHandler(async (req, res) => {
   });
 });
 
-export const forgotPassword = asyncHandler(async (req, _res) => {
-  await authService.forgotPassword(req.body);
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const result = await authService.forgotPassword(req.body);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 });
 
-export const resetPassword = asyncHandler(async (req, _res) => {
-  await authService.resetPassword(req.body);
+export const resetPassword = asyncHandler(async (req, res) => {
+  const result = await authService.resetPassword(req.body);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 });

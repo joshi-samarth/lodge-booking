@@ -442,12 +442,182 @@ export class AuthService {
     };
   }
 
-  async forgotPassword(_input) {
-    throw new AppError("Method not implemented - A10 forgot password pending", 501);
+  /**
+   * Request password reset OTP. Account-enumeration safe.
+   * @param {Object} input - { email }
+   */
+  async forgotPassword(input) {
+    const GENERIC_RESPONSE = {
+      message: "If an account exists for this email, password reset instructions have been sent.",
+    };
+
+    const normalizedEmail = input.email.toLowerCase().trim();
+
+    // 1. Look up user by email
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    // 2. Prevent account enumeration and handle Google-only accounts safely
+    if (!user || !user.passwordHash || user.authProvider === "GOOGLE") {
+      return GENERIC_RESPONSE;
+    }
+
+    // 3. Application-level resend cooldown protection
+    const latestOtp = await prisma.otpVerification.findFirst({
+      where: {
+        userId: user.id,
+        purpose: "PASSWORD_RESET",
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (latestOtp) {
+      const timeSinceCreatedMs = Date.now() - new Date(latestOtp.createdAt).getTime();
+      const cooldownMs = AUTH_CONSTANTS.RESEND_COOLDOWN_SECONDS * 1000;
+
+      if (timeSinceCreatedMs < cooldownMs) {
+        const remainingSeconds = Math.ceil((cooldownMs - timeSinceCreatedMs) / 1000);
+        throw new AppError(
+          `Please wait ${remainingSeconds} seconds before requesting a new password reset code.`,
+          429
+        );
+      }
+    }
+
+    // 4. Invalidate/expire previous active PASSWORD_RESET OTPs for this user
+    await prisma.otpVerification.updateMany({
+      where: {
+        userId: user.id,
+        purpose: "PASSWORD_RESET",
+        usedAt: null,
+        expiresAt: { gt: new Date() },
+      },
+      data: {
+        expiresAt: new Date(),
+      },
+    });
+
+    // 5. Generate secure OTP and store HMAC hash
+    const rawOtp = generateOtp();
+    const otpHash = hashOtp(rawOtp);
+    const expiresAt = new Date(
+      Date.now() + AUTH_CONSTANTS.OTP_EXPIRY_MINUTES * 60 * 1000
+    );
+
+    await prisma.otpVerification.create({
+      data: {
+        userId: user.id,
+        otpHash,
+        purpose: "PASSWORD_RESET",
+        expiresAt,
+        attempts: 0,
+      },
+    });
+
+    // 6. Send password reset email
+    try {
+      await emailService.sendPasswordResetOtp({
+        email: user.email,
+        name: user.name,
+        otp: rawOtp,
+      });
+    } catch (error) {
+      console.error("Failed to send password reset email:", error);
+    }
+
+    return GENERIC_RESPONSE;
   }
 
-  async resetPassword(_input) {
-    throw new AppError("Method not implemented - A10 reset password pending", 501);
+  /**
+   * Reset user password using valid PASSWORD_RESET OTP. Atomically updates password, marks OTP as used, and revokes all active user sessions.
+   * @param {Object} input - { email, otp, newPassword }
+   */
+  async resetPassword(input) {
+    const normalizedEmail = input.email.toLowerCase().trim();
+
+    // 1. Find user by email
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (!user || !user.passwordHash) {
+      throw new AppError("Invalid email or reset code", 400);
+    }
+
+    // 2. Find latest PASSWORD_RESET OTP for user (OTP Purpose Isolation)
+    const otpRecord = await prisma.otpVerification.findFirst({
+      where: {
+        userId: user.id,
+        purpose: "PASSWORD_RESET",
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!otpRecord || otpRecord.usedAt !== null) {
+      throw new AppError("Invalid or expired reset code", 400);
+    }
+
+    // 3. Check expiration
+    if (otpRecord.expiresAt < new Date()) {
+      throw new AppError("Reset code has expired. Please request a new code.", 400);
+    }
+
+    // 4. Check maximum attempts
+    if (otpRecord.attempts >= AUTH_CONSTANTS.OTP_MAX_ATTEMPTS) {
+      throw new AppError(
+        "Maximum reset attempts exceeded. Please request a new reset code.",
+        400
+      );
+    }
+
+    // 5. Compare submitted OTP securely with stored hash
+    const isValid = verifyOtpHash(input.otp, otpRecord.otpHash);
+
+    if (!isValid) {
+      const updatedAttempts = otpRecord.attempts + 1;
+      await prisma.otpVerification.update({
+        where: { id: otpRecord.id },
+        data: { attempts: updatedAttempts },
+      });
+
+      if (updatedAttempts >= AUTH_CONSTANTS.OTP_MAX_ATTEMPTS) {
+        throw new AppError(
+          "Maximum reset attempts exceeded. Please request a new reset code.",
+          400
+        );
+      }
+
+      throw new AppError("Invalid reset code", 400);
+    }
+
+    // 6. Hash new password
+    const newPasswordHash = await hashPassword(input.newPassword);
+
+    // 7. Atomic Database Transaction: update password, mark OTP used, revoke ALL user sessions
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: newPasswordHash },
+      }),
+      prisma.otpVerification.update({
+        where: { id: otpRecord.id },
+        data: { usedAt: new Date() },
+      }),
+      prisma.session.updateMany({
+        where: {
+          userId: user.id,
+          revokedAt: null,
+        },
+        data: {
+          revokedAt: new Date(),
+        },
+      }),
+    ]);
+
+    return {
+      message: "Password reset successfully. You can now log in with your new password.",
+    };
   }
 }
 
