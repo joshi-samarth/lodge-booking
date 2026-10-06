@@ -9,8 +9,9 @@ import {
   hashRefreshToken,
 } from "../../utils/token.js";
 import { verifyGoogleToken } from "../../utils/google.js";
-import { emailService } from "../../services/email.service.js";
+import { emailService, maskEmail } from "../../services/email.service.js";
 import { AUTH_CONSTANTS } from "./auth.constants.js";
+import { logger } from "../../utils/logger.js";
 
 export class AuthService {
   /**
@@ -62,6 +63,17 @@ export class AuthService {
       },
     });
 
+    logger.info(
+      {
+        event: "auth.otp.created",
+        purpose: "EMAIL_VERIFICATION",
+        userId: user.id,
+        email: maskEmail(user.email),
+        expiresAt,
+      },
+      "Email verification OTP created for user registration."
+    );
+
     // 6. Send verification email
     try {
       await emailService.sendVerificationOtp({
@@ -70,7 +82,15 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      console.error("Failed to send verification email during registration:", error);
+      logger.error(
+        {
+          event: "auth.email.send.failed",
+          userId: user.id,
+          email: maskEmail(user.email),
+          errorMessage: error.message,
+        },
+        "Failed to send verification email during registration."
+      );
     }
 
     // 7. Return safe response without sensitive fields
@@ -245,6 +265,17 @@ export class AuthService {
       },
     });
 
+    logger.info(
+      {
+        event: "auth.otp.created",
+        purpose: "EMAIL_VERIFICATION",
+        userId: user.id,
+        email: maskEmail(user.email),
+        expiresAt,
+      },
+      "Resend email verification OTP created."
+    );
+
     // 6. Send verification email
     try {
       await emailService.sendVerificationOtp({
@@ -253,7 +284,15 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      console.error("Failed to resend verification email:", error);
+      logger.error(
+        {
+          event: "auth.email.send.failed",
+          userId: user.id,
+          email: maskEmail(user.email),
+          errorMessage: error.message,
+        },
+        "Failed to resend verification email."
+      );
       throw new AppError("Failed to send verification email. Please try again later.", 500);
     }
 
@@ -419,6 +458,16 @@ export class AuthService {
         expiresAt,
       },
     });
+
+    logger.info(
+      {
+        event: "auth.google.session.created",
+        userId: user.id,
+        role: user.role,
+        email: maskEmail(user.email),
+      },
+      "Google authentication session created successfully."
+    );
 
     return {
       accessToken,
@@ -621,6 +670,17 @@ export class AuthService {
       },
     });
 
+    logger.info(
+      {
+        event: "auth.otp.created",
+        purpose: "PASSWORD_RESET",
+        userId: user.id,
+        email: maskEmail(user.email),
+        expiresAt,
+      },
+      "Password reset OTP created."
+    );
+
     // 6. Send password reset email
     try {
       await emailService.sendPasswordResetOtp({
@@ -629,7 +689,15 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      console.error("Failed to send password reset email:", error);
+      logger.error(
+        {
+          event: "auth.email.send.failed",
+          userId: user.id,
+          email: maskEmail(user.email),
+          errorMessage: error.message,
+        },
+        "Failed to send password reset email."
+      );
     }
 
     return GENERIC_RESPONSE;

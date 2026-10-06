@@ -1,0 +1,194 @@
+import { useState, useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { verifyEmailSchema } from '../../schemas/auth.schema.js';
+import { authApi } from '../../api/auth.api.js';
+import { getErrorMessage } from '../../utils/error.js';
+import Input from '../../components/ui/Input.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+
+const RESEND_COOLDOWN_SECONDS = 60;
+
+// Utility to mask email for UI display (e.g. j***e@example.com)
+function maskEmail(email) {
+  if (!email || !email.includes('@')) return email;
+  const [user, domain] = email.split('@');
+  if (user.length <= 2) {
+    return `${user[0]}***@${domain}`;
+  }
+  return `${user[0]}***${user[user.length - 1]}@${domain}`;
+}
+
+export default function VerifyEmailPage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Retrieve email passed via router navigation state if available
+  const [email, setEmail] = useState(location.state?.email || '');
+  const [cooldown, setCooldown] = useState(0);
+  const [successMessage, setSuccessMessage] = useState('');
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(verifyEmailSchema),
+    defaultValues: {
+      email: email,
+      otp: '',
+    },
+  });
+
+  // Sync email in form state if email changes
+  useEffect(() => {
+    if (email) {
+      setValue('email', email);
+    }
+  }, [email, setValue]);
+
+  // Countdown timer effect
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const timer = setInterval(() => {
+      setCooldown((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [cooldown]);
+
+  // Verify OTP Mutation
+  const verifyMutation = useMutation({
+    mutationFn: (data) => authApi.verifyEmail(data),
+    onSuccess: () => {
+      setSuccessMessage('Email verified successfully! Redirecting to sign in...');
+      setTimeout(() => {
+        navigate('/login', {
+          state: {
+            email: email,
+            message: 'Email verified successfully. Please sign in.',
+          },
+        });
+      }, 1500);
+    },
+  });
+
+  // Resend OTP Mutation
+  const resendMutation = useMutation({
+    mutationFn: (data) => authApi.resendOtp(data),
+    onSuccess: () => {
+      setSuccessMessage('A new 6-digit verification code has been sent to your email.');
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+    },
+  });
+
+  const onVerifySubmit = (data) => {
+    setSuccessMessage('');
+    verifyMutation.mutate(data);
+  };
+
+  const handleResendClick = () => {
+    if (!email || cooldown > 0 || resendMutation.isPending) return;
+    setSuccessMessage('');
+    resendMutation.mutate({ email });
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-bold text-slate-900 text-center">Verify Your Email</h2>
+        {email ? (
+          <p className="mt-1 text-sm text-slate-600 text-center">
+            Enter the 6-digit code sent to{' '}
+            <span className="font-semibold text-slate-900">{maskEmail(email)}</span>
+          </p>
+        ) : (
+          <p className="mt-1 text-sm text-slate-600 text-center">
+            Please enter your email address and verification code below.
+          </p>
+        )}
+      </div>
+
+      {successMessage && <Alert type="success" message={successMessage} />}
+      {verifyMutation.isError && (
+        <Alert type="error" message={getErrorMessage(verifyMutation.error)} />
+      )}
+      {resendMutation.isError && (
+        <Alert type="error" message={getErrorMessage(resendMutation.error)} />
+      )}
+
+      <form onSubmit={handleSubmit(onVerifySubmit)} className="space-y-4" noValidate>
+        {!location.state?.email && (
+          <Input
+            id="email"
+            label="Email Address"
+            type="email"
+            autoComplete="email"
+            placeholder="name@example.com"
+            disabled={verifyMutation.isPending}
+            error={errors.email?.message}
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setValue('email', e.target.value);
+            }}
+          />
+        )}
+
+        <Input
+          id="otp"
+          label="Verification Code"
+          type="text"
+          inputMode="numeric"
+          pattern="\d*"
+          maxLength={6}
+          autoComplete="one-time-code"
+          placeholder="123456"
+          helperText="6-digit code expires in 5 minutes"
+          disabled={verifyMutation.isPending}
+          error={errors.otp?.message}
+          {...register('otp')}
+        />
+
+        <Button
+          type="submit"
+          className="w-full mt-2"
+          isLoading={verifyMutation.isPending}
+          disabled={!email}
+        >
+          Verify Email
+        </Button>
+      </form>
+
+      <div className="pt-4 border-t border-slate-100 flex flex-col items-center gap-3 text-sm">
+        <button
+          type="button"
+          onClick={handleResendClick}
+          disabled={cooldown > 0 || resendMutation.isPending || !email}
+          className="font-medium text-indigo-600 hover:text-indigo-500 disabled:text-slate-400 disabled:cursor-not-allowed transition"
+        >
+          {resendMutation.isPending
+            ? 'Sending code...'
+            : cooldown > 0
+            ? `Resend code in ${cooldown}s`
+            : "Didn't receive code? Resend"}
+        </button>
+
+        <div className="text-xs text-slate-500 flex gap-2">
+          <Link to="/register" className="hover:text-indigo-600">
+            Back to Register
+          </Link>
+          <span>•</span>
+          <Link to="/login" className="hover:text-indigo-600">
+            Sign In
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

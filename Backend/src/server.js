@@ -1,18 +1,26 @@
 import app from "./app.js";
 import { prisma } from "./config/prisma.js";
+import { config, validateConfig } from "./config/index.js";
+import { emailService } from "./services/email.service.js";
+import { logger } from "./utils/logger.js";
 
-const PORT = process.env.PORT || 3000;
+const PORT = config.port;
 
 async function startServer() {
   try {
+    validateConfig();
+
     await prisma.$connect();
-    console.log("Successfully connected to MySQL database via Prisma.");
+    logger.info("Successfully connected to MySQL database via Prisma.");
+
+    // Perform SMTP diagnostic check on startup
+    await emailService.verifyConnection();
 
     app.listen(PORT, () => {
-      console.log(`Server is running on http://localhost:${PORT}`);
+      logger.info({ port: PORT, env: config.nodeEnv }, `Server is running on http://localhost:${PORT}`);
     });
   } catch (error) {
-    console.error("Failed to connect to MySQL database:", error);
+    logger.error({ err: error }, "Failed to start server");
     process.exit(1);
   }
 }
