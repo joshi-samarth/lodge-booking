@@ -2,6 +2,7 @@ export const config = {
   port: process.env.PORT || 3000,
   nodeEnv: process.env.NODE_ENV || "development",
   frontendUrl: process.env.FRONTEND_URL || "http://localhost:5173",
+  googleClientId: process.env.GOOGLE_CLIENT_ID || "",
   otpSecret: process.env.OTP_SECRET || "default_otp_secret_key_change_in_production",
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET || "default_jwt_access_secret_change_in_production",

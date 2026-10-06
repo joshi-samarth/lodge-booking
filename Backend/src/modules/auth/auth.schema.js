@@ -68,6 +68,15 @@ export const loginSchema = z.object({
   }),
 });
 
+export const googleAuthSchema = z.object({
+  body: z.object({
+    credential: z
+      .string({ message: "Credential must be a string" })
+      .trim()
+      .min(1, "Google credential token is required"),
+  }),
+});
+
 export const forgotPasswordSchema = z.object({
   body: z.object({
     email: emailSchema,

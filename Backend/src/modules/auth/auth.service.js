@@ -8,6 +8,7 @@ import {
   generateRefreshToken,
   hashRefreshToken,
 } from "../../utils/token.js";
+import { verifyGoogleToken } from "../../utils/google.js";
 import { emailService } from "../../services/email.service.js";
 import { AUTH_CONSTANTS } from "./auth.constants.js";
 
@@ -314,6 +315,111 @@ export class AuthService {
     });
 
     // 7. Return safe information
+    return {
+      accessToken,
+      rawRefreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        emailVerified: user.emailVerified,
+        profileImage: user.profileImage,
+      },
+    };
+  }
+
+  /**
+   * Authenticate user using verified Google credential ID token.
+   * Handles user creation, safe account linking, and session creation.
+   * @param {Object} input - { credential }
+   */
+  async googleAuth(input) {
+    let payload;
+    try {
+      payload = await verifyGoogleToken(input.credential);
+    } catch {
+      throw new AppError("Invalid or unverified Google token", 401);
+    }
+
+    if (!payload || !payload.email || !payload.sub) {
+      throw new AppError("Invalid Google identity payload", 401);
+    }
+
+    if (!payload.email_verified) {
+      throw new AppError("Google email is not verified", 401);
+    }
+
+    const normalizedEmail = payload.email.toLowerCase().trim();
+    const googleSub = payload.sub;
+
+    // 1. Check for existing User by googleId
+    let user = await prisma.user.findUnique({
+      where: { googleId: googleSub },
+    });
+
+    if (user && user.email !== normalizedEmail) {
+      throw new AppError("Google identity conflict detected", 400);
+    }
+
+    // 2. If not found by googleId, check by normalized email
+    if (!user) {
+      const existingEmailUser = await prisma.user.findUnique({
+        where: { email: normalizedEmail },
+      });
+
+      if (existingEmailUser) {
+        if (existingEmailUser.googleId && existingEmailUser.googleId !== googleSub) {
+          throw new AppError("Account is already linked to a different Google account", 400);
+        }
+
+        // Safe Account Linking: Link googleId to existing user (preserving password, role, etc.)
+        user = await prisma.user.update({
+          where: { id: existingEmailUser.id },
+          data: {
+            googleId: googleSub,
+            emailVerified: true,
+            profileImage: existingEmailUser.profileImage || payload.picture || null,
+          },
+        });
+      } else {
+        // Create new Google User
+        user = await prisma.user.create({
+          data: {
+            name: payload.name || "Google User",
+            email: normalizedEmail,
+            googleId: googleSub,
+            passwordHash: null,
+            authProvider: "GOOGLE",
+            emailVerified: true,
+            profileImage: payload.picture || null,
+            role: "CUSTOMER", // All self-registered users are CUSTOMER
+          },
+        });
+      }
+    }
+
+    // 3. Create Session & Tokens using exact same infrastructure as normal login
+    const accessToken = generateAccessToken({
+      sub: user.id,
+      role: user.role,
+    });
+
+    const rawRefreshToken = generateRefreshToken();
+    const refreshTokenHash = hashRefreshToken(rawRefreshToken);
+    const expiresAt = new Date(
+      Date.now() + config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000
+    );
+
+    await prisma.session.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash,
+        expiresAt,
+      },
+    });
+
     return {
       accessToken,
       rawRefreshToken,

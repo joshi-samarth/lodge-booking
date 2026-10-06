@@ -7,6 +7,7 @@ import {
   verifyEmailSchema,
   resendOtpSchema,
   loginSchema,
+  googleAuthSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
 } from "./auth.schema.js";
@@ -18,6 +19,7 @@ router.post("/verify-email", validateRequest(verifyEmailSchema), authController.
 router.post("/resend-otp", validateRequest(resendOtpSchema), authController.resendOtp);
 
 router.post("/login", validateRequest(loginSchema), authController.login);
+router.post("/google", validateRequest(googleAuthSchema), authController.googleAuth);
 router.post("/refresh", authController.refresh);
 router.post("/logout", authController.logout);
 

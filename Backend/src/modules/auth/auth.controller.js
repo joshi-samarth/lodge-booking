@@ -41,6 +41,20 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
+export const googleAuth = asyncHandler(async (req, res) => {
+  const { accessToken, rawRefreshToken, user } = await authService.googleAuth(req.body);
+
+  res.cookie(config.refreshToken.cookieName, rawRefreshToken, getRefreshCookieOptions());
+
+  res.status(200).json({
+    success: true,
+    data: {
+      accessToken,
+      user,
+    },
+  });
+});
+
 export const refresh = asyncHandler(async (req, res) => {
   const rawRefreshToken = req.cookies[config.refreshToken.cookieName];
   const { accessToken, newRawRefreshToken } = await authService.refresh(rawRefreshToken);
