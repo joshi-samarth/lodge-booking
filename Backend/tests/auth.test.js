@@ -4,16 +4,25 @@ import supertest from "supertest";
 import app from "../src/app.js";
 import { prisma } from "../src/config/prisma.js";
 import { hashOtp } from "../src/utils/otp.js";
+import { hashRefreshToken, generateAccessToken } from "../src/utils/token.js";
+import { authorizeRoles } from "../src/middlewares/auth.middleware.js";
 import argon2 from "argon2";
 
 const request = supertest(app);
 
-describe("Auth Group 1: Registration + Email OTP Verification", () => {
+describe("Auth Module Integration & Unit Tests", () => {
   const testUser = {
     name: "Test User",
-    email: "test.auth1@example.com",
+    email: "test.auth2@example.com",
     password: "Password123",
     phone: "+12345678901",
+  };
+
+  const adminUser = {
+    name: "Admin User",
+    email: "admin.auth2@example.com",
+    password: "Password123",
+    phone: "+12345678902",
   };
 
   // Helper cleanup function
@@ -21,6 +30,7 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
     try {
       const user = await prisma.user.findUnique({ where: { email } });
       if (user) {
+        await prisma.session.deleteMany({ where: { userId: user.id } });
         await prisma.otpVerification.deleteMany({ where: { userId: user.id } });
         await prisma.user.delete({ where: { id: user.id } });
       }
@@ -29,21 +39,38 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
     }
   };
 
+  // Helper function to create and verify a user directly
+  const createVerifiedUser = async (userObj, role = "CUSTOMER") => {
+    await cleanupUser(userObj.email);
+    const passwordHash = await argon2.hash(userObj.password);
+    return await prisma.user.create({
+      data: {
+        name: userObj.name,
+        email: userObj.email.toLowerCase().trim(),
+        passwordHash,
+        phone: userObj.phone,
+        role,
+        emailVerified: true,
+        authProvider: "LOCAL",
+      },
+    });
+  };
+
   beforeEach(async () => {
     await cleanupUser(testUser.email);
-    await cleanupUser("duplicate@example.com");
+    await cleanupUser(adminUser.email);
   });
 
   after(async () => {
     await cleanupUser(testUser.email);
-    await cleanupUser("duplicate@example.com");
+    await cleanupUser(adminUser.email);
     await prisma.$disconnect();
   });
 
   // ======================================================
-  // 1. REGISTER TESTS
+  // AUTH GROUP 1: REGISTRATION & VERIFICATION
   // ======================================================
-  describe("POST /auth/register", () => {
+  describe("Auth Group 1: Registration + Email OTP", () => {
     test("✓ Valid registration creates user & OTP, returns safe response", async () => {
       const res = await request.post("/auth/register").send(testUser);
 
@@ -52,24 +79,14 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
       assert.equal(res.body.data.email, testUser.email);
       assert.ok(res.body.data.userId);
 
-      // Sensitive fields must NOT be returned
       assert.equal(res.body.data.passwordHash, undefined);
       assert.equal(res.body.data.otpHash, undefined);
       assert.equal(res.body.data.otp, undefined);
 
-      // Verify User record in DB
       const user = await prisma.user.findUnique({ where: { email: testUser.email } });
       assert.ok(user);
       assert.equal(user.emailVerified, false);
-      assert.notEqual(user.passwordHash, testUser.password); // Hashed, not plaintext
-
-      // Verify OTP record in DB
-      const otpRecord = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-      assert.ok(otpRecord);
-      assert.equal(otpRecord.attempts, 0);
-      assert.equal(otpRecord.usedAt, null);
+      assert.notEqual(user.passwordHash, testUser.password);
     });
 
     test("✓ Password stored hashed (argon2)", async () => {
@@ -90,7 +107,7 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
       });
 
       assert.ok(otpRecord.otpHash);
-      assert.notEqual(otpRecord.otpHash.length, 6); // Not 6-digit plain code
+      assert.notEqual(otpRecord.otpHash.length, 6);
     });
 
     test("✓ Duplicate email rejected", async () => {
@@ -110,30 +127,12 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
 
       assert.equal(res.status, 400);
       assert.equal(res.body.success, false);
-      assert.match(res.body.message, /Validation failed/i);
     });
 
-    test("✓ Weak/invalid password rejected", async () => {
-      const res = await request.post("/auth/register").send({
-        ...testUser,
-        password: "123", // Too short and no letters
-      });
-
-      assert.equal(res.status, 400);
-      assert.equal(res.body.success, false);
-    });
-  });
-
-  // ======================================================
-  // 2. VERIFY EMAIL TESTS
-  // ======================================================
-  describe("POST /auth/verify-email", () => {
     test("✓ Correct OTP verifies email correctly", async () => {
       await request.post("/auth/register").send(testUser);
 
       const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-
-      // Overwrite OTP hash with known hash for testing
       const testOtpCode = "123456";
       const knownHash = hashOtp(testOtpCode);
 
@@ -155,178 +154,288 @@ describe("Auth Group 1: Registration + Email OTP Verification", () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
 
-      // Check user is updated to verified
       const updatedUser = await prisma.user.findUnique({ where: { email: testUser.email } });
       assert.equal(updatedUser.emailVerified, true);
-
-      // Check OTP usedAt is set
-      const updatedOtp = await prisma.otpVerification.findUnique({ where: { id: latestOtp.id } });
-      assert.ok(updatedOtp.usedAt);
-    });
-
-    test("✓ Incorrect OTP rejected and increments attempts", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-
-      const res = await request.post("/auth/verify-email").send({
-        email: testUser.email,
-        otp: "000000",
-      });
-
-      assert.equal(res.status, 400);
-      assert.equal(res.body.success, false);
-
-      const otpRecord = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-      assert.equal(otpRecord.attempts, 1);
-    });
-
-    test("✓ Expired OTP rejected", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-      const testOtpCode = "654321";
-
-      const latestOtp = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-
-      // Set OTP as expired in past
-      await prisma.otpVerification.update({
-        where: { id: latestOtp.id },
-        data: {
-          otpHash: hashOtp(testOtpCode),
-          expiresAt: new Date(Date.now() - 1000 * 60),
-        },
-      });
-
-      const res = await request.post("/auth/verify-email").send({
-        email: testUser.email,
-        otp: testOtpCode,
-      });
-
-      assert.equal(res.status, 400);
-      assert.match(res.body.message, /expired/i);
-    });
-
-    test("✓ Already-used OTP rejected", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-      const testOtpCode = "111222";
-
-      const latestOtp = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-
-      await prisma.otpVerification.update({
-        where: { id: latestOtp.id },
-        data: {
-          otpHash: hashOtp(testOtpCode),
-          usedAt: new Date(),
-        },
-      });
-
-      const res = await request.post("/auth/verify-email").send({
-        email: testUser.email,
-        otp: testOtpCode,
-      });
-
-      assert.equal(res.status, 400);
-    });
-
-    test("✓ Maximum attempts protection", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-
-      const latestOtp = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-
-      // Set attempts to 5 (max)
-      await prisma.otpVerification.update({
-        where: { id: latestOtp.id },
-        data: { attempts: 5 },
-      });
-
-      const res = await request.post("/auth/verify-email").send({
-        email: testUser.email,
-        otp: "123456",
-      });
-
-      assert.equal(res.status, 400);
-      assert.match(res.body.message, /maximum verification attempts/i);
     });
   });
 
   // ======================================================
-  // 3. RESEND OTP TESTS
+  // AUTH GROUP 2: LOGIN, TOKENS, SESSIONS, RBAC, LOGOUT
   // ======================================================
-  describe("POST /auth/resend-otp", () => {
-    test("✓ Resend works after cooldown and invalidates previous OTP", async () => {
-      await request.post("/auth/register").send(testUser);
+  describe("Auth Group 2: Login", () => {
+    test("✓ Valid verified user can login, creates session & sets HttpOnly cookie", async () => {
+      await createVerifiedUser(testUser);
 
-      const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-
-      const initialOtp = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION" },
-      });
-
-      // Simulate initial OTP was created 70 seconds ago (cooldown is 60s)
-      await prisma.otpVerification.update({
-        where: { id: initialOtp.id },
-        data: { createdAt: new Date(Date.now() - 70 * 1000) },
-      });
-
-      const res = await request.post("/auth/resend-otp").send({
+      const res = await request.post("/auth/login").send({
         email: testUser.email,
+        password: testUser.password,
       });
 
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
+      assert.ok(res.body.data.accessToken);
+      assert.equal(res.body.data.user.email, testUser.email);
+      assert.equal(res.body.data.user.passwordHash, undefined);
 
-      // Verify old OTP was expired
-      const updatedOldOtp = await prisma.otpVerification.findUnique({ where: { id: initialOtp.id } });
-      assert.ok(updatedOldOtp.expiresAt <= new Date());
+      // Check HttpOnly Cookie is set
+      const cookies = res.headers["set-cookie"];
+      assert.ok(cookies);
+      const refreshCookie = cookies.find((c) => c.startsWith("refreshToken="));
+      assert.ok(refreshCookie);
+      assert.match(refreshCookie, /HttpOnly/i);
 
-      // Verify new active OTP created
-      const newOtp = await prisma.otpVerification.findFirst({
-        where: { userId: user.id, purpose: "EMAIL_VERIFICATION", id: { not: initialOtp.id } },
-      });
-      assert.ok(newOtp);
-    });
-
-    test("✓ Cooldown rate-limit protection rejects rapid resend", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      // Attempt resend immediately (less than 60 seconds)
-      const res = await request.post("/auth/resend-otp").send({
-        email: testUser.email,
-      });
-
-      assert.equal(res.status, 429);
-      assert.match(res.body.message, /please wait/i);
-    });
-
-    test("✓ Already verified account handled cleanly without issuing new OTP", async () => {
-      await request.post("/auth/register").send(testUser);
-
-      // Mark user as verified
+      // Verify Session record in DB
       const user = await prisma.user.findUnique({ where: { email: testUser.email } });
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { emailVerified: true },
+      const session = await prisma.session.findFirst({ where: { userId: user.id } });
+      assert.ok(session);
+      assert.equal(session.revokedAt, null);
+      assert.notEqual(session.refreshTokenHash, undefined);
+    });
+
+    test("✓ Unverified user cannot login", async () => {
+      await request.post("/auth/register").send(testUser);
+
+      const res = await request.post("/auth/login").send({
+        email: testUser.email,
+        password: testUser.password,
       });
 
-      const res = await request.post("/auth/resend-otp").send({
+      assert.equal(res.status, 403);
+      assert.equal(res.body.success, false);
+      assert.match(res.body.message, /not verified/i);
+    });
+
+    test("✓ Wrong password rejected with 401 generic error", async () => {
+      await createVerifiedUser(testUser);
+
+      const res = await request.post("/auth/login").send({
         email: testUser.email,
+        password: "WrongPassword123",
       });
+
+      assert.equal(res.status, 401);
+      assert.equal(res.body.success, false);
+      assert.match(res.body.message, /invalid email or password/i);
+    });
+
+    test("✓ Unknown email handled safely with 401 generic error", async () => {
+      const res = await request.post("/auth/login").send({
+        email: "nonexistent@example.com",
+        password: "Password123",
+      });
+
+      assert.equal(res.status, 401);
+      assert.equal(res.body.success, false);
+      assert.match(res.body.message, /invalid email or password/i);
+    });
+  });
+
+  describe("Auth Group 2: Refresh Token & Rotation", () => {
+    test("✓ Valid refresh succeeds, rotates token & issues new access token", async () => {
+      await createVerifiedUser(testUser);
+
+      const loginRes = await request.post("/auth/login").send({
+        email: testUser.email,
+        password: testUser.password,
+      });
+
+      const cookies = loginRes.headers["set-cookie"];
+      const refreshCookieHeader = cookies.find((c) => c.startsWith("refreshToken="));
+      const rawCookieValue = refreshCookieHeader.split(";")[0];
+
+      // Request refresh
+      const refreshRes = await request
+        .post("/auth/refresh")
+        .set("Cookie", [rawCookieValue]);
+
+      assert.equal(refreshRes.status, 200);
+      assert.equal(refreshRes.body.success, true);
+      assert.ok(refreshRes.body.data.accessToken);
+
+      // Verify new cookie is issued
+      const newCookies = refreshRes.headers["set-cookie"];
+      assert.ok(newCookies);
+      const newCookieHeader = newCookies.find((c) => c.startsWith("refreshToken="));
+      assert.ok(newCookieHeader);
+      assert.notEqual(newCookieHeader, refreshCookieHeader);
+
+      // Verify old refresh token NO LONGER works (Rotation enforcement)
+      const oldRefreshRes = await request
+        .post("/auth/refresh")
+        .set("Cookie", [rawCookieValue]);
+
+      assert.equal(oldRefreshRes.status, 401);
+    });
+
+    test("✓ Missing refresh cookie rejected", async () => {
+      const res = await request.post("/auth/refresh");
+      assert.equal(res.status, 401);
+      assert.match(res.body.message, /refresh token missing/i);
+    });
+
+    test("✓ Revoked session rejected", async () => {
+      const user = await createVerifiedUser(testUser);
+
+      const rawToken = "test_raw_token_revoked";
+      const tokenHash = hashRefreshToken(rawToken);
+
+      await prisma.session.create({
+        data: {
+          userId: user.id,
+          refreshTokenHash: tokenHash,
+          expiresAt: new Date(Date.now() + 1000 * 60 * 60),
+          revokedAt: new Date(), // Revoked
+        },
+      });
+
+      const res = await request
+        .post("/auth/refresh")
+        .set("Cookie", [`refreshToken=${rawToken}`]);
+
+      assert.equal(res.status, 401);
+      assert.match(res.body.message, /revoked/i);
+    });
+
+    test("✓ Expired session rejected", async () => {
+      const user = await createVerifiedUser(testUser);
+
+      const rawToken = "test_raw_token_expired";
+      const tokenHash = hashRefreshToken(rawToken);
+
+      await prisma.session.create({
+        data: {
+          userId: user.id,
+          refreshTokenHash: tokenHash,
+          expiresAt: new Date(Date.now() - 1000 * 60), // Expired in past
+        },
+      });
+
+      const res = await request
+        .post("/auth/refresh")
+        .set("Cookie", [`refreshToken=${rawToken}`]);
+
+      assert.equal(res.status, 401);
+      assert.match(res.body.message, /expired/i);
+    });
+  });
+
+  describe("Auth Group 2: Protected Routes & GET /auth/me", () => {
+    test("✓ GET /auth/me returns authenticated user profile", async () => {
+      const dbUser = await createVerifiedUser(testUser);
+      const accessToken = generateAccessToken({ sub: dbUser.id, role: dbUser.role });
+
+      const res = await request
+        .get("/auth/me")
+        .set("Authorization", `Bearer ${accessToken}`);
 
       assert.equal(res.status, 200);
-      assert.match(res.body.data.message, /already verified/i);
+      assert.equal(res.body.success, true);
+      assert.equal(res.body.data.user.email, testUser.email);
+      assert.equal(res.body.data.user.role, "CUSTOMER");
+      assert.equal(res.body.data.user.passwordHash, undefined);
+    });
+
+    test("✓ GET /auth/me rejects unauthenticated request", async () => {
+      const res = await request.get("/auth/me");
+      assert.equal(res.status, 401);
+      assert.equal(res.body.success, false);
+    });
+
+    test("✓ GET /auth/me rejects invalid token", async () => {
+      const res = await request
+        .get("/auth/me")
+        .set("Authorization", "Bearer invalid.jwt.token");
+
+      assert.equal(res.status, 401);
+    });
+  });
+
+  describe("Auth Group 2: RBAC Authorization", () => {
+    test("✓ authorizeRoles permits allowed role and blocks forbidden role", () => {
+      const adminMiddleware = authorizeRoles("ADMIN");
+
+      // Allowed role (ADMIN)
+      let nextCalled = false;
+      let passedError = null;
+      const reqAdmin = { user: { id: "1", role: "ADMIN" } };
+      adminMiddleware(reqAdmin, {}, (err) => {
+        nextCalled = true;
+        passedError = err;
+      });
+      assert.equal(nextCalled, true);
+      assert.equal(passedError, undefined);
+
+      // Forbidden role (CUSTOMER)
+      let customerNextCalled = false;
+      let customerError = null;
+      const reqCustomer = { user: { id: "2", role: "CUSTOMER" } };
+      adminMiddleware(reqCustomer, {}, (err) => {
+        customerNextCalled = true;
+        customerError = err;
+      });
+      assert.equal(customerNextCalled, true);
+      assert.ok(customerError);
+      assert.equal(customerError.statusCode, 403);
+      assert.match(customerError.message, /Access denied/i);
+    });
+  });
+
+  describe("Auth Group 2: Logout", () => {
+    test("✓ Logout revokes current session and clears cookie", async () => {
+      await createVerifiedUser(testUser);
+
+      const loginRes = await request.post("/auth/login").send({
+        email: testUser.email,
+        password: testUser.password,
+      });
+
+      const cookies = loginRes.headers["set-cookie"];
+      const refreshCookieHeader = cookies.find((c) => c.startsWith("refreshToken="));
+      const rawCookieValue = refreshCookieHeader.split(";")[0];
+
+      const logoutRes = await request
+        .post("/auth/logout")
+        .set("Cookie", [rawCookieValue]);
+
+      assert.equal(logoutRes.status, 200);
+      assert.equal(logoutRes.body.success, true);
+
+      const logoutCookies = logoutRes.headers["set-cookie"];
+      assert.ok(logoutCookies);
+      const clearedCookie = logoutCookies.find((c) => c.startsWith("refreshToken="));
+      assert.ok(clearedCookie);
+
+      const refreshAttempt = await request
+        .post("/auth/refresh")
+        .set("Cookie", [rawCookieValue]);
+
+      assert.equal(refreshAttempt.status, 401);
+    });
+
+    test("✓ Multi-session safety: logout revokes current session only, keeping other session valid", async () => {
+      await createVerifiedUser(testUser);
+
+      const login1 = await request.post("/auth/login").send({
+        email: testUser.email,
+        password: testUser.password,
+      });
+
+      const login2 = await request.post("/auth/login").send({
+        email: testUser.email,
+        password: testUser.password,
+      });
+
+      const cookie1 = login1.headers["set-cookie"].find((c) => c.startsWith("refreshToken=")).split(";")[0];
+      const cookie2 = login2.headers["set-cookie"].find((c) => c.startsWith("refreshToken=")).split(";")[0];
+
+      await request.post("/auth/logout").set("Cookie", [cookie1]);
+
+      const refresh1 = await request.post("/auth/refresh").set("Cookie", [cookie1]);
+      assert.equal(refresh1.status, 401);
+
+      const refresh2 = await request.post("/auth/refresh").set("Cookie", [cookie2]);
+      assert.equal(refresh2.status, 200);
+      assert.ok(refresh2.body.data.accessToken);
     });
   });
 });

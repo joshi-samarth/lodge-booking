@@ -1,7 +1,13 @@
 import { prisma } from "../../config/prisma.js";
+import { config } from "../../config/index.js";
 import { AppError } from "../../utils/appError.js";
-import { hashPassword } from "../../utils/password.js";
+import { hashPassword, verifyPassword } from "../../utils/password.js";
 import { generateOtp, hashOtp, verifyOtpHash } from "../../utils/otp.js";
+import {
+  generateAccessToken,
+  generateRefreshToken,
+  hashRefreshToken,
+} from "../../utils/token.js";
 import { emailService } from "../../services/email.service.js";
 import { AUTH_CONSTANTS } from "./auth.constants.js";
 
@@ -55,7 +61,7 @@ export class AuthService {
       },
     });
 
-    // 6. Send verification email (handle external service failure safely)
+    // 6. Send verification email
     try {
       await emailService.sendVerificationOtp({
         email: user.email,
@@ -71,7 +77,8 @@ export class AuthService {
       userId: user.id,
       name: user.name,
       email: user.email,
-      message: "Registration successful. Please verify your email with the verification code sent to your email address.",
+      message:
+        "Registration successful. Please verify your email with the verification code sent to your email address.",
     };
   }
 
@@ -116,7 +123,10 @@ export class AuthService {
 
     // 5. Check attempt count
     if (otpRecord.attempts >= AUTH_CONSTANTS.OTP_MAX_ATTEMPTS) {
-      throw new AppError("Maximum verification attempts exceeded. Please request a new verification code.", 400);
+      throw new AppError(
+        "Maximum verification attempts exceeded. Please request a new verification code.",
+        400
+      );
     }
 
     // 6. Compare submitted OTP securely with stored hash
@@ -130,7 +140,10 @@ export class AuthService {
       });
 
       if (updatedAttempts >= AUTH_CONSTANTS.OTP_MAX_ATTEMPTS) {
-        throw new AppError("Maximum verification attempts exceeded. Please request a new verification code.", 400);
+        throw new AppError(
+          "Maximum verification attempts exceeded. Please request a new verification code.",
+          400
+        );
       }
 
       throw new AppError("Invalid verification code", 400);
@@ -194,7 +207,10 @@ export class AuthService {
 
       if (timeSinceCreatedMs < cooldownMs) {
         const remainingSeconds = Math.ceil((cooldownMs - timeSinceCreatedMs) / 1000);
-        throw new AppError(`Please wait ${remainingSeconds} seconds before requesting a new verification code.`, 429);
+        throw new AppError(
+          `Please wait ${remainingSeconds} seconds before requesting a new verification code.`,
+          429
+        );
       }
     }
 
@@ -245,8 +261,185 @@ export class AuthService {
     };
   }
 
-  async login(_input) {
-    throw new AppError("Method not implemented - A5 login pending", 501);
+  /**
+   * Authenticate user, check email verification, create Session and return tokens.
+   * @param {Object} input - { email, password }
+   */
+  async login(input) {
+    const normalizedEmail = input.email.toLowerCase().trim();
+
+    // 1. Find user by email
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    if (!user || !user.passwordHash) {
+      throw new AppError("Invalid email or password", 401);
+    }
+
+    // 2. Verify password securely
+    const isPasswordValid = await verifyPassword(user.passwordHash, input.password);
+    if (!isPasswordValid) {
+      throw new AppError("Invalid email or password", 401);
+    }
+
+    // 3. Require email verification before allowing login
+    if (!user.emailVerified) {
+      throw new AppError(
+        "Email is not verified. Please verify your email before logging in.",
+        403
+      );
+    }
+
+    // 4. Generate JWT access token
+    const accessToken = generateAccessToken({
+      sub: user.id,
+      role: user.role,
+    });
+
+    // 5. Generate secure opaque refresh token & calculate session expiration
+    const rawRefreshToken = generateRefreshToken();
+    const refreshTokenHash = hashRefreshToken(rawRefreshToken);
+    const expiresAt = new Date(
+      Date.now() + config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000
+    );
+
+    // 6. Create Session record
+    await prisma.session.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash,
+        expiresAt,
+      },
+    });
+
+    // 7. Return safe information
+    return {
+      accessToken,
+      rawRefreshToken,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+        emailVerified: user.emailVerified,
+        profileImage: user.profileImage,
+      },
+    };
+  }
+
+  /**
+   * Refresh access token and rotate refresh token session.
+   * @param {string} rawRefreshToken - Raw token from HttpOnly cookie
+   */
+  async refresh(rawRefreshToken) {
+    if (!rawRefreshToken) {
+      throw new AppError("Refresh token missing", 401);
+    }
+
+    // 1. Hash received refresh token for deterministic lookup
+    const refreshTokenHash = hashRefreshToken(rawRefreshToken);
+
+    // 2. Find matching Session
+    const session = await prisma.session.findUnique({
+      where: { refreshTokenHash },
+      include: { user: true },
+    });
+
+    // 3. Validate session state
+    if (!session) {
+      throw new AppError("Invalid or expired session", 401);
+    }
+
+    if (session.revokedAt !== null) {
+      throw new AppError("Session has been revoked", 401);
+    }
+
+    if (session.expiresAt < new Date()) {
+      throw new AppError("Session has expired", 401);
+    }
+
+    // 4. Check user validity
+    if (!session.user || !session.user.emailVerified) {
+      throw new AppError("User is not authorized", 401);
+    }
+
+    // 5. Rotate Refresh Token: update existing session with new token hash & new expiry
+    const newRawRefreshToken = generateRefreshToken();
+    const newRefreshTokenHash = hashRefreshToken(newRawRefreshToken);
+    const newExpiresAt = new Date(
+      Date.now() + config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000
+    );
+
+    await prisma.session.update({
+      where: { id: session.id },
+      data: {
+        refreshTokenHash: newRefreshTokenHash,
+        expiresAt: newExpiresAt,
+      },
+    });
+
+    // 6. Generate new access token
+    const accessToken = generateAccessToken({
+      sub: session.user.id,
+      role: session.user.role,
+    });
+
+    return {
+      accessToken,
+      newRawRefreshToken,
+    };
+  }
+
+  /**
+   * Fetch safe profile of currently authenticated user.
+   * @param {string} userId
+   */
+  async getMe(userId) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new AppError("User not found", 404);
+    }
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      role: user.role,
+      emailVerified: user.emailVerified,
+      profileImage: user.profileImage,
+      createdAt: user.createdAt,
+    };
+  }
+
+  /**
+   * Revoke current session identified by refresh token cookie.
+   * @param {string} rawRefreshToken
+   */
+  async logout(rawRefreshToken) {
+    if (rawRefreshToken) {
+      const refreshTokenHash = hashRefreshToken(rawRefreshToken);
+
+      const session = await prisma.session.findUnique({
+        where: { refreshTokenHash },
+      });
+
+      if (session && session.revokedAt === null) {
+        await prisma.session.update({
+          where: { id: session.id },
+          data: { revokedAt: new Date() },
+        });
+      }
+    }
+
+    return {
+      message: "Logged out successfully.",
+    };
   }
 
   async forgotPassword(_input) {
