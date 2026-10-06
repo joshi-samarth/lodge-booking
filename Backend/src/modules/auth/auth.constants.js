@@ -3,4 +3,7 @@ export const AUTH_CONSTANTS = {
   OTP_LENGTH: 6,
   OTP_REGEX: /^\d{6}$/,
   PHONE_REGEX: /^\+?[1-9]\d{1,14}$/,
+  OTP_EXPIRY_MINUTES: 5,
+  OTP_MAX_ATTEMPTS: 5,
+  RESEND_COOLDOWN_SECONDS: 60,
 };

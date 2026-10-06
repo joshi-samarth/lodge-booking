@@ -7,18 +7,25 @@
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "test": "node --test tests/auth.test.js",
     "lint": "eslint ."
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@prisma/adapter-mariadb": "^7.10.0",
     "@prisma/client": "^7.10.0",
+    "argon2": "^0.45.1",
     "express": "^5.2.1",
+    "mariadb": "^3.5.4",
+    "mysql2": "^3.24.5",
+    "nodemailer": "^10.0.15",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "eslint": "^9.22.0",
-    "prisma": "^7.10.0"
+    "prisma": "^7.10.0",
+    "supertest": "^7.3.1"
   }
 }

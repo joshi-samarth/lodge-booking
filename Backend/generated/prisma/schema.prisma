@@ -1,0 +1,472 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+// ======================================================
+// ENUMS
+// ======================================================
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum AuthProvider {
+  LOCAL
+  GOOGLE
+}
+
+enum OtpPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum RoomStatus {
+  ACTIVE
+  MAINTENANCE
+  INACTIVE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentMethod {
+  RAZORPAY
+  CASH
+  UPI
+}
+
+enum PaymentStatus {
+  CREATED
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+// ======================================================
+// AUTH
+// ======================================================
+
+model User {
+  id            String       @id @default(cuid())
+  name          String
+  email         String       @unique
+  phone         String?
+  passwordHash  String?
+  googleId      String?      @unique
+  authProvider  AuthProvider @default(LOCAL)
+  role          UserRole     @default(CUSTOMER)
+  emailVerified Boolean      @default(false)
+  profileImage  String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  otpVerifications OtpVerification[]
+  sessions         Session[]
+  bookings         Booking[]
+  reviews          Review[]
+
+  @@index([role])
+}
+
+model OtpVerification {
+  id        String     @id @default(cuid())
+  userId    String
+  otpHash   String
+  purpose   OtpPurpose
+  expiresAt DateTime
+  attempts  Int        @default(0)
+  usedAt    DateTime?
+  createdAt DateTime   @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt])
+  @@index([expiresAt])
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  refreshTokenHash String    @unique
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+// ======================================================
+// LODGE
+// ======================================================
+
+model Lodge {
+  id          String @id @default(cuid())
+  name        String
+  description String @db.Text
+
+  phone String
+  email String
+
+  addressLine String
+  city        String
+  state       String
+  country     String
+  pincode     String
+
+  latitude  Decimal? @db.Decimal(10, 7)
+  longitude Decimal? @db.Decimal(10, 7)
+
+  checkInTime  String
+  checkOutTime String
+
+  houseRules String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  roomTypes         RoomType[]
+  rooms             Room[]
+  amenities         LodgeAmenity[]
+  images            Image[]
+  cancellationRules CancellationRule[]
+
+  @@index([city])
+}
+
+// ======================================================
+// ROOM TYPE
+// ======================================================
+
+model RoomType {
+  id      String @id @default(cuid())
+  lodgeId String
+
+  name String
+  slug String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lodge Lodge  @relation(fields: [lodgeId], references: [id], onDelete: Restrict)
+  rooms Room[]
+
+  @@unique([lodgeId, name])
+  @@unique([lodgeId, slug])
+  @@index([lodgeId])
+}
+
+// ======================================================
+// ROOM
+// ======================================================
+
+model Room {
+  id         String @id @default(cuid())
+  lodgeId    String
+  roomTypeId String
+
+  roomNumber String
+
+  name        String
+  description String? @db.Text
+
+  pricePerNight Decimal @db.Decimal(10, 2)
+
+  maxAdults    Int
+  maxChildren  Int
+  maxOccupancy Int
+
+  bedConfiguration String?
+  floor            Int?
+
+  status RoomStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lodge    Lodge    @relation(fields: [lodgeId], references: [id], onDelete: Restrict)
+  roomType RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Restrict)
+
+  amenities    RoomAmenity[]
+  images       Image[]
+  roomBlocks   RoomBlock[]
+  bookingRooms BookingRoom[]
+
+  @@unique([lodgeId, roomNumber])
+  // Main public filtering/search patterns
+  @@index([lodgeId, status])
+  @@index([roomTypeId, status])
+  @@index([lodgeId, pricePerNight])
+  @@index([roomTypeId, pricePerNight])
+}
+
+// ======================================================
+// AMENITIES
+// ======================================================
+
+model Amenity {
+  id   String  @id @default(cuid())
+  name String  @unique
+  icon String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lodges LodgeAmenity[]
+  rooms  RoomAmenity[]
+}
+
+model LodgeAmenity {
+  lodgeId   String
+  amenityId String
+
+  lodge   Lodge   @relation(fields: [lodgeId], references: [id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([lodgeId, amenityId])
+  @@index([amenityId])
+}
+
+model RoomAmenity {
+  roomId    String
+  amenityId String
+
+  room    Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, amenityId])
+  @@index([amenityId])
+}
+
+// ======================================================
+// IMAGES — CLOUDINARY
+// ======================================================
+
+model Image {
+  id       String @id @default(cuid())
+  url      String @db.Text
+  publicId String @unique
+
+  lodgeId String?
+  roomId  String?
+
+  isPrimary Boolean @default(false)
+  sortOrder Int     @default(0)
+
+  createdAt DateTime @default(now())
+
+  lodge Lodge? @relation(fields: [lodgeId], references: [id], onDelete: Cascade)
+  room  Room?  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([lodgeId, sortOrder])
+  @@index([roomId, sortOrder])
+}
+
+// ======================================================
+// ROOM BLOCK / SCHEDULED MAINTENANCE
+// ======================================================
+
+model RoomBlock {
+  id     String @id @default(cuid())
+  roomId String
+
+  startDate DateTime
+  endDate   DateTime
+
+  reason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  room Room @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@index([roomId, startDate, endDate])
+}
+
+// ======================================================
+// BOOKING
+// ======================================================
+
+model Booking {
+  id            String @id @default(cuid())
+  bookingNumber String @unique
+
+  userId String
+
+  contactName  String
+  contactPhone String
+  contactEmail String
+
+  checkInDate  DateTime
+  checkOutDate DateTime
+
+  status BookingStatus @default(PENDING)
+
+  subtotal       Decimal @db.Decimal(10, 2)
+  discountAmount Decimal @default(0) @db.Decimal(10, 2)
+  totalAmount    Decimal @db.Decimal(10, 2)
+
+  specialRequest String? @db.Text
+
+  cancelledAt        DateTime?
+  cancellationReason String?   @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  bookingRooms BookingRoom[]
+  payments     Payment[]
+  review       Review?
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@index([checkInDate, checkOutDate])
+}
+
+// ======================================================
+// ROOMS INSIDE A BOOKING
+// ======================================================
+
+model BookingRoom {
+  id String @id @default(cuid())
+
+  bookingId String
+  roomId    String
+
+  pricePerNight Decimal @db.Decimal(10, 2)
+
+  adults   Int
+  children Int
+
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  // Restrict deleting rooms that already belong to booking history.
+  room Room @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, roomId])
+  // Critical for room/date availability lookups through Booking.
+  @@index([roomId])
+  @@index([bookingId])
+}
+
+// ======================================================
+// PAYMENT
+// ======================================================
+
+model Payment {
+  id        String @id @default(cuid())
+  bookingId String
+
+  amount Decimal @db.Decimal(10, 2)
+
+  method PaymentMethod
+  status PaymentStatus @default(CREATED)
+
+  providerOrderId   String? @unique
+  providerPaymentId String? @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  refunds Refund[]
+
+  @@index([bookingId, status])
+  @@index([createdAt])
+}
+
+// ======================================================
+// CANCELLATION POLICY
+// ======================================================
+
+model CancellationRule {
+  id      String @id @default(cuid())
+  lodgeId String
+
+  minHoursBeforeCheckIn Int
+  refundPercentage      Decimal @db.Decimal(5, 2)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lodge Lodge @relation(fields: [lodgeId], references: [id], onDelete: Cascade)
+
+  @@unique([lodgeId, minHoursBeforeCheckIn])
+  @@index([lodgeId])
+}
+
+// ======================================================
+// REFUND
+// ======================================================
+
+model Refund {
+  id        String @id @default(cuid())
+  paymentId String
+
+  amount           Decimal @db.Decimal(10, 2)
+  refundPercentage Decimal @db.Decimal(5, 2)
+
+  status RefundStatus @default(PENDING)
+
+  providerRefundId String? @unique
+  reason           String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([status])
+}
+
+// ======================================================
+// REVIEWS
+// ======================================================
+
+model Review {
+  id String @id @default(cuid())
+
+  bookingId String @unique
+  userId    String
+
+  rating  Int
+  comment String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([rating])
+}

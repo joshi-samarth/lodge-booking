@@ -1,16 +1,28 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { authService } from "./auth.service.js";
 
-export const register = asyncHandler(async (req, _res) => {
-  await authService.register(req.body);
+export const register = asyncHandler(async (req, res) => {
+  const result = await authService.register(req.body);
+  res.status(201).json({
+    success: true,
+    data: result,
+  });
 });
 
-export const verifyEmail = asyncHandler(async (req, _res) => {
-  await authService.verifyEmail(req.body);
+export const verifyEmail = asyncHandler(async (req, res) => {
+  const result = await authService.verifyEmail(req.body);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 });
 
-export const resendOtp = asyncHandler(async (req, _res) => {
-  await authService.resendOtp(req.body);
+export const resendOtp = asyncHandler(async (req, res) => {
+  const result = await authService.resendOtp(req.body);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
 });
 
 export const login = asyncHandler(async (req, _res) => {
