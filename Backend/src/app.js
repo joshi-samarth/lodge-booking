@@ -4,6 +4,8 @@ import cors from "cors";
 import { config } from "./config/index.js";
 import { httpLogger } from "./utils/logger.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import lodgeRoutes from "./modules/lodge/lodge.routes.js";
+import roomTypeRoutes from "./modules/roomType/roomType.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -29,7 +31,10 @@ app.get("/health", (_req, res) => {
   });
 });
 
+// Application Module Routes
 app.use("/auth", authRoutes);
+app.use("/lodges", lodgeRoutes);
+app.use("/room-types", roomTypeRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

@@ -148,8 +148,13 @@ class EmailService {
     const transporter = this.getTransporter();
 
     try {
+      const fromAddress = config.email.from || "noreply@lodgebooking.com";
+      const formattedFrom = fromAddress.includes("<")
+        ? fromAddress
+        : `"Lodge Booking" <${fromAddress}>`;
+
       const mailOptions = {
-        from: config.email.from,
+        from: formattedFrom,
         to,
         subject,
         html,
