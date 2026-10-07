@@ -2,6 +2,7 @@ import { Router } from "express";
 import { roomController } from "./room.controller.js";
 import { amenityController } from "../amenity/amenity.controller.js";
 import { imageController } from "../image/image.controller.js";
+import { roomBlockController } from "../roomBlock/roomBlock.controller.js";
 import { authenticate, optionalAuthenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
 import { handleImageUpload } from "../../middlewares/upload.middleware.js";
@@ -17,12 +18,33 @@ import {
   getRoomImagesSchema,
   uploadRoomImagesSchema,
 } from "../image/image.schema.js";
+import {
+  getRoomBlocksSchema,
+  createRoomBlockSchema,
+} from "../roomBlock/roomBlock.schema.js";
 
 const router = Router();
 
 // Public / Optional Auth Room Discovery & Details
 router.get("/", optionalAuthenticate, validateRequest(getRoomsQuerySchema), roomController.getRooms);
 router.get("/:id", optionalAuthenticate, validateRequest(getRoomByIdSchema), roomController.getRoomById);
+
+// Room Block Sub-routes (ADMIN only)
+router.get(
+  "/:roomId/blocks",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(getRoomBlocksSchema),
+  roomBlockController.getRoomBlocks
+);
+
+router.post(
+  "/:roomId/blocks",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(createRoomBlockSchema),
+  roomBlockController.createRoomBlock
+);
 
 // Room Image Sub-routes
 router.get(

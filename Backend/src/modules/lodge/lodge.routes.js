@@ -4,6 +4,7 @@ import { roomTypeController } from "../roomType/roomType.controller.js";
 import { roomController } from "../room/room.controller.js";
 import { amenityController } from "../amenity/amenity.controller.js";
 import { imageController } from "../image/image.controller.js";
+import { cancellationRuleController } from "../cancellationRule/cancellationRule.controller.js";
 import { authenticate, optionalAuthenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
 import { handleImageUpload } from "../../middlewares/upload.middleware.js";
@@ -25,6 +26,11 @@ import {
   getLodgeImagesSchema,
   uploadLodgeImagesSchema,
 } from "../image/image.schema.js";
+import {
+  getCancellationRulesByLodgeSchema,
+  createCancellationRuleSchema,
+  previewCancellationRuleSchema,
+} from "../cancellationRule/cancellationRule.schema.js";
 
 const router = Router();
 
@@ -78,6 +84,29 @@ router.post(
   authorizeRoles("ADMIN"),
   validateRequest(createRoomSchema),
   roomController.createRoom
+);
+
+// Lodge Cancellation Rules sub-routes
+router.get(
+  "/:lodgeId/cancellation-rules",
+  validateRequest(getCancellationRulesByLodgeSchema),
+  cancellationRuleController.getCancellationRulesByLodge
+);
+
+router.post(
+  "/:lodgeId/cancellation-rules",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(createCancellationRuleSchema),
+  cancellationRuleController.createCancellationRule
+);
+
+router.post(
+  "/:lodgeId/cancellation-rules/preview",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(previewCancellationRuleSchema),
+  cancellationRuleController.previewCancellationRule
 );
 
 // Lodge Amenities sub-routes
