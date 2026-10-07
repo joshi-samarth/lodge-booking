@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { lodgeController } from "./lodge.controller.js";
 import { roomTypeController } from "../roomType/roomType.controller.js";
-import { authenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
+import { roomController } from "../room/room.controller.js";
+import { amenityController } from "../amenity/amenity.controller.js";
+import { authenticate, optionalAuthenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
 import {
   createLodgeSchema,
@@ -12,6 +14,11 @@ import {
   createRoomTypeSchema,
   getRoomTypesByLodgeSchema,
 } from "../roomType/roomType.schema.js";
+import {
+  createRoomSchema,
+  getRoomsByLodgeSchema,
+} from "../room/room.schema.js";
+import { assignLodgeAmenitiesSchema } from "../amenity/amenity.schema.js";
 
 const router = Router();
 
@@ -49,6 +56,32 @@ router.post(
   authorizeRoles("ADMIN"),
   validateRequest(createRoomTypeSchema),
   roomTypeController.createRoomType
+);
+
+// Room sub-routes under Lodge context
+router.get(
+  "/:lodgeId/rooms",
+  optionalAuthenticate,
+  validateRequest(getRoomsByLodgeSchema),
+  roomController.getRoomsByLodge
+);
+
+router.post(
+  "/:lodgeId/rooms",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(createRoomSchema),
+  roomController.createRoom
+);
+
+// Lodge Amenities sub-routes
+router.get("/:lodgeId/amenities", amenityController.getLodgeAmenities);
+router.put(
+  "/:lodgeId/amenities",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(assignLodgeAmenitiesSchema),
+  amenityController.updateLodgeAmenities
 );
 
 export default router;

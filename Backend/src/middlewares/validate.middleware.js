@@ -11,8 +11,12 @@ export const validateRequest = (schema) => {
       });
 
       if (parsed.body !== undefined) req.body = parsed.body;
-      if (parsed.query !== undefined && parsed.query !== null) req.query = parsed.query;
-      if (parsed.params !== undefined && parsed.params !== null) req.params = parsed.params;
+      if (parsed.query !== undefined && parsed.query !== null) {
+        Object.assign(req.query, parsed.query);
+      }
+      if (parsed.params !== undefined && parsed.params !== null) {
+        Object.assign(req.params, parsed.params);
+      }
 
       next();
     } catch (error) {

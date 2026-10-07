@@ -1,0 +1,56 @@
+import { Router } from "express";
+import { roomController } from "./room.controller.js";
+import { amenityController } from "../amenity/amenity.controller.js";
+import { authenticate, optionalAuthenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
+import { validateRequest } from "../../middlewares/validate.middleware.js";
+import {
+  getRoomsQuerySchema,
+  getRoomByIdSchema,
+  updateRoomSchema,
+  updateRoomStatusSchema,
+  deleteRoomSchema,
+} from "./room.schema.js";
+import { assignRoomAmenitiesSchema } from "../amenity/amenity.schema.js";
+
+const router = Router();
+
+// Public / Optional Auth Room Discovery & Details
+router.get("/", optionalAuthenticate, validateRequest(getRoomsQuerySchema), roomController.getRooms);
+router.get("/:id", optionalAuthenticate, validateRequest(getRoomByIdSchema), roomController.getRoomById);
+
+// Room Amenity Assignment Sub-routes
+router.get("/:id/amenities", amenityController.getRoomAmenities);
+router.put(
+  "/:id/amenities",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(assignRoomAmenitiesSchema),
+  amenityController.updateRoomAmenities
+);
+
+// Admin Room Management
+router.patch(
+  "/:id",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(updateRoomSchema),
+  roomController.updateRoom
+);
+
+router.patch(
+  "/:id/status",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(updateRoomStatusSchema),
+  roomController.updateRoomStatus
+);
+
+router.delete(
+  "/:id",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(deleteRoomSchema),
+  roomController.deleteRoom
+);
+
+export default router;

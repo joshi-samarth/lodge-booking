@@ -34,6 +34,35 @@ export const authenticate = (req, _res, next) => {
 };
 
 /**
+ * Optional authentication middleware.
+ * Attaches req.user if a valid Bearer token is supplied, but proceeds as guest if unauthenticated.
+ */
+export const optionalAuthenticate = (req, _res, next) => {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return next();
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const payload = verifyAccessToken(token);
+
+    if (payload && payload.sub && payload.role) {
+      req.user = {
+        id: payload.sub,
+        role: payload.role,
+      };
+    }
+  } catch {
+    // Ignore verification errors for optional authentication
+  }
+
+  next();
+};
+
+/**
  * Role-Based Access Control (RBAC) middleware factory.
  * @param {...string} allowedRoles - UserRole strings allowed (e.g. 'ADMIN', 'CUSTOMER')
  */
