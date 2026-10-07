@@ -8,6 +8,7 @@ import lodgeRoutes from "./modules/lodge/lodge.routes.js";
 import roomTypeRoutes from "./modules/roomType/roomType.routes.js";
 import roomRoutes from "./modules/room/room.routes.js";
 import amenityRoutes from "./modules/amenity/amenity.routes.js";
+import imageRoutes from "./modules/image/image.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -39,6 +40,7 @@ app.use("/lodges", lodgeRoutes);
 app.use("/room-types", roomTypeRoutes);
 app.use("/rooms", roomRoutes);
 app.use("/amenities", amenityRoutes);
+app.use("/images", imageRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

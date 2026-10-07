@@ -3,8 +3,10 @@ import { lodgeController } from "./lodge.controller.js";
 import { roomTypeController } from "../roomType/roomType.controller.js";
 import { roomController } from "../room/room.controller.js";
 import { amenityController } from "../amenity/amenity.controller.js";
+import { imageController } from "../image/image.controller.js";
 import { authenticate, optionalAuthenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
+import { handleImageUpload } from "../../middlewares/upload.middleware.js";
 import {
   createLodgeSchema,
   updateLodgeSchema,
@@ -19,6 +21,10 @@ import {
   getRoomsByLodgeSchema,
 } from "../room/room.schema.js";
 import { assignLodgeAmenitiesSchema } from "../amenity/amenity.schema.js";
+import {
+  getLodgeImagesSchema,
+  uploadLodgeImagesSchema,
+} from "../image/image.schema.js";
 
 const router = Router();
 
@@ -82,6 +88,22 @@ router.put(
   authorizeRoles("ADMIN"),
   validateRequest(assignLodgeAmenitiesSchema),
   amenityController.updateLodgeAmenities
+);
+
+// Lodge Image Sub-routes
+router.get(
+  "/:lodgeId/images",
+  validateRequest(getLodgeImagesSchema),
+  imageController.getLodgeImages
+);
+
+router.post(
+  "/:lodgeId/images",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  handleImageUpload,
+  validateRequest(uploadLodgeImagesSchema),
+  imageController.uploadLodgeImages
 );
 
 export default router;

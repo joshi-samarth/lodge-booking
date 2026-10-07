@@ -24,6 +24,11 @@ export const config = {
       pass: process.env.SMTP_PASS || process.env.EMAIL_PASS || "",
     },
   },
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
+    apiKey: process.env.CLOUDINARY_API_KEY || "",
+    apiSecret: process.env.CLOUDINARY_API_SECRET || "",
+  },
 };
 
 /**
@@ -36,6 +41,27 @@ export function validateConfig() {
   if (!process.env.OTP_SECRET) missingVars.push("OTP_SECRET");
   if (!process.env.JWT_ACCESS_SECRET) missingVars.push("JWT_ACCESS_SECRET");
   if (!config.googleClientId) missingVars.push("GOOGLE_CLIENT_ID");
+
+  const { cloudName, apiKey, apiSecret } = config.cloudinary;
+  if (!cloudName || !apiKey || !apiSecret) {
+    logger.warn(
+      {
+        hasCloudName: Boolean(cloudName),
+        hasApiKey: Boolean(apiKey),
+        hasApiSecret: Boolean(apiSecret),
+      },
+      "Cloudinary environment configuration is incomplete. Image uploads will operate in mock mode if unconfigured."
+    );
+  } else {
+    logger.info(
+      {
+        cloudName,
+        hasApiKey: Boolean(apiKey),
+        hasApiSecret: Boolean(apiSecret),
+      },
+      "Cloudinary configuration loaded successfully."
+    );
+  }
 
   const smtpHost = config.email.smtp.host;
   const smtpUser = config.email.smtp.user;
