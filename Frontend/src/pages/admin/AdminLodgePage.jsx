@@ -1,0 +1,343 @@
+import { useState, useEffect } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { lodgeApi } from '../../api/lodge.api.js';
+import { amenityApi } from '../../api/amenity.api.js';
+import { lodgeFormSchema } from '../../schemas/lodge.schema.js';
+import Input from '../../components/ui/Input.jsx';
+import Textarea from '../../components/ui/Textarea.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
+
+export default function AdminLodgePage() {
+  const queryClient = useQueryClient();
+  const [feedback, setFeedback] = useState(null);
+  const [userSelectedAmenityIds, setUserSelectedAmenityIds] = useState(null);
+
+  // Fetch lodges
+  const { data: lodgesData, isLoading: lodgesLoading, error: lodgesError } = useQuery({
+    queryKey: ['admin-lodges'],
+    queryFn: () => lodgeApi.getLodges(),
+  });
+
+  const primaryLodge = lodgesData?.data?.[0];
+  const lodgeId = primaryLodge?.id;
+
+  // Fetch global amenities
+  const { data: allAmenitiesData } = useQuery({
+    queryKey: ['all-amenities'],
+    queryFn: () => amenityApi.getAllAmenities(),
+  });
+
+  // Fetch current lodge amenities
+  const { data: lodgeAmenitiesData } = useQuery({
+    queryKey: ['lodge-amenities', lodgeId],
+    queryFn: () => lodgeApi.getLodgeAmenities(lodgeId),
+    enabled: Boolean(lodgeId),
+  });
+
+  // Derived selected amenity IDs
+  const selectedAmenityIds = userSelectedAmenityIds !== null
+    ? userSelectedAmenityIds
+    : (lodgeAmenitiesData?.data?.map((a) => a.id) || []);
+
+  const setSelectedAmenityIds = (updater) => {
+    if (typeof updater === 'function') {
+      setUserSelectedAmenityIds((prev) => updater(prev !== null ? prev : (lodgeAmenitiesData?.data?.map((a) => a.id) || [])));
+    } else {
+      setUserSelectedAmenityIds(updater);
+    }
+  };
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    resolver: zodResolver(lodgeFormSchema),
+    defaultValues: {
+      name: '',
+      description: '',
+      phone: '',
+      email: '',
+      addressLine: '',
+      city: '',
+      state: '',
+      country: 'India',
+      pincode: '',
+      latitude: '',
+      longitude: '',
+      checkInTime: '14:00',
+      checkOutTime: '11:00',
+      houseRules: '',
+    },
+  });
+
+  // Populate form values when lodge data is loaded
+  useEffect(() => {
+    if (primaryLodge) {
+      reset({
+        name: primaryLodge.name || '',
+        description: primaryLodge.description || '',
+        phone: primaryLodge.phone || '',
+        email: primaryLodge.email || '',
+        addressLine: primaryLodge.addressLine || '',
+        city: primaryLodge.city || '',
+        state: primaryLodge.state || '',
+        country: primaryLodge.country || 'India',
+        pincode: primaryLodge.pincode || '',
+        latitude: primaryLodge.latitude !== null && primaryLodge.latitude !== undefined ? String(primaryLodge.latitude) : '',
+        longitude: primaryLodge.longitude !== null && primaryLodge.longitude !== undefined ? String(primaryLodge.longitude) : '',
+        checkInTime: primaryLodge.checkInTime || '14:00',
+        checkOutTime: primaryLodge.checkOutTime || '11:00',
+        houseRules: primaryLodge.houseRules || '',
+      });
+    }
+  }, [primaryLodge, reset]);
+
+  // Create/Update Lodge Mutation
+  const saveLodgeMutation = useMutation({
+    mutationFn: (formData) => {
+      if (lodgeId) {
+        return lodgeApi.updateLodge(lodgeId, formData);
+      }
+      return lodgeApi.createLodge(formData);
+    },
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+      setFeedback({ type: 'success', message: res.message || 'Lodge information saved successfully' });
+    },
+    onError: (err) => {
+      setFeedback({ type: 'danger', message: err.response?.data?.message || err.message || 'Failed to save lodge details' });
+    },
+  });
+
+  // Lodge Amenities Mutation
+  const saveAmenitiesMutation = useMutation({
+    mutationFn: (amenityIds) => lodgeApi.updateLodgeAmenities(lodgeId, amenityIds),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['lodge-amenities', lodgeId] });
+      setFeedback({ type: 'success', message: 'Property-wide lodge amenities updated successfully' });
+    },
+    onError: (err) => {
+      setFeedback({ type: 'danger', message: err.response?.data?.message || err.message || 'Failed to update lodge amenities' });
+    },
+  });
+
+  const onSubmit = (formData) => {
+    setFeedback(null);
+    saveLodgeMutation.mutate(formData);
+  };
+
+  const handleAmenityToggle = (id) => {
+    setSelectedAmenityIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleSaveAmenities = () => {
+    if (!lodgeId) return;
+    setFeedback(null);
+    saveAmenitiesMutation.mutate(selectedAmenityIds);
+  };
+
+  if (lodgesLoading) {
+    return <AuthLoadingSpinner />;
+  }
+
+  const allAmenities = allAmenitiesData?.data || [];
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-8">
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Lodge Information</h1>
+        <p className="text-xs text-slate-500 mt-1">
+          {primaryLodge
+            ? 'View and update property details, policies, contact info, and lodge amenities.'
+            : 'Initialize property information for your lodge.'}
+        </p>
+      </div>
+
+      {feedback && (
+        <Alert variant={feedback.type} onClose={() => setFeedback(null)}>
+          {feedback.message}
+        </Alert>
+      )}
+
+      {lodgesError && (
+        <Alert variant="danger">
+          {lodgesError.response?.data?.message || lodgesError.message}
+        </Alert>
+      )}
+
+      {/* Lodge Details Form */}
+      <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+        <h2 className="text-lg font-bold text-slate-900 pb-2 border-b border-slate-100">Basic Details</h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <Input
+            label="Lodge Name"
+            placeholder="e.g. Pinecrest Mountain Lodge"
+            error={errors.name?.message}
+            {...register('name')}
+          />
+
+          <Input
+            label="Phone Number"
+            placeholder="e.g. +91 9876543210"
+            error={errors.phone?.message}
+            {...register('phone')}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <Input
+            label="Email Address"
+            type="email"
+            placeholder="e.g. info@pinecrestlodge.com"
+            error={errors.email?.message}
+            {...register('email')}
+          />
+
+          <div className="grid grid-cols-2 gap-4">
+            <Input
+              label="Check-In Time"
+              type="text"
+              placeholder="14:00"
+              error={errors.checkInTime?.message}
+              {...register('checkInTime')}
+            />
+            <Input
+              label="Check-Out Time"
+              type="text"
+              placeholder="11:00"
+              error={errors.checkOutTime?.message}
+              {...register('checkOutTime')}
+            />
+          </div>
+        </div>
+
+        <Textarea
+          label="Lodge Description"
+          rows={3}
+          placeholder="Describe your lodge location, mountain views, and hospitality..."
+          error={errors.description?.message}
+          {...register('description')}
+        />
+
+        <h2 className="text-lg font-bold text-slate-900 pt-4 pb-2 border-b border-slate-100">Address & Location</h2>
+
+        <Input
+          label="Address Line"
+          placeholder="e.g. 100 Mountain View Trail"
+          error={errors.addressLine?.message}
+          {...register('addressLine')}
+        />
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <Input label="City" placeholder="Manali" error={errors.city?.message} {...register('city')} />
+          <Input label="State" placeholder="Himachal Pradesh" error={errors.state?.message} {...register('state')} />
+          <Input label="Country" placeholder="India" error={errors.country?.message} {...register('country')} />
+          <Input label="Pincode" placeholder="175131" error={errors.pincode?.message} {...register('pincode')} />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <Input
+            label="Latitude (Optional)"
+            type="text"
+            placeholder="e.g. 32.2396"
+            error={errors.latitude?.message}
+            {...register('latitude')}
+          />
+          <Input
+            label="Longitude (Optional)"
+            type="text"
+            placeholder="e.g. 77.1887"
+            error={errors.longitude?.message}
+            {...register('longitude')}
+          />
+        </div>
+
+        <h2 className="text-lg font-bold text-slate-900 pt-4 pb-2 border-b border-slate-100">House Rules</h2>
+
+        <Textarea
+          label="House Rules (Optional)"
+          rows={3}
+          placeholder="e.g. Quiet hours after 10 PM. No smoking inside rooms."
+          error={errors.houseRules?.message}
+          {...register('houseRules')}
+        />
+
+        <div className="flex justify-end pt-4">
+          <Button
+            type="submit"
+            isLoading={isSubmitting || saveLodgeMutation.isPending}
+            className="px-8"
+          >
+            {primaryLodge ? 'Save Lodge Information' : 'Create Initial Lodge'}
+          </Button>
+        </div>
+      </form>
+
+      {/* Lodge Property-Wide Amenities Section */}
+      {primaryLodge && (
+        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Lodge Property-Wide Amenities</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Select facilities available across the entire property (e.g. Free Parking, Common Room Wi-Fi, Swimming Pool).
+            </p>
+          </div>
+
+          {allAmenities.length === 0 ? (
+            <p className="text-xs text-slate-400 py-4">No global amenities created yet. Go to Amenities page to add options.</p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {allAmenities.map((amenity) => {
+                const isSelected = selectedAmenityIds.includes(amenity.id);
+                return (
+                  <button
+                    key={amenity.id}
+                    type="button"
+                    onClick={() => handleAmenityToggle(amenity.id)}
+                    className={`flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs font-semibold transition-all ${
+                      isSelected
+                        ? 'bg-purple-50 border-purple-300 text-purple-900 shadow-xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                    }`}
+                  >
+                    <div
+                      className={`w-5 h-5 rounded-md flex items-center justify-center border text-xs ${
+                        isSelected
+                          ? 'bg-purple-600 border-purple-600 text-white'
+                          : 'bg-white border-slate-300'
+                      }`}
+                    >
+                      {isSelected && '✓'}
+                    </div>
+                    <span className="truncate">{amenity.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="flex justify-end pt-2">
+            <Button
+              type="button"
+              onClick={handleSaveAmenities}
+              isLoading={saveAmenitiesMutation.isPending}
+              className="px-6 text-xs"
+            >
+              Update Property Amenities
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

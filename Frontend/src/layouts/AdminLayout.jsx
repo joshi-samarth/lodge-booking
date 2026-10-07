@@ -1,0 +1,166 @@
+import { useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth.js';
+import Button from '../components/ui/Button.jsx';
+
+export default function AdminLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login');
+  };
+
+  const navItems = [
+    { label: 'Dashboard', path: '/admin', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+    { label: 'Lodge Info', path: '/admin/lodge', icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4' },
+    { label: 'Room Types', path: '/admin/room-types', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
+    { label: 'Physical Rooms', path: '/admin/rooms', icon: 'M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z' },
+    { label: 'Amenities', path: '/admin/amenities', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
+  ];
+
+  const futureItems = [
+    { label: 'Cloudinary Images' },
+    { label: 'Maintenance Blocks' },
+    { label: 'Cancellation Policy' },
+    { label: 'Bookings & Calendar' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row font-sans text-slate-900">
+      {/* Mobile Header Bar */}
+      <div className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-sm">
+            L
+          </div>
+          <span className="font-bold text-base tracking-tight">Lodge Admin</span>
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="p-2 text-slate-300 hover:text-white rounded-lg focus:outline-none"
+        >
+          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            {mobileMenuOpen ? (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            ) : (
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+            )}
+          </svg>
+        </button>
+      </div>
+
+      {/* Sidebar Navigation */}
+      <aside
+        className={`${
+          mobileMenuOpen ? 'block' : 'hidden'
+        } md:block w-full md:w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col border-r border-slate-800`}
+      >
+        <div className="p-6 hidden md:flex items-center gap-3 border-b border-slate-800">
+          <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-lg shadow-purple-500/30">
+            L
+          </div>
+          <div>
+            <h1 className="font-bold text-white text-base leading-tight">Lodge Booking</h1>
+            <p className="text-xs text-purple-400 font-semibold uppercase tracking-wider">Admin Panel</p>
+          </div>
+        </div>
+
+        {/* Current Admin User Info */}
+        <div className="px-6 py-4 border-b border-slate-800/60 bg-slate-950/40">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-purple-900/60 text-purple-300 border border-purple-700/50 flex items-center justify-center font-semibold text-xs">
+              {user?.name?.charAt(0).toUpperCase() || 'A'}
+            </div>
+            <div className="overflow-hidden">
+              <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
+              <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Navigation List */}
+        <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
+          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Management</p>
+          {navItems.map((item) => (
+            <NavLink
+              key={item.path}
+              to={item.path}
+              end={item.path === '/admin'}
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                  isActive
+                    ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                }`
+              }
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
+              </svg>
+              {item.label}
+            </NavLink>
+          ))}
+
+          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-6 mb-2">Upcoming Modules</p>
+          {futureItems.map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs text-slate-400 opacity-60 cursor-not-allowed"
+            >
+              <span>{item.label}</span>
+              <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                Soon
+              </span>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer / Sign Out */}
+        <div className="p-4 border-t border-slate-800">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleLogout}
+            className="w-full justify-center text-xs py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border-none"
+          >
+            <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+            </svg>
+            Sign Out
+          </Button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <header className="hidden md:flex items-center justify-between px-8 py-4 bg-white border-b border-slate-200/80 shadow-xs">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-500">Lodge Management Portal</h2>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60 uppercase">
+              ADMIN ROLE
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleLogout}
+              className="text-xs py-1.5 px-3"
+            >
+              Sign Out
+            </Button>
+          </div>
+        </header>
+
+        <div className="p-4 sm:p-6 lg:p-8 flex-1">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

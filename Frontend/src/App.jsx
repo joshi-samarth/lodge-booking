@@ -4,6 +4,8 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
 
+import AdminLayout from './layouts/AdminLayout.jsx';
+
 import HomePage from './pages/HomePage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx';
@@ -13,6 +15,10 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx';
 
 import ProfilePage from './pages/user/ProfilePage.jsx';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
+import AdminLodgePage from './pages/admin/AdminLodgePage.jsx';
+import AdminRoomTypesPage from './pages/admin/AdminRoomTypesPage.jsx';
+import AdminRoomsPage from './pages/admin/AdminRoomsPage.jsx';
+import AdminAmenitiesPage from './pages/admin/AdminAmenitiesPage.jsx';
 
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
 import AdminRoute from './components/routes/AdminRoute.jsx';
@@ -59,9 +65,15 @@ export default function App() {
                 <Route path="/profile" element={<ProfilePage />} />
               </Route>
 
-              {/* Admin-Only Routes */}
+              {/* Admin-Only Routes wrapped in AdminLayout */}
               <Route element={<AdminRoute />}>
-                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route element={<AdminLayout />}>
+                  <Route path="/admin" element={<AdminDashboardPage />} />
+                  <Route path="/admin/lodge" element={<AdminLodgePage />} />
+                  <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
+                  <Route path="/admin/rooms" element={<AdminRoomsPage />} />
+                  <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />
+                </Route>
               </Route>
             </Routes>
           </BrowserRouter>
