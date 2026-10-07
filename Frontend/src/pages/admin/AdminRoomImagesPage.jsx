@@ -7,6 +7,7 @@ import ImageUploader from '../../components/image/ImageUploader.jsx';
 import ImageGallery from '../../components/image/ImageGallery.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Badge from '../../components/ui/Badge.jsx';
+import Card from '../../components/ui/Card.jsx';
 
 export default function AdminRoomImagesPage() {
   const { roomId } = useParams();
@@ -114,24 +115,24 @@ export default function AdminRoomImagesPage() {
 
   if (isRoomLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading room information...</p>
-      </div>
+      <Card className="p-12 text-center border-sand">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-muted">Loading room details...</p>
+      </Card>
     );
   }
 
   if (isRoomError || !room) {
     return (
-      <div className="bg-rose-50 p-8 rounded-2xl border border-rose-200 text-rose-900 space-y-4 text-center max-w-xl mx-auto">
-        <h2 className="text-lg font-bold">Physical Room Not Found</h2>
-        <p className="text-sm text-rose-700">
-          The requested physical room ID could not be retrieved from the inventory.
+      <Card className="p-8 border-rose-200 bg-rose-50 text-rose-900 space-y-4 text-center max-w-xl mx-auto">
+        <h2 className="font-serif text-lg font-bold text-rose-950">Physical Room Not Found</h2>
+        <p className="text-xs text-rose-700">
+          The requested physical room ID could not be retrieved from inventory.
         </p>
         <Link to="/admin/rooms">
-          <Button type="button">Back to Physical Rooms</Button>
+          <Button type="button" variant="primary">Back to Rooms Inventory</Button>
         </Link>
-      </div>
+      </Card>
     );
   }
 
@@ -140,26 +141,26 @@ export default function AdminRoomImagesPage() {
       {/* Header & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-purple-600 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-gold-700 mb-1">
             <Link to="/admin/rooms" className="hover:underline">
               Rooms Inventory
             </Link>
             <span>/</span>
-            <span className="text-slate-500">Room {room.roomNumber} Gallery</span>
+            <span className="text-muted">Room {room.roomNumber} Gallery</span>
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">
               Room {room.roomNumber} — {room.name}
             </h1>
             <Badge status={room.status} />
           </div>
-          <p className="text-slate-500 text-sm mt-1">
-            {room.roomType?.name ? `Type: ${room.roomType.name} • ` : ''}
-            ₹{Number(room.pricePerNight).toLocaleString('en-IN')}/night • Max Occupancy: {room.maxOccupancy} Persons
+          <p className="text-muted text-xs mt-1">
+            {room.roomType?.name ? `Category: ${room.roomType.name} • ` : ''}
+            ₹{Number(room.pricePerNight).toLocaleString('en-IN')}/night • Max Occupancy: {room.maxOccupancy} Guests
           </p>
         </div>
         <Link to="/admin/rooms">
-          <Button type="button" variant="secondary" className="sm:self-start">
+          <Button type="button" variant="outline" className="sm:self-start">
             ← Back to Rooms List
           </Button>
         </Link>
@@ -168,7 +169,7 @@ export default function AdminRoomImagesPage() {
       {/* Feedback Messages */}
       {feedback.message && (
         <div
-          className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -190,10 +191,10 @@ export default function AdminRoomImagesPage() {
 
       {/* Main Image Gallery */}
       {isImagesError ? (
-        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
           <h3 className="font-bold text-base mb-1">Error Loading Room Gallery</h3>
-          <p className="text-sm">{imagesError?.response?.data?.message || 'Could not fetch room gallery photos.'}</p>
-        </div>
+          <p className="text-xs">{imagesError?.response?.data?.message || 'Could not fetch room gallery photos.'}</p>
+        </Card>
       ) : (
         <ImageGallery
           images={images}
@@ -207,3 +208,4 @@ export default function AdminRoomImagesPage() {
     </div>
   );
 }
+

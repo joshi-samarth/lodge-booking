@@ -14,6 +14,7 @@ import Textarea from '../../components/ui/Textarea.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import Card from '../../components/ui/Card.jsx';
 import { Link } from 'react-router-dom';
 
 export default function AdminRoomsPage() {
@@ -116,7 +117,7 @@ export default function AdminRoomsPage() {
     mutationFn: ({ id, status }) => roomApi.updateRoomStatus(id, status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
       setFeedback({ type: 'success', message: 'Room status updated successfully.' });
     },
     onError: (err) => {
@@ -157,7 +158,7 @@ export default function AdminRoomsPage() {
       }
 
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
 
       if (amenitySuccess) {
         setFeedback({
@@ -185,12 +186,12 @@ export default function AdminRoomsPage() {
     mutationFn: (id) => roomApi.deleteRoom(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
       setFeedback({ type: 'success', message: 'Room deleted successfully.' });
       setDeletingRoom(null);
     },
     onError: (err) => {
-      const msg = err?.response?.data?.message || 'Failed to delete room. It may have booking records.';
+      const msg = err?.response?.data?.message || 'Failed to delete room.';
       setFeedback({ type: 'error', message: msg });
       setDeletingRoom(null);
     },
@@ -219,13 +220,11 @@ export default function AdminRoomsPage() {
     setEditingRoom(room);
     setIsModalOpen(true);
 
-    // Fetch room's currently assigned amenities
     let currentAmenityIds;
     try {
       const res = await roomApi.getRoomAmenities(room.id);
       currentAmenityIds = (res.data || []).map((a) => a.id || a.amenityId);
     } catch {
-      // fallback
       currentAmenityIds = (room.roomAmenities || []).map((ra) => ra.amenityId || ra.amenity?.id);
     }
 
@@ -268,29 +267,29 @@ export default function AdminRoomsPage() {
 
   if (isLodgeLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading lodge settings...</p>
-      </div>
+      <Card className="p-12 text-center border-sand">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-muted">Loading lodge settings...</p>
+      </Card>
     );
   }
 
   if (!lodge) {
     return (
-      <div className="bg-amber-50 p-8 rounded-2xl border border-amber-200 text-amber-900 space-y-4 text-center max-w-xl mx-auto">
-        <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto text-amber-600 font-bold text-xl">
+      <Card className="p-8 border-amber-200 text-amber-900 space-y-4 text-center max-w-xl mx-auto bg-amber-50">
+        <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto text-amber-700 font-bold text-xl">
           !
         </div>
-        <h2 className="text-lg font-bold">Lodge Setup Required</h2>
-        <p className="text-sm text-amber-700">
+        <h2 className="font-serif text-lg font-bold text-amber-950">Lodge Setup Required</h2>
+        <p className="text-xs text-amber-800">
           You must create or configure your lodge profile before managing physical rooms.
         </p>
         <Link to="/admin/lodge">
-          <Button type="button" className="mt-2">
+          <Button type="button" variant="primary" className="mt-2">
             Configure Lodge First
           </Button>
         </Link>
-      </div>
+      </Card>
     );
   }
 
@@ -299,12 +298,12 @@ export default function AdminRoomsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Physical Room Inventory</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Manage your ~15 physical rooms, view operational statuses, prices, and assigned amenities.
+          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Physical Room Inventory</h1>
+          <p className="text-muted text-xs mt-1">
+            Manage physical rooms, operational status, nightly pricing, and assigned amenities.
           </p>
         </div>
-        <Button type="button" onClick={openCreateModal} className="sm:self-start">
+        <Button type="button" variant="primary" onClick={openCreateModal} className="sm:self-start">
           <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
@@ -315,7 +314,7 @@ export default function AdminRoomsPage() {
       {/* Feedback Messages */}
       {feedback.message && (
         <div
-          className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -333,7 +332,7 @@ export default function AdminRoomsPage() {
       )}
 
       {/* Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row gap-4 items-center justify-between">
+      <Card className="p-4 border-sand flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="w-full md:w-72">
           <Input
             placeholder="Search by room # or name..."
@@ -375,94 +374,87 @@ export default function AdminRoomsPage() {
                 setSelectedTypeFilter('');
                 setSelectedStatusFilter('');
               }}
-              className="text-xs text-purple-600 font-semibold hover:underline px-2"
+              className="text-xs text-gold-700 font-semibold hover:underline px-2"
             >
               Reset Filters
             </button>
           )}
         </div>
-      </div>
+      </Card>
 
       {/* Main Rooms Table/List */}
       {isRoomsLoading ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-          <p className="text-sm font-semibold text-slate-600">Loading rooms list...</p>
-        </div>
+        <Card className="p-12 text-center border-sand">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-muted">Loading rooms list...</p>
+        </Card>
       ) : isError ? (
-        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
           <h3 className="font-bold text-base mb-1">Error Loading Rooms</h3>
-          <p className="text-sm">{error?.response?.data?.message || 'Could not fetch rooms inventory.'}</p>
-        </div>
+          <p className="text-xs">{error?.response?.data?.message || 'Could not fetch rooms inventory.'}</p>
+        </Card>
       ) : filteredRooms.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"
-              />
-            </svg>
+        <Card className="p-12 text-center border-sand space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-forest-950 flex items-center justify-center mx-auto font-serif font-bold text-xl">
+            🚪
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-800">
+            <h3 className="font-serif text-base font-bold text-forest-950">
               {rooms.length === 0 ? 'No Physical Rooms Added Yet' : 'No Rooms Match Filters'}
             </h3>
-            <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
               {rooms.length === 0
-                ? 'Click "Add Physical Room" to create room 101, 102, etc. and assign amenities.'
+                ? 'Click "Add Physical Room" to add rooms 101, 102, etc. to your lodge inventory.'
                 : 'Try adjusting your search term or filter criteria.'}
             </p>
           </div>
           {rooms.length === 0 && (
-            <Button type="button" onClick={openCreateModal}>
+            <Button type="button" variant="primary" onClick={openCreateModal}>
               Add First Room
             </Button>
           )}
-        </div>
+        </Card>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <Card className="border-sand overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] uppercase tracking-wider font-bold text-slate-500">
+                <tr className="bg-[#142822] text-sand text-[11px] uppercase tracking-widest font-bold">
                   <th className="py-3.5 px-4">Room #</th>
-                  <th className="py-3.5 px-4">Name & Type</th>
+                  <th className="py-3.5 px-4">Name & Category</th>
                   <th className="py-3.5 px-4">Price / Night</th>
-                  <th className="py-3.5 px-4">Occupancy</th>
+                  <th className="py-3.5 px-4">Capacity</th>
                   <th className="py-3.5 px-4">Floor</th>
                   <th className="py-3.5 px-4">Status</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-sand text-xs text-charcoal">
                 {filteredRooms.map((room) => {
                   const roomType = roomTypes.find((rt) => rt.id === room.roomTypeId) || room.roomType;
                   return (
-                    <tr key={room.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-4 px-4 font-bold text-slate-900">
-                        <span className="inline-block px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs">
+                    <tr key={room.id} className="hover:bg-sand/20 transition-colors">
+                      <td className="py-4 px-4 font-bold text-forest-950">
+                        <span className="inline-block px-2.5 py-1 bg-sand/40 border border-sand rounded-md font-mono text-xs text-forest-900">
                           {room.roomNumber}
                         </span>
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-semibold text-slate-900 text-sm">{room.name}</p>
-                        <p className="text-xs text-purple-600 font-medium">
-                          {roomType ? roomType.name : 'Unknown Type'}
+                        <p className="font-bold text-forest-950 text-sm">{room.name}</p>
+                        <p className="text-xs text-gold-700 font-medium">
+                          {roomType ? roomType.name : 'Unassigned Category'}
                         </p>
                       </td>
-                      <td className="py-4 px-4 font-bold text-slate-900">
+                      <td className="py-4 px-4 font-serif font-bold text-forest-950 text-sm">
                         ₹{Number(room.pricePerNight).toLocaleString('en-IN')}
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-medium text-slate-800">{room.maxOccupancy} Persons</p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="font-medium text-charcoal">{room.maxOccupancy} Guests</p>
+                        <p className="text-[10px] text-muted">
                           {room.maxAdults} Adults, {room.maxChildren} Children
                         </p>
                       </td>
-                      <td className="py-4 px-4 text-slate-600">
+                      <td className="py-4 px-4 text-muted">
                         {room.floor !== null && room.floor !== undefined ? `Floor ${room.floor}` : 'N/A'}
                       </td>
                       <td className="py-4 px-4">
@@ -483,7 +475,7 @@ export default function AdminRoomsPage() {
                             onChange={(e) =>
                               statusMutation.mutate({ id: room.id, status: e.target.value })
                             }
-                            className="text-[11px] font-medium border border-slate-200 rounded-md px-1.5 py-0.5 bg-slate-50 text-slate-600 hover:border-slate-300 focus:outline-none"
+                            className="text-[10px] font-medium border border-sand rounded px-1.5 py-0.5 bg-white text-charcoal focus:outline-none"
                             title="Quick Status Change"
                           >
                             <option value="ACTIVE">ACTIVE</option>
@@ -492,64 +484,36 @@ export default function AdminRoomsPage() {
                           </select>
                         </div>
                       </td>
-                      <td className="py-4 px-4 text-right space-x-2">
+                      <td className="py-4 px-4 text-right space-x-1">
                         <Link
                           to={`/admin/rooms/${room.id}/images`}
-                          className="inline-block p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                          className="inline-block p-1.5 text-muted hover:text-gold-700 hover:bg-gold-50 rounded transition-colors"
                           title="Manage Room Photos"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
+                          📷
                         </Link>
                         <Link
                           to={`/admin/rooms/${room.id}/maintenance`}
-                          className="inline-block p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-                          title="Manage Room Maintenance Schedule"
+                          className="inline-block p-1.5 text-muted hover:text-amber-700 hover:bg-amber-50 rounded transition-colors"
+                          title="Manage Room Maintenance"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-                            />
-                          </svg>
+                          🛠️
                         </Link>
                         <button
                           type="button"
                           onClick={() => openEditModal(room)}
-                          className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
-                          title="Edit Room Details & Amenities"
+                          className="p-1.5 text-muted hover:text-forest-900 hover:bg-forest-50 rounded transition-colors"
+                          title="Edit Details & Amenities"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
+                          ✏️
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeletingRoom(room)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                           title="Delete Room"
                         >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
+                          🗑️
                         </button>
                       </td>
                     </tr>
@@ -558,149 +522,178 @@ export default function AdminRoomsPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
-      {/* Create / Edit Room Modal */}
+      {/* Create / Edit Room Modal grouped into 5 required sections */}
       <Modal
         isOpen={isModalOpen}
         onClose={closeModal}
         title={editingRoom ? `Edit Room ${editingRoom.roomNumber}` : 'Add Physical Room'}
       >
-        <form onSubmit={handleSubmit(handleSaveRoom)} className="space-y-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Room Number *"
-              placeholder="e.g. 101, 102, A-1"
-              error={errors.roomNumber?.message}
-              {...register('roomNumber')}
-            />
+        <form onSubmit={handleSubmit(handleSaveRoom)} className="space-y-6">
+          {/* Section 1: Basic Information */}
+          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+              1. Basic Information
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Input
+                label="Room Number *"
+                placeholder="e.g. 101, 102, A-1"
+                error={errors.roomNumber?.message}
+                {...register('roomNumber')}
+              />
 
-            <Input
-              label="Room Name *"
-              placeholder="e.g. Executive Suite 101"
-              error={errors.name?.message}
-              {...register('name')}
-            />
-          </div>
+              <Input
+                label="Room Name *"
+                placeholder="e.g. Deluxe Garden Room 101"
+                error={errors.name?.message}
+                {...register('name')}
+              />
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Select
-              label="Room Type Category *"
-              error={errors.roomTypeId?.message}
-              options={[
-                { value: '', label: '-- Select Room Type --' },
-                ...roomTypes.map((rt) => ({ value: rt.id, label: rt.name })),
-              ]}
-              {...register('roomTypeId')}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Select
+                label="Room Category / Type *"
+                error={errors.roomTypeId?.message}
+                options={[
+                  { value: '', label: '-- Select Room Category --' },
+                  ...roomTypes.map((rt) => ({ value: rt.id, label: rt.name })),
+                ]}
+                {...register('roomTypeId')}
+              />
 
+              <Input
+                label="Floor Level"
+                type="number"
+                placeholder="e.g. 1"
+                error={errors.floor?.message}
+                {...register('floor')}
+              />
+            </div>
+
+            <Textarea
+              label="Room Description"
+              placeholder="Detailed description of room views, balcony, furnishings, etc."
+              rows={2}
+              error={errors.description?.message}
+              {...register('description')}
+            />
+          </fieldset>
+
+          {/* Section 2: Pricing */}
+          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+              2. Pricing
+            </legend>
             <Input
-              label="Price Per Night (₹ INR) *"
+              label="Nightly Price (₹ INR) *"
               type="number"
               step="0.01"
-              placeholder="e.g. 2500"
+              placeholder="e.g. 3500"
               error={errors.pricePerNight?.message}
               {...register('pricePerNight')}
             />
-          </div>
+          </fieldset>
 
-          <Textarea
-            label="Room Description"
-            placeholder="Detailed description of room view, furnishings, etc."
-            rows={2}
-            error={errors.description?.message}
-            {...register('description')}
-          />
+          {/* Section 3: Occupancy */}
+          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+              3. Occupancy Capacity
+            </legend>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Input
+                label="Max Adults *"
+                type="number"
+                error={errors.maxAdults?.message}
+                {...register('maxAdults')}
+              />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <Input
-              label="Max Adults *"
-              type="number"
-              error={errors.maxAdults?.message}
-              {...register('maxAdults')}
-            />
+              <Input
+                label="Max Children *"
+                type="number"
+                error={errors.maxChildren?.message}
+                {...register('maxChildren')}
+              />
 
-            <Input
-              label="Max Children *"
-              type="number"
-              error={errors.maxChildren?.message}
-              {...register('maxChildren')}
-            />
+              <Input
+                label="Total Max Guests *"
+                type="number"
+                error={errors.maxOccupancy?.message}
+                {...register('maxOccupancy')}
+              />
+            </div>
+          </fieldset>
 
-            <Input
-              label="Max Occupancy *"
-              type="number"
-              error={errors.maxOccupancy?.message}
-              {...register('maxOccupancy')}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Section 4: Room Features & Amenities */}
+          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+              4. Room Features & Amenities
+            </legend>
             <Input
               label="Bed Configuration"
-              placeholder="e.g. 1 King Bed"
+              placeholder="e.g. 1 King Bed or 2 Twin Beds"
               error={errors.bedConfiguration?.message}
               {...register('bedConfiguration')}
             />
 
-            <Input
-              label="Floor Level"
-              type="number"
-              placeholder="e.g. 1"
-              error={errors.floor?.message}
-              {...register('floor')}
-            />
+            <div>
+              <label className="block text-xs font-bold text-forest-950 uppercase tracking-wider mb-2">
+                Assigned In-Room Amenities
+              </label>
+              {amenities.length === 0 ? (
+                <p className="text-xs text-muted italic">No amenities found in global catalog.</p>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white rounded-xl border border-sand">
+                  {amenities.map((amenity) => {
+                    const isChecked = selectedAmenityIds.includes(amenity.id);
+                    return (
+                      <label
+                        key={amenity.id}
+                        className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+                          isChecked
+                            ? 'bg-gold-50 text-gold-950 border border-gold-200'
+                            : 'hover:bg-sand/30 text-charcoal'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => handleAmenityToggle(amenity.id)}
+                          className="rounded border-sand text-gold-600 focus:ring-gold-500"
+                        />
+                        <span className="truncate">{amenity.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </fieldset>
 
+          {/* Section 5: Status */}
+          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+              5. Operational Status
+            </legend>
             <Select
-              label="Operational Status"
+              label="Room Status *"
               error={errors.status?.message}
               options={[
-                { value: 'ACTIVE', label: 'ACTIVE (Operational)' },
-                { value: 'MAINTENANCE', label: 'MAINTENANCE' },
-                { value: 'INACTIVE', label: 'INACTIVE' },
+                { value: 'ACTIVE', label: 'ACTIVE (Operational & Visible)' },
+                { value: 'MAINTENANCE', label: 'MAINTENANCE (Blocked)' },
+                { value: 'INACTIVE', label: 'INACTIVE (Hidden)' },
               ]}
               {...register('status')}
             />
-          </div>
+          </fieldset>
 
-          {/* Room Amenities Multi-select */}
-          <div className="pt-2 border-t border-slate-100">
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-              Room Amenities Assignment
-            </label>
-            {amenities.length === 0 ? (
-              <p className="text-xs text-slate-400 italic">No amenities available in global catalog.</p>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-slate-50 rounded-xl border border-slate-200">
-                {amenities.map((amenity) => {
-                  const isChecked = selectedAmenityIds.includes(amenity.id);
-                  return (
-                    <label
-                      key={amenity.id}
-                      className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                        isChecked ? 'bg-purple-100 text-purple-900 border border-purple-200' : 'hover:bg-slate-200/60 text-slate-700'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={isChecked}
-                        onChange={() => handleAmenityToggle(amenity.id)}
-                        className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
-                      />
-                      <span className="truncate">{amenity.name}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={isSaving}>
+            <Button type="submit" variant="primary" isLoading={isSaving}>
               {editingRoom ? 'Save Room Changes' : 'Create Room'}
             </Button>
           </div>
@@ -721,3 +714,4 @@ export default function AdminRoomsPage() {
     </div>
   );
 }
+

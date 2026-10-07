@@ -10,6 +10,7 @@ import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
+import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
 
 export default function AdminLodgePage() {
@@ -152,16 +153,16 @@ export default function AdminLodgePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Lodge Information</h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <h1 className="font-serif text-2xl font-bold text-forest-950">Lodge Information</h1>
+          <p className="text-xs text-muted mt-1">
             {primaryLodge
-              ? 'View and update property details, policies, contact info, and lodge amenities.'
-              : 'Initialize property information for your lodge.'}
+              ? 'View and update property details, contact info, check-in/out times, and property amenities.'
+              : 'Initialize property details for your lodge.'}
           </p>
         </div>
         {primaryLodge && (
           <Link to="/admin/lodge/images">
-            <Button type="button" className="sm:self-start">
+            <Button type="button" variant="outline" className="sm:self-start">
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
                   strokeLinecap="round"
@@ -189,137 +190,140 @@ export default function AdminLodgePage() {
       )}
 
       {/* Lodge Details Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
-        <h2 className="text-lg font-bold text-slate-900 pb-2 border-b border-slate-100">Basic Details</h2>
+      <Card className="p-6 sm:p-8 border-sand">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          <h2 className="font-serif text-base font-bold text-forest-950 pb-2 border-b border-sand">Basic Details & Contact</h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <Input
-            label="Lodge Name"
-            placeholder="e.g. Pinecrest Mountain Lodge"
-            error={errors.name?.message}
-            {...register('name')}
-          />
-
-          <Input
-            label="Phone Number"
-            placeholder="e.g. +91 9876543210"
-            error={errors.phone?.message}
-            {...register('phone')}
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          <Input
-            label="Email Address"
-            type="email"
-            placeholder="e.g. info@pinecrestlodge.com"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Input
-              label="Check-In Time"
-              type="text"
-              placeholder="14:00"
-              error={errors.checkInTime?.message}
-              {...register('checkInTime')}
+              label="Lodge Name *"
+              placeholder="e.g. Pinecrest Mountain Lodge"
+              error={errors.name?.message}
+              {...register('name')}
             />
+
             <Input
-              label="Check-Out Time"
-              type="text"
-              placeholder="11:00"
-              error={errors.checkOutTime?.message}
-              {...register('checkOutTime')}
+              label="Phone Number *"
+              placeholder="e.g. +91 9876543210"
+              error={errors.phone?.message}
+              {...register('phone')}
             />
           </div>
-        </div>
 
-        <Textarea
-          label="Lodge Description"
-          rows={3}
-          placeholder="Describe your lodge location, mountain views, and hospitality..."
-          error={errors.description?.message}
-          {...register('description')}
-        />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <Input
+              label="Email Address *"
+              type="email"
+              placeholder="e.g. info@pinecrestlodge.com"
+              error={errors.email?.message}
+              {...register('email')}
+            />
 
-        <h2 className="text-lg font-bold text-slate-900 pt-4 pb-2 border-b border-slate-100">Address & Location</h2>
-
-        <Input
-          label="Address Line"
-          placeholder="e.g. 100 Mountain View Trail"
-          error={errors.addressLine?.message}
-          {...register('addressLine')}
-        />
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <Input label="City" placeholder="Manali" error={errors.city?.message} {...register('city')} />
-          <Input label="State" placeholder="Himachal Pradesh" error={errors.state?.message} {...register('state')} />
-          <Input label="Country" placeholder="India" error={errors.country?.message} {...register('country')} />
-          <Input label="Pincode" placeholder="175131" error={errors.pincode?.message} {...register('pincode')} />
-        </div>
-
-        <div className="space-y-2">
-          <Input
-            label="Google Maps Location Link"
-            type="url"
-            placeholder="Paste your lodge's Google Maps share link"
-            error={errors.googleMapsUrl?.message}
-            {...register('googleMapsUrl')}
-          />
-          <p className="text-xs text-slate-500">
-            Open Google Maps, select your lodge location, click Share, then Copy link.
-          </p>
-          {primaryLodge?.googleMapsUrl && (
-            <div className="pt-1">
-              <a
-                href={primaryLodge.googleMapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center text-xs font-semibold text-purple-600 hover:text-purple-800 hover:underline gap-1"
-              >
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                </svg>
-                Open Saved Location in Google Maps
-              </a>
+            <div className="grid grid-cols-2 gap-4">
+              <Input
+                label="Check-In Time *"
+                type="text"
+                placeholder="14:00"
+                error={errors.checkInTime?.message}
+                {...register('checkInTime')}
+              />
+              <Input
+                label="Check-Out Time *"
+                type="text"
+                placeholder="11:00"
+                error={errors.checkOutTime?.message}
+                {...register('checkOutTime')}
+              />
             </div>
-          )}
-        </div>
+          </div>
 
-        <h2 className="text-lg font-bold text-slate-900 pt-4 pb-2 border-b border-slate-100">House Rules</h2>
+          <Textarea
+            label="Lodge Description *"
+            rows={3}
+            placeholder="Describe your lodge location, views, and atmosphere..."
+            error={errors.description?.message}
+            {...register('description')}
+          />
 
-        <Textarea
-          label="House Rules (Optional)"
-          rows={3}
-          placeholder="e.g. Quiet hours after 10 PM. No smoking inside rooms."
-          error={errors.houseRules?.message}
-          {...register('houseRules')}
-        />
+          <h2 className="font-serif text-base font-bold text-forest-950 pt-4 pb-2 border-b border-sand">Address & Location</h2>
 
-        <div className="flex justify-end pt-4">
-          <Button
-            type="submit"
-            isLoading={isSubmitting || saveLodgeMutation.isPending}
-            className="px-8"
-          >
-            {primaryLodge ? 'Save Lodge Information' : 'Create Initial Lodge'}
-          </Button>
-        </div>
-      </form>
+          <Input
+            label="Address Line *"
+            placeholder="e.g. 100 Mountain View Trail"
+            error={errors.addressLine?.message}
+            {...register('addressLine')}
+          />
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <Input label="City *" placeholder="Manali" error={errors.city?.message} {...register('city')} />
+            <Input label="State *" placeholder="Himachal Pradesh" error={errors.state?.message} {...register('state')} />
+            <Input label="Country *" placeholder="India" error={errors.country?.message} {...register('country')} />
+            <Input label="Pincode *" placeholder="175131" error={errors.pincode?.message} {...register('pincode')} />
+          </div>
+
+          <div className="space-y-2">
+            <Input
+              label="Google Maps Location Link"
+              type="url"
+              placeholder="Paste your lodge's Google Maps share link"
+              error={errors.googleMapsUrl?.message}
+              {...register('googleMapsUrl')}
+            />
+            <p className="text-[11px] text-muted">
+              Open Google Maps, find your lodge, click Share, then Copy Link.
+            </p>
+            {primaryLodge?.googleMapsUrl && (
+              <div className="pt-1">
+                <a
+                  href={primaryLodge.googleMapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center text-xs font-semibold text-gold-700 hover:underline gap-1"
+                >
+                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                  Open Saved Location in Google Maps
+                </a>
+              </div>
+            )}
+          </div>
+
+          <h2 className="font-serif text-base font-bold text-forest-950 pt-4 pb-2 border-b border-sand">House Rules</h2>
+
+          <Textarea
+            label="House Rules (Optional)"
+            rows={3}
+            placeholder="e.g. Quiet hours after 10 PM. No smoking inside rooms."
+            error={errors.houseRules?.message}
+            {...register('houseRules')}
+          />
+
+          <div className="flex justify-end pt-4">
+            <Button
+              type="submit"
+              variant="primary"
+              isLoading={isSubmitting || saveLodgeMutation.isPending}
+              className="px-8"
+            >
+              {primaryLodge ? 'Save Lodge Information' : 'Create Initial Lodge'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       {/* Lodge Property-Wide Amenities Section */}
       {primaryLodge && (
-        <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-100 shadow-sm space-y-6">
+        <Card className="p-6 sm:p-8 border-sand space-y-6">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Lodge Property-Wide Amenities</h2>
-            <p className="text-xs text-slate-500 mt-1">
-              Select facilities available across the entire property (e.g. Free Parking, Common Room Wi-Fi, Swimming Pool).
+            <h2 className="font-serif text-base font-bold text-forest-950">Property-Wide Amenities</h2>
+            <p className="text-xs text-muted mt-1">
+              Select amenities provided property-wide (e.g. Free Parking, Lounge Wi-Fi, Garden).
             </p>
           </div>
 
           {allAmenities.length === 0 ? (
-            <p className="text-xs text-slate-400 py-4">No global amenities created yet. Go to Amenities page to add options.</p>
+            <p className="text-xs text-muted py-4">No global amenities created yet.</p>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {allAmenities.map((amenity) => {
@@ -331,15 +335,15 @@ export default function AdminLodgePage() {
                     onClick={() => handleAmenityToggle(amenity.id)}
                     className={`flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs font-semibold transition-all ${
                       isSelected
-                        ? 'bg-purple-50 border-purple-300 text-purple-900 shadow-xs'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-300'
+                        ? 'bg-gold-50 border-gold-300 text-gold-950 shadow-xs'
+                        : 'bg-white border-sand text-charcoal hover:border-gold-300'
                     }`}
                   >
                     <div
                       className={`w-5 h-5 rounded-md flex items-center justify-center border text-xs ${
                         isSelected
-                          ? 'bg-purple-600 border-purple-600 text-white'
-                          : 'bg-white border-slate-300'
+                          ? 'bg-gold-600 border-gold-600 text-white'
+                          : 'bg-white border-sand'
                       }`}
                     >
                       {isSelected && '✓'}
@@ -354,16 +358,18 @@ export default function AdminLodgePage() {
           <div className="flex justify-end pt-2">
             <Button
               type="button"
+              variant="primary"
               onClick={handleSaveAmenities}
               isLoading={saveAmenitiesMutation.isPending}
               disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
               className="px-6 text-xs"
             >
-              Update Property Amenities
+              Save Property Amenities
             </Button>
           </div>
-        </div>
+        </Card>
       )}
     </div>
   );
 }
+

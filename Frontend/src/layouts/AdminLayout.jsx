@@ -29,19 +29,19 @@ export default function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row font-sans text-slate-900">
+    <div className="min-h-screen bg-[#FAF8F4] flex flex-col md:flex-row font-sans text-charcoal">
       {/* Mobile Header Bar */}
-      <div className="md:hidden bg-slate-900 text-white px-4 py-3 flex items-center justify-between shadow-md">
+      <div className="md:hidden bg-[#142822] text-ivory px-4 py-3 flex items-center justify-between shadow-md border-b border-[#23473D]">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-sm">
+          <div className="w-8 h-8 rounded-md bg-gold-500 text-forest-950 flex items-center justify-center font-bold text-sm tracking-wider">
             L
           </div>
-          <span className="font-bold text-base tracking-tight">Lodge Admin</span>
+          <span className="font-serif font-bold text-base tracking-tight text-ivory">Lodge Admin</span>
         </div>
         <button
           type="button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 text-slate-300 hover:text-white rounded-lg focus:outline-none"
+          className="p-2 text-sand hover:text-white rounded-lg focus:outline-none"
         >
           <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             {mobileMenuOpen ? (
@@ -57,34 +57,34 @@ export default function AdminLayout() {
       <aside
         className={`${
           mobileMenuOpen ? 'block' : 'hidden'
-        } md:block w-full md:w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col border-r border-slate-800`}
+        } md:block w-full md:w-64 bg-[#142822] text-sand flex-shrink-0 flex flex-col border-r border-[#23473D]`}
       >
-        <div className="p-6 hidden md:flex items-center gap-3 border-b border-slate-800">
-          <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-lg shadow-purple-500/30">
+        <div className="p-6 hidden md:flex items-center gap-3 border-b border-[#23473D]">
+          <div className="w-9 h-9 rounded-lg bg-gold-500 text-forest-950 flex items-center justify-center font-bold text-lg shadow-md shadow-gold-500/20">
             L
           </div>
           <div>
-            <h1 className="font-bold text-white text-base leading-tight">Lodge Booking</h1>
-            <p className="text-xs text-purple-400 font-semibold uppercase tracking-wider">Admin Panel</p>
+            <h1 className="font-serif font-bold text-ivory text-base leading-tight">Lodge Booking</h1>
+            <p className="text-[10px] text-gold-400 font-semibold uppercase tracking-widest">Admin Control</p>
           </div>
         </div>
 
         {/* Current Admin User Info */}
-        <div className="px-6 py-4 border-b border-slate-800/60 bg-slate-950/40">
+        <div className="px-6 py-4 border-b border-[#23473D]/60 bg-[#0d1b17]/40">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-purple-900/60 text-purple-300 border border-purple-700/50 flex items-center justify-center font-semibold text-xs">
+            <div className="w-8 h-8 rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/40 flex items-center justify-center font-bold text-xs">
               {user?.name?.charAt(0).toUpperCase() || 'A'}
             </div>
             <div className="overflow-hidden">
-              <p className="text-xs font-semibold text-white truncate">{user?.name}</p>
-              <p className="text-[10px] text-slate-400 truncate">{user?.email}</p>
+              <p className="text-xs font-medium text-ivory truncate">{user?.name}</p>
+              <p className="text-[10px] text-muted truncate">{user?.email}</p>
             </div>
           </div>
         </div>
 
         {/* Navigation List */}
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto">
-          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Management</p>
+          <p className="px-3 text-[10px] font-bold text-gold-400 uppercase tracking-widest mb-2">Management</p>
           {navItems.map((item) => (
             <NavLink
               key={item.path}
@@ -92,10 +92,10 @@ export default function AdminLayout() {
               end={item.path === '/admin'}
               onClick={() => setMobileMenuOpen(false)}
               className={({ isActive }) =>
-                `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                `flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-all ${
                   isActive
-                    ? 'bg-purple-600 text-white shadow-md shadow-purple-600/30'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+                    ? 'bg-gold-500 text-forest-950 font-semibold shadow-sm'
+                    : 'text-sand/80 hover:text-ivory hover:bg-[#23473D]/50'
                 }`
               }
             >
@@ -106,14 +106,14 @@ export default function AdminLayout() {
             </NavLink>
           ))}
 
-          <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mt-6 mb-2">Upcoming Modules</p>
+          <p className="px-3 text-[10px] font-bold text-gold-400 uppercase tracking-widest mt-6 mb-2">Upcoming Modules</p>
           {futureItems.map((item) => (
             <div
               key={item.label}
-              className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs text-slate-400 opacity-60 cursor-not-allowed"
+              className="flex items-center justify-between px-3.5 py-2 rounded-lg text-xs text-sand/40 cursor-not-allowed"
             >
               <span>{item.label}</span>
-              <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+              <span className="text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded bg-[#23473D] text-sand/60">
                 Soon
               </span>
             </div>
@@ -121,12 +121,12 @@ export default function AdminLayout() {
         </nav>
 
         {/* Footer / Sign Out */}
-        <div className="p-4 border-t border-slate-800">
+        <div className="p-4 border-t border-[#23473D]">
           <Button
             type="button"
             variant="secondary"
             onClick={handleLogout}
-            className="w-full justify-center text-xs py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border-none"
+            className="w-full justify-center text-xs py-2 bg-[#23473D] hover:bg-[#2e5a4e] text-ivory border-none"
           >
             <svg className="w-4 h-4 mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
@@ -138,19 +138,19 @@ export default function AdminLayout() {
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-        <header className="hidden md:flex items-center justify-between px-8 py-4 bg-white border-b border-slate-200/80 shadow-xs">
+        <header className="hidden md:flex items-center justify-between px-8 py-4 bg-white border-b border-sand shadow-xs">
           <div>
-            <h2 className="text-sm font-semibold text-slate-500">Lodge Management Portal</h2>
+            <h2 className="text-xs font-medium uppercase tracking-wider text-muted">Lodge Management Portal</h2>
           </div>
           <div className="flex items-center gap-3">
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-50 text-purple-700 border border-purple-200/60 uppercase">
-              ADMIN ROLE
+            <span className="text-[10px] font-bold px-2.5 py-1 rounded bg-gold-50 text-gold-700 border border-gold-200 uppercase tracking-wider">
+              ADMINISTRATOR
             </span>
             <Button
               type="button"
-              variant="secondary"
+              variant="outline"
               onClick={handleLogout}
-              className="text-xs py-1.5 px-3"
+              className="text-xs py-1.5 px-3 border-sand hover:bg-sand/30 text-charcoal"
             >
               Sign Out
             </Button>
@@ -164,3 +164,4 @@ export default function AdminLayout() {
     </div>
   );
 }
+

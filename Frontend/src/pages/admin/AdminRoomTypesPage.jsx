@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
 
 export default function AdminRoomTypesPage() {
@@ -97,17 +98,17 @@ export default function AdminRoomTypesPage() {
   const roomTypes = roomTypesData?.data || [];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-6xl mx-auto">
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Room Types</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Define categories for rooms (e.g. Deluxe Suite, Standard Room, Family Villa).
+          <h1 className="font-serif text-2xl font-bold text-forest-950">Room Categories</h1>
+          <p className="text-xs text-muted mt-1">
+            Define categories for your physical rooms (e.g. Deluxe Suite, Standard Room, Mountain Cottage).
           </p>
         </div>
-        <Button type="button" onClick={openCreateModal} disabled={!lodgeId}>
-          <span className="mr-1.5 text-base">+</span> Add Room Type
+        <Button type="button" variant="primary" onClick={openCreateModal} disabled={!lodgeId}>
+          <span className="mr-1.5 text-base">+</span> Add Category
         </Button>
       </div>
 
@@ -133,40 +134,40 @@ export default function AdminRoomTypesPage() {
       {isLoading ? (
         <AuthLoadingSpinner />
       ) : roomTypes.length === 0 ? (
-        <div className="bg-white p-12 rounded-2xl border border-slate-100 text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-xl mx-auto">
+        <Card className="p-12 border-sand text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center text-xl mx-auto font-serif">
             🏷️
           </div>
-          <h3 className="font-bold text-slate-800 text-base">No room types added yet</h3>
-          <p className="text-xs text-slate-500 max-w-sm mx-auto">
+          <h3 className="font-serif font-bold text-forest-950 text-base">No room categories added yet</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto">
             Create room categories to classify your physical room inventory.
           </p>
-          <Button type="button" variant="secondary" onClick={openCreateModal} disabled={!lodgeId} className="text-xs">
-            Create First Room Type
+          <Button type="button" variant="primary" onClick={openCreateModal} disabled={!lodgeId} className="text-xs">
+            Create First Category
           </Button>
-        </div>
+        </Card>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+        <Card className="border-sand overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3.5 px-6">Name</th>
+                <tr className="bg-[#142822] text-sand text-[11px] font-bold uppercase tracking-widest">
+                  <th className="py-3.5 px-6">Category Name</th>
                   <th className="py-3.5 px-6">Slug</th>
                   <th className="py-3.5 px-6">Created Date</th>
                   <th className="py-3.5 px-6 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-sm font-medium text-slate-700">
+              <tbody className="divide-y divide-sand text-xs font-medium text-charcoal">
                 {roomTypes.map((rt) => (
-                  <tr key={rt.id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="py-4 px-6 font-semibold text-slate-900">{rt.name}</td>
+                  <tr key={rt.id} className="hover:bg-sand/20 transition-colors">
+                    <td className="py-4 px-6 font-bold text-forest-950 text-sm">{rt.name}</td>
                     <td className="py-4 px-6">
-                      <span className="font-mono text-xs px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md">
+                      <span className="font-mono text-xs px-2 py-0.5 bg-sand/40 border border-sand text-forest-900 rounded-md">
                         {rt.slug}
                       </span>
                     </td>
-                    <td className="py-4 px-6 text-xs text-slate-500">
+                    <td className="py-4 px-6 text-xs text-muted">
                       {new Date(rt.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -178,7 +179,7 @@ export default function AdminRoomTypesPage() {
                         type="button"
                         variant="secondary"
                         onClick={() => openEditModal(rt)}
-                        className="py-1 px-2.5 text-xs"
+                        className="py-1 px-2.5 text-xs bg-sand/40 hover:bg-sand/60 text-charcoal border-sand"
                       >
                         Edit
                       </Button>
@@ -196,19 +197,19 @@ export default function AdminRoomTypesPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Create / Edit Modal */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
-        title={editingRoomType ? 'Edit Room Type' : 'Create Room Type'}
+        title={editingRoomType ? 'Edit Room Category' : 'Create Room Category'}
         maxWidth="max-w-md"
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
-            label="Room Type Name"
+            label="Category Name *"
             placeholder="e.g. Deluxe Mountain Suite"
             error={errors.name?.message}
             {...register('name')}
@@ -217,8 +218,8 @@ export default function AdminRoomTypesPage() {
             <Button type="button" variant="secondary" onClick={() => setIsModalOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={isSubmitting || saveMutation.isPending}>
-              {editingRoomType ? 'Save Changes' : 'Create Room Type'}
+            <Button type="submit" variant="primary" isLoading={isSubmitting || saveMutation.isPending}>
+              {editingRoomType ? 'Save Changes' : 'Create Category'}
             </Button>
           </div>
         </form>
@@ -229,11 +230,12 @@ export default function AdminRoomTypesPage() {
         isOpen={Boolean(deletingRoomType)}
         onClose={() => setDeletingRoomType(null)}
         onConfirm={() => deleteMutation.mutate(deletingRoomType?.id)}
-        title="Delete Room Type"
+        title="Delete Room Category"
         message={`Are you sure you want to delete "${deletingRoomType?.name}"? Associated physical rooms will block deletion.`}
-        confirmText="Delete Room Type"
+        confirmText="Delete Category"
         isLoading={deleteMutation.isPending}
       />
     </div>
   );
 }
+

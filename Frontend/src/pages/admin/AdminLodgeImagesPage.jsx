@@ -6,6 +6,7 @@ import { imageApi } from '../../api/image.api.js';
 import ImageUploader from '../../components/image/ImageUploader.jsx';
 import ImageGallery from '../../components/image/ImageGallery.jsx';
 import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
 
 export default function AdminLodgeImagesPage() {
   const queryClient = useQueryClient();
@@ -111,24 +112,24 @@ export default function AdminLodgeImagesPage() {
 
   if (isLodgeLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading lodge settings...</p>
-      </div>
+      <Card className="p-12 text-center border-sand">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-muted">Loading lodge settings...</p>
+      </Card>
     );
   }
 
   if (!lodge) {
     return (
-      <div className="bg-amber-50 p-8 rounded-2xl border border-amber-200 text-amber-900 space-y-4 text-center max-w-xl mx-auto">
-        <h2 className="text-lg font-bold">Lodge Profile Required</h2>
-        <p className="text-sm text-amber-700">
-          Please create your lodge information before managing lodge gallery photos.
+      <Card className="p-8 border-amber-200 bg-amber-50 text-amber-900 space-y-4 text-center max-w-xl mx-auto">
+        <h2 className="font-serif text-lg font-bold text-amber-950">Lodge Profile Required</h2>
+        <p className="text-xs text-amber-800">
+          Please create your lodge profile before managing lodge gallery photos.
         </p>
         <Link to="/admin/lodge">
-          <Button type="button">Configure Lodge Details</Button>
+          <Button type="button" variant="primary">Configure Lodge Details</Button>
         </Link>
-      </div>
+      </Card>
     );
   }
 
@@ -137,22 +138,22 @@ export default function AdminLodgeImagesPage() {
       {/* Header & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-purple-600 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-gold-700 mb-1">
             <Link to="/admin/lodge" className="hover:underline">
               Lodge Details
             </Link>
             <span>/</span>
-            <span className="text-slate-500">Gallery</span>
+            <span className="text-muted">Gallery</span>
           </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">
             Lodge Property Gallery — {lodge.name}
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-muted text-xs mt-1">
             Upload and arrange photos of property exterior, lobby, parking, and common areas.
           </p>
         </div>
         <Link to="/admin/lodge">
-          <Button type="button" variant="secondary" className="sm:self-start">
+          <Button type="button" variant="outline" className="sm:self-start">
             ← Back to Lodge Details
           </Button>
         </Link>
@@ -161,7 +162,7 @@ export default function AdminLodgeImagesPage() {
       {/* Feedback Messages */}
       {feedback.message && (
         <div
-          className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -183,10 +184,10 @@ export default function AdminLodgeImagesPage() {
 
       {/* Main Image Gallery */}
       {isError ? (
-        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
           <h3 className="font-bold text-base mb-1">Error Loading Gallery</h3>
-          <p className="text-sm">{error?.response?.data?.message || 'Could not fetch lodge gallery images.'}</p>
-        </div>
+          <p className="text-xs">{error?.response?.data?.message || 'Could not fetch lodge gallery images.'}</p>
+        </Card>
       ) : (
         <ImageGallery
           images={images}
@@ -200,3 +201,4 @@ export default function AdminLodgeImagesPage() {
     </div>
   );
 }
+

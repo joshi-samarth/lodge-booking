@@ -14,21 +14,21 @@ export default function PublicLayout() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 font-sans text-slate-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F4] font-sans text-[#252A27]">
       {/* Top Header Navigation */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <header className="sticky top-0 z-40 bg-[#FAF8F4]/90 backdrop-blur-md border-b border-[#EDE6DB] shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Lodge Branding */}
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg shadow-md shadow-purple-500/30">
+          <Link to="/" className="flex items-center gap-3 group">
+            <div className="w-10 h-10 rounded-2xl bg-[#23473D] text-[#FAF8F4] flex items-center justify-center font-serif font-bold text-xl shadow-md shadow-[#23473D]/20 group-hover:bg-[#B78A50] transition-colors duration-300">
               L
             </div>
             <div>
-              <span className="font-bold text-slate-900 text-base tracking-tight leading-tight block">
+              <span className="font-serif font-bold text-[#252A27] text-lg tracking-tight leading-tight block">
                 Lodge Booking
               </span>
-              <span className="text-[10px] text-purple-600 font-semibold uppercase tracking-wider block">
-                Hospitality &amp; Stay
+              <span className="text-[10px] text-[#B78A50] font-bold uppercase tracking-widest block">
+                Luxury Stays &amp; Hospitality
               </span>
             </div>
           </Link>
@@ -39,8 +39,8 @@ export default function PublicLayout() {
               to="/"
               end
               className={({ isActive }) =>
-                `text-sm font-semibold transition-colors ${
-                  isActive ? 'text-purple-600 font-bold' : 'text-slate-600 hover:text-slate-900'
+                `text-xs font-bold uppercase tracking-wider transition-colors ${
+                  isActive ? 'text-[#23473D] border-b-2 border-[#B78A50] pb-1' : 'text-[#717A74] hover:text-[#252A27]'
                 }`
               }
             >
@@ -49,8 +49,8 @@ export default function PublicLayout() {
             <NavLink
               to="/rooms"
               className={({ isActive }) =>
-                `text-sm font-semibold transition-colors ${
-                  isActive ? 'text-purple-600 font-bold' : 'text-slate-600 hover:text-slate-900'
+                `text-xs font-bold uppercase tracking-wider transition-colors ${
+                  isActive ? 'text-[#23473D] border-b-2 border-[#B78A50] pb-1' : 'text-[#717A74] hover:text-[#252A27]'
                 }`
               }
             >
@@ -64,22 +64,22 @@ export default function PublicLayout() {
               <div className="flex items-center gap-3">
                 {user?.role === 'ADMIN' ? (
                   <Link to="/admin">
-                    <Button type="button" className="text-xs py-1.5 px-3">
+                    <Button type="button" variant="primary" className="text-xs py-2 px-4">
                       Admin Portal
                     </Button>
                   </Link>
                 ) : (
                   <Link to="/profile">
-                    <span className="text-xs font-semibold text-slate-700 hover:underline">
-                      My Profile ({user?.name})
+                    <span className="text-xs font-bold text-[#23473D] hover:underline">
+                      My Account ({user?.name})
                     </span>
                   </Link>
                 )}
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant="outline"
                   onClick={handleLogout}
-                  className="text-xs py-1.5 px-3"
+                  className="text-xs py-2 px-4"
                 >
                   Sign Out
                 </Button>
@@ -87,12 +87,12 @@ export default function PublicLayout() {
             ) : (
               <div className="flex items-center gap-2">
                 <Link to="/login">
-                  <Button type="button" variant="secondary" className="text-xs py-1.5 px-3">
+                  <Button type="button" variant="outline" className="text-xs py-2 px-4">
                     Sign In
                   </Button>
                 </Link>
                 <Link to="/register">
-                  <Button type="button" className="text-xs py-1.5 px-3">
+                  <Button type="button" variant="gold" className="text-xs py-2 px-4">
                     Register
                   </Button>
                 </Link>
@@ -104,7 +104,7 @@ export default function PublicLayout() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 text-slate-600 hover:text-slate-900 rounded-lg focus:outline-none"
+            className="md:hidden p-2 text-[#252A27] hover:text-[#23473D] rounded-xl focus:outline-none"
             aria-label="Toggle Navigation Menu"
           >
             <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -119,45 +119,45 @@ export default function PublicLayout() {
 
         {/* Mobile Dropdown Navigation */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-b border-slate-200 bg-white px-4 pt-2 pb-4 space-y-3">
+          <div className="md:hidden border-b border-[#EDE6DB] bg-[#FAF8F4] px-4 pt-3 pb-6 space-y-4">
             <NavLink
               to="/"
               end
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-slate-700 hover:text-purple-600 py-1"
+              className="block text-sm font-bold text-[#252A27] hover:text-[#23473D] py-1"
             >
               Home
             </NavLink>
             <NavLink
               to="/rooms"
               onClick={() => setMobileMenuOpen(false)}
-              className="block text-sm font-semibold text-slate-700 hover:text-purple-600 py-1"
+              className="block text-sm font-bold text-[#252A27] hover:text-[#23473D] py-1"
             >
               Browse Rooms
             </NavLink>
-            <div className="pt-2 border-t border-slate-100 flex flex-col gap-2">
+            <div className="pt-3 border-t border-[#EDE6DB] flex flex-col gap-2">
               {isAuthenticated ? (
                 <>
                   {user?.role === 'ADMIN' && (
                     <Link to="/admin" onClick={() => setMobileMenuOpen(false)}>
-                      <Button type="button" className="w-full text-xs">
+                      <Button type="button" variant="primary" className="w-full text-xs">
                         Admin Portal
                       </Button>
                     </Link>
                   )}
-                  <Button type="button" variant="secondary" onClick={handleLogout} className="w-full text-xs">
+                  <Button type="button" variant="outline" onClick={handleLogout} className="w-full text-xs">
                     Sign Out ({user?.name})
                   </Button>
                 </>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
-                    <Button type="button" variant="secondary" className="w-full text-xs justify-center">
+                    <Button type="button" variant="outline" className="w-full text-xs justify-center">
                       Sign In
                     </Button>
                   </Link>
                   <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
-                    <Button type="button" className="w-full text-xs justify-center">
+                    <Button type="button" variant="gold" className="w-full text-xs justify-center">
                       Register
                     </Button>
                   </Link>
@@ -174,26 +174,26 @@ export default function PublicLayout() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-400 border-t border-slate-800 text-xs py-10 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-          <div>
-            <div className="flex items-center gap-2 mb-3">
-              <div className="w-7 h-7 rounded-lg bg-purple-600 text-white flex items-center justify-center font-bold text-sm">
+      <footer className="bg-[#23473D] text-[#FAF8F4]/80 border-t border-[#B78A50]/20 text-xs py-12 mt-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-3 gap-10">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-[#B78A50] text-white flex items-center justify-center font-serif font-bold text-base">
                 L
               </div>
-              <span className="font-bold text-white text-base">Lodge Booking</span>
+              <span className="font-serif font-bold text-white text-lg">Lodge Booking System</span>
             </div>
-            <p className="text-slate-400 leading-relaxed max-w-sm">
-              Providing comfortable, premium physical room stays with verified amenities and transparent policies.
+            <p className="text-[#FAF8F4]/70 leading-relaxed max-w-sm">
+              Offering comfortable physical room stays, verified property amenities, and transparent cancellation policies.
             </p>
           </div>
 
-          <div>
-            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">Quick Links</h4>
-            <ul className="space-y-2">
+          <div className="space-y-3">
+            <h4 className="font-bold text-white text-xs uppercase tracking-widest">Navigation</h4>
+            <ul className="space-y-2 text-[#FAF8F4]/70">
               <li>
                 <Link to="/" className="hover:text-white transition-colors">
-                  Lodge Information &amp; Amenities
+                  Home &amp; Amenities
                 </Link>
               </li>
               <li>
@@ -209,12 +209,12 @@ export default function PublicLayout() {
             </ul>
           </div>
 
-          <div>
-            <h4 className="font-bold text-white text-sm uppercase tracking-wider mb-3">Contact &amp; Location</h4>
-            <p className="text-slate-400 leading-relaxed">
-              Have questions or special requests? Reach out to our front desk team.
+          <div className="space-y-3">
+            <h4 className="font-bold text-white text-xs uppercase tracking-widest">Contact &amp; Location</h4>
+            <p className="text-[#FAF8F4]/70 leading-relaxed">
+              Have questions or special accommodation requests? Reach out directly to our front desk team.
             </p>
-            <p className="text-purple-400 font-semibold mt-2">© {new Date().getFullYear()} Lodge Booking System.</p>
+            <p className="text-[#B78A50] font-bold mt-2">© {new Date().getFullYear()} Lodge Booking System. All rights reserved.</p>
           </div>
         </div>
       </footer>

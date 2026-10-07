@@ -8,15 +8,21 @@ export default function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition focus:outline-none focus:ring-2 disabled:opacity-60 disabled:cursor-not-allowed';
+    'inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer active:scale-[0.99]';
 
   const variants = {
     primary:
-      'bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-600/30 shadow-sm shadow-indigo-200',
+      'bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] focus:ring-[#23473D]/40 shadow-sm shadow-[#23473D]/20',
     secondary:
-      'bg-slate-100 text-slate-700 hover:bg-slate-200 focus:ring-slate-300',
+      'bg-[#EDE6DB] text-[#252A27] hover:bg-[#E2D8C9] focus:ring-[#EDE6DB]',
+    gold:
+      'bg-[#B78A50] text-white hover:bg-[#A0743B] focus:ring-[#B78A50]/40 shadow-sm shadow-[#B78A50]/20',
     outline:
-      'border border-slate-300 text-slate-700 hover:bg-slate-50 focus:ring-slate-200',
+      'border border-[#EDE6DB] bg-white text-[#252A27] hover:bg-[#FAF8F4] hover:border-[#B78A50] focus:ring-[#B78A50]/30',
+    ghost:
+      'bg-transparent text-[#252A27] hover:bg-[#EDE6DB]/50 focus:ring-[#EDE6DB]',
+    danger:
+      'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500/30 shadow-sm shadow-rose-200',
   };
 
   return (

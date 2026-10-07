@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import Card from '../../components/ui/Card.jsx';
 
 export default function AdminCancellationRulesPage() {
   const queryClient = useQueryClient();
@@ -162,10 +163,10 @@ export default function AdminCancellationRulesPage() {
 
   if (isLodgeLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading lodge policy settings...</p>
-      </div>
+      <Card className="p-12 text-center border-sand">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-muted">Loading lodge policy settings...</p>
+      </Card>
     );
   }
 
@@ -174,23 +175,23 @@ export default function AdminCancellationRulesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Cancellation Policy Management</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Configure tiered refund policies based on minimum notice hours prior to guest check-in.
+          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Cancellation Policy & Refund Rules</h1>
+          <p className="text-muted text-xs mt-1">
+            Configure tiered refund percentages based on notice duration before guest check-in.
           </p>
         </div>
-        <Button type="button" onClick={openCreateModal} className="sm:self-start">
+        <Button type="button" variant="primary" onClick={openCreateModal} className="sm:self-start">
           <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
           </svg>
-          Add Rule Tier
+          Add Policy Tier
         </Button>
       </div>
 
       {/* Feedback Messages */}
       {feedback.message && (
         <div
-          className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
@@ -207,117 +208,78 @@ export default function AdminCancellationRulesPage() {
         </div>
       )}
 
-      {/* Informational Policy Warning Banner */}
-      <div className="bg-amber-50 border border-amber-200/80 p-4 rounded-2xl text-xs text-amber-900 flex items-start gap-3">
-        <svg className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-          />
-        </svg>
-        <div>
-          <p className="font-bold text-amber-950">Important Policy Note</p>
-          <p className="mt-0.5 text-amber-800">
-            Changes to cancellation rules apply to future requests. Historical booking policy preservation must be handled by the booking system.
-          </p>
-        </div>
-      </div>
-
       {/* Rules Table / Cards */}
       {isRulesLoading ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-          <p className="text-sm font-semibold text-slate-600">Loading cancellation rules...</p>
-        </div>
+        <Card className="p-12 text-center border-sand">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-muted">Loading cancellation rules...</p>
+        </Card>
       ) : isError ? (
-        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
           <h3 className="font-bold text-base mb-1">Error Loading Rules</h3>
-          <p className="text-sm">{error?.response?.data?.message || 'Could not fetch cancellation rules.'}</p>
-        </div>
+          <p className="text-xs">{error?.response?.data?.message || 'Could not fetch cancellation rules.'}</p>
+        </Card>
       ) : sortedRules.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
-            <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-              />
-            </svg>
+        <Card className="p-12 text-center border-sand space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto text-xl">
+            📜
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-800">No Cancellation Rules Configured</h3>
-            <p className="text-sm text-slate-500 max-w-sm mx-auto mt-1">
+            <h3 className="font-serif text-base font-bold text-forest-950">No Cancellation Rules Configured</h3>
+            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
               Add refund percentage rules based on minimum notice hours prior to check-in (e.g. 168 hrs = 100% refund, 24 hrs = 50% refund).
             </p>
           </div>
-          <Button type="button" onClick={openCreateModal}>
+          <Button type="button" variant="primary" onClick={openCreateModal}>
             Configure First Policy Rule
           </Button>
-        </div>
+        </Card>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-slate-900">Configured Policy Tiers ({sortedRules.length})</h2>
-            <span className="text-xs text-slate-400 font-medium">Sorted from strictest notice to immediate</span>
+        <Card className="border-sand overflow-hidden">
+          <div className="px-5 py-4 border-b border-sand flex items-center justify-between bg-ivory">
+            <h2 className="font-serif text-sm font-bold text-forest-950">Configured Refund Tiers ({sortedRules.length})</h2>
+            <span className="text-[10px] text-muted uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] uppercase tracking-wider font-bold text-slate-500">
+                <tr className="bg-[#142822] text-sand text-[11px] uppercase tracking-widest font-bold">
                   <th className="py-3.5 px-4">Minimum Notice</th>
-                  <th className="py-3.5 px-4">Readable Threshold</th>
+                  <th className="py-3.5 px-4">Duration Threshold</th>
                   <th className="py-3.5 px-4">Refund Percentage</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-sand text-xs text-charcoal">
                 {sortedRules.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-slate-50/60 transition-colors">
-                    <td className="py-4 px-4 font-bold text-slate-900 font-mono">
+                  <tr key={rule.id} className="hover:bg-sand/20 transition-colors">
+                    <td className="py-4 px-4 font-mono font-bold text-forest-950">
                       {rule.minHoursBeforeCheckIn} Hours
                     </td>
-                    <td className="py-4 px-4 font-semibold text-purple-700">
+                    <td className="py-4 px-4 font-semibold text-gold-700">
                       {formatHoursDuration(rule.minHoursBeforeCheckIn)}
                     </td>
                     <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-serif font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                         {rule.refundPercentage}% Refund
                       </span>
                     </td>
-                    <td className="py-4 px-4 text-right space-x-2">
+                    <td className="py-4 px-4 text-right space-x-1">
                       <button
                         type="button"
                         onClick={() => openEditModal(rule)}
-                        className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                        className="p-1.5 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
                         title="Edit Rule"
                       >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                          />
-                        </svg>
+                        ✏️
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeletingRule(rule)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                         title="Delete Rule"
                       >
-                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                          />
-                        </svg>
+                        🗑️
                       </button>
                     </td>
                   </tr>
@@ -325,17 +287,17 @@ export default function AdminCancellationRulesPage() {
               </tbody>
             </table>
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Interactive Policy Preview Tester Tool */}
-      <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 shadow-lg space-y-4">
+      <Card className="bg-[#142822] text-ivory p-6 border-[#23473D] space-y-4">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <span className="text-purple-400">⚡</span> Policy Evaluator &amp; Preview Tool
+          <h2 className="font-serif text-base font-bold text-ivory flex items-center gap-2">
+            <span className="text-gold-400">⚡</span> Interactive Refund Calculator
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Test how check-in date and cancellation timestamps calculate refundable percentages under your rules.
+          <p className="text-xs text-sand/80 mt-0.5">
+            Test how check-in date and cancellation timestamps calculate refundable percentages under your configured rules.
           </p>
         </div>
 
@@ -345,51 +307,52 @@ export default function AdminCancellationRulesPage() {
             type="datetime-local"
             value={testCheckInDate}
             onChange={(e) => setTestCheckInDate(e.target.value)}
-            className="bg-slate-950 text-white border-slate-700"
+            className="bg-[#0d1b17] text-ivory border-[#23473D]"
           />
           <Input
             label="Cancellation Request Date & Time *"
             type="datetime-local"
             value={testCancellationDate}
             onChange={(e) => setTestCancellationDate(e.target.value)}
-            className="bg-slate-950 text-white border-slate-700"
+            className="bg-[#0d1b17] text-ivory border-[#23473D]"
           />
           <Button
             type="submit"
+            variant="primary"
             isLoading={previewMutation.isPending}
-            className="w-full bg-purple-600 hover:bg-purple-500 border-none"
+            className="w-full"
           >
-            Evaluate Refund Policy
+            Calculate Refund Policy
           </Button>
         </form>
 
         {testError && <p className="text-xs text-rose-400 font-semibold">{testError}</p>}
 
         {testResult && (
-          <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs space-y-2">
-            <div className="flex items-center justify-between text-slate-300">
-              <span>Evaluated Notice Window:</span>
-              <span className="font-bold text-white font-mono">
+          <div className="bg-[#0d1b17] p-4 rounded-xl border border-[#23473D] text-xs space-y-2">
+            <div className="flex items-center justify-between text-sand/80">
+              <span>Notice Window:</span>
+              <span className="font-bold text-ivory font-mono">
                 {testResult.hoursBeforeCheckIn !== undefined
                   ? `${testResult.hoursBeforeCheckIn.toFixed(1)} Hours`
                   : 'N/A'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-slate-300">
-              <span>Applicable Policy Refund:</span>
-              <span className="font-bold text-emerald-400 text-sm">
+            <div className="flex items-center justify-between text-sand/80">
+              <span>Applicable Refund Percentage:</span>
+              <span className="font-serif font-bold text-emerald-400 text-sm">
                 {testResult.refundPercentage !== undefined ? `${testResult.refundPercentage}% Refund` : '0%'}
               </span>
             </div>
             {testResult.applicableRule && (
-              <p className="text-[11px] text-purple-400 pt-1 border-t border-slate-800">
+              <p className="text-[11px] text-gold-400 pt-1 border-t border-[#23473D]">
                 Matched Rule Tier: Minimum {testResult.applicableRule.minHoursBeforeCheckIn} hrs notice for{' '}
                 {testResult.applicableRule.refundPercentage}% refund.
               </p>
             )}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* Create / Edit Modal */}
       <Modal
@@ -399,15 +362,15 @@ export default function AdminCancellationRulesPage() {
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input
-            label="Minimum Hours Before Check-in (minHoursBeforeCheckIn) *"
+            label="Minimum Hours Before Check-in *"
             type="number"
-            placeholder="e.g. 168 for 7 days, 24 for 1 day, 0 for same day"
+            placeholder="e.g. 168 (7 days), 24 (1 day), 0 (same day)"
             error={errors.minHoursBeforeCheckIn?.message}
             {...register('minHoursBeforeCheckIn')}
           />
-          <p className="text-[11px] text-slate-400 -mt-2">
-            Readable duration preview:{' '}
-            <strong className="text-purple-600">
+          <p className="text-[11px] text-muted -mt-2">
+            Duration preview:{' '}
+            <strong className="text-gold-700">
               {formatHoursDuration(Number(register('minHoursBeforeCheckIn').value || 0))}
             </strong>
           </p>
@@ -421,11 +384,11 @@ export default function AdminCancellationRulesPage() {
             {...register('refundPercentage')}
           />
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>
-            <Button type="submit" isLoading={saveRuleMutation.isPending}>
+            <Button type="submit" variant="primary" isLoading={saveRuleMutation.isPending}>
               {editingRule ? 'Save Changes' : 'Create Rule'}
             </Button>
           </div>
@@ -446,3 +409,4 @@ export default function AdminCancellationRulesPage() {
     </div>
   );
 }
+
