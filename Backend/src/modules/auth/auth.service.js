@@ -378,8 +378,8 @@ export class AuthService {
     let payload;
     try {
       payload = await verifyGoogleToken(input.credential);
-    } catch {
-      throw new AppError("Invalid or unverified Google token", 401);
+    } catch (err) {
+      throw new AppError(err?.message || "Invalid or unverified Google token", 401);
     }
 
     if (!payload || !payload.email || !payload.sub) {
