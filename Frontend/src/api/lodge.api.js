@@ -9,6 +9,10 @@ export const lodgeApi = {
     return response.data;
   },
 
+  async getAllLodges() {
+    return this.getLodges();
+  },
+
   /**
    * Get single lodge by ID
    */

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -20,6 +20,7 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [googleError, setGoogleError] = useState('');
   const [infoMessage] = useState(location.state?.message || '');
+  const isProcessingGoogleRef = useRef(false);
 
   const {
     register,
@@ -34,13 +35,20 @@ export default function LoginPage() {
     },
   });
 
-  // Handle authentication response helper
+  // Handle authentication response helper with correct role-based routing
   const handleAuthSuccess = (responseData) => {
+    isProcessingGoogleRef.current = false;
     loginSession(responseData);
-    const targetPath = location.state?.from?.pathname || '/';
+    const userRole = responseData?.data?.user?.role;
+    const requestedPath = location.state?.from?.pathname;
+    
+    let targetPath = requestedPath;
+    if (!targetPath || targetPath === '/') {
+      targetPath = userRole === 'ADMIN' ? '/admin' : '/';
+    }
+    
     navigate(targetPath, { replace: true });
   };
-
 
   // Normal Email/Password Login Mutation
   const loginMutation = useMutation({
@@ -56,6 +64,10 @@ export default function LoginPage() {
     onSuccess: (response) => {
       handleAuthSuccess(response);
     },
+    onError: (error) => {
+      isProcessingGoogleRef.current = false;
+      setGoogleError(getErrorMessage(error));
+    },
   });
 
   const onSubmit = (formData) => {
@@ -65,15 +77,20 @@ export default function LoginPage() {
 
   const handleGoogleSuccess = (credentialResponse) => {
     setGoogleError('');
+    if (isProcessingGoogleRef.current) {
+      return;
+    }
     if (!credentialResponse?.credential) {
       setGoogleError('Google credential was not provided. Please try again.');
       return;
     }
+    isProcessingGoogleRef.current = true;
     googleMutation.mutate({ credential: credentialResponse.credential });
   };
 
   const handleGoogleError = () => {
-    setGoogleError('Google Sign-In failed or was cancelled.');
+    isProcessingGoogleRef.current = false;
+    setGoogleError('Google Sign-In failed or was cancelled by user.');
   };
 
   const isUnverifiedError = (error) => {
@@ -113,7 +130,7 @@ export default function LoginPage() {
       )}
 
       {googleError && <Alert type="error" message={googleError} />}
-      {googleMutation.isError && (
+      {googleMutation.isError && !googleError && (
         <Alert type="error" message={getErrorMessage(googleMutation.error)} />
       )}
 
@@ -179,12 +196,19 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center justify-center min-h-[40px]">
-        {googleMutation.isPending ? (
-          <div className="text-sm font-medium text-slate-600 animate-pulse">
-            Authenticating with Google...
+      <div className="relative flex flex-col items-center justify-center min-h-[44px]">
+        {googleMutation.isPending && (
+          <div className="absolute inset-0 bg-white/90 z-10 flex items-center justify-center rounded-md border border-slate-200">
+            <div className="text-sm font-medium text-purple-700 animate-pulse flex items-center gap-2">
+              <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" strokeWidth="4" className="opacity-25" />
+                <path d="M4 12a8 8 0 018-8" strokeWidth="4" className="opacity-75" />
+              </svg>
+              Authenticating with Google...
+            </div>
           </div>
-        ) : (
+        )}
+        <div className={googleMutation.isPending ? 'pointer-events-none opacity-40 w-full flex justify-center' : 'w-full flex justify-center'}>
           <GoogleLogin
             onSuccess={handleGoogleSuccess}
             onError={handleGoogleError}
@@ -193,9 +217,9 @@ export default function LoginPage() {
             theme="outline"
             text="signin_with"
             size="large"
-            width="100%"
+            width="350"
           />
-        )}
+        </div>
       </div>
 
       <div className="pt-4 border-t border-slate-100 text-center text-sm">

@@ -84,6 +84,7 @@ export class LodgeService {
         pincode: input.pincode,
         latitude: input.latitude !== undefined && input.latitude !== null ? String(input.latitude) : null,
         longitude: input.longitude !== undefined && input.longitude !== null ? String(input.longitude) : null,
+        googleMapsUrl: input.googleMapsUrl || null,
         checkInTime: input.checkInTime,
         checkOutTime: input.checkOutTime,
         houseRules: input.houseRules || null,
@@ -121,6 +122,7 @@ export class LodgeService {
     if (input.pincode !== undefined) updateData.pincode = input.pincode;
     if (input.latitude !== undefined) updateData.latitude = input.latitude !== null ? String(input.latitude) : null;
     if (input.longitude !== undefined) updateData.longitude = input.longitude !== null ? String(input.longitude) : null;
+    if (input.googleMapsUrl !== undefined) updateData.googleMapsUrl = input.googleMapsUrl || null;
     if (input.checkInTime !== undefined) updateData.checkInTime = input.checkInTime;
     if (input.checkOutTime !== undefined) updateData.checkOutTime = input.checkOutTime;
     if (input.houseRules !== undefined) updateData.houseRules = input.houseRules;

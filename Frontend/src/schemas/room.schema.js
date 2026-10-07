@@ -10,18 +10,19 @@ export const roomFormSchema = z
     roomTypeId: z.string().min(1, 'Please select a room type'),
     pricePerNight: z
       .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, 'Price per night must be a non-negative number'),
+      .refine((val) => val !== '' && !isNaN(Number(val)) && Number(val) > 0, 'Price per night must be a positive number greater than 0')
+      .transform((val) => Number(val)),
     maxAdults: z
       .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, 'Max adults must be a non-negative integer')
+      .refine((val) => val !== '' && !isNaN(Number(val)) && Number.isInteger(Number(val)) && Number(val) >= 1, 'Max adults must be at least 1')
       .transform((val) => Number(val)),
     maxChildren: z
       .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, 'Max children must be a non-negative integer')
+      .refine((val) => val !== '' && !isNaN(Number(val)) && Number.isInteger(Number(val)) && Number(val) >= 0, 'Max children must be 0 or more')
       .transform((val) => Number(val)),
     maxOccupancy: z
       .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) > 0, 'Max occupancy must be a positive integer')
+      .refine((val) => val !== '' && !isNaN(Number(val)) && Number.isInteger(Number(val)) && Number(val) >= 1, 'Max occupancy must be at least 1')
       .transform((val) => Number(val)),
     bedConfiguration: z.string().trim().optional().nullable(),
     floor: z

@@ -17,9 +17,22 @@ const app = express();
 
 app.use(httpLogger);
 
+const allowedOrigins = [
+  config.frontendUrl,
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:3000",
+];
+
 app.use(
   cors({
-    origin: config.frontendUrl,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || config.nodeEnv === "development") {
+        callback(null, true);
+      } else {
+        callback(new Error("CORS policy violation"), false);
+      }
+    },
     credentials: true,
   })
 );

@@ -22,11 +22,7 @@ describe("B2 Module Integration Tests — Room CRUD & Amenity Management", () =>
   let createdAmenityId2;
 
   before(async () => {
-    // Cleanup DB tables
-    await prisma.review.deleteMany();
-    await prisma.payment.deleteMany();
-    await prisma.bookingRoom.deleteMany();
-    await prisma.booking.deleteMany();
+    // Fast DB cleanup
     await prisma.roomBlock.deleteMany();
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();
@@ -554,5 +550,9 @@ describe("B2 Module Integration Tests — Room CRUD & Amenity Management", () =>
     const resRoomTypes = await request.get(`/lodges/${createdLodgeId}/room-types`);
     assert.equal(resRoomTypes.status, 200);
     assert.ok(resRoomTypes.body.data.length >= 1);
+  });
+
+  after(async () => {
+    await prisma.$disconnect();
   });
 });

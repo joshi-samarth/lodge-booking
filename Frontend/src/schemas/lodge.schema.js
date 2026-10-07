@@ -1,25 +1,54 @@
 import { z } from 'zod';
 
+export function isValidGoogleMapsUrl(val) {
+  if (val === null || val === undefined || val === '') return true;
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (!trimmed) return true;
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return false;
+
+    const hostname = parsed.hostname.toLowerCase();
+    const pathname = parsed.pathname.toLowerCase();
+
+    if (hostname === 'maps.app.goo.gl') return true;
+    if (hostname === 'goo.gl' && pathname.startsWith('/maps')) return true;
+    if (hostname === 'maps.google.com') return true;
+    if ((hostname === 'www.google.com' || hostname === 'google.com') && pathname.startsWith('/maps')) return true;
+
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+export function isValidIndianPhone(val) {
+  if (!val || typeof val !== 'string') return false;
+  const cleaned = val.trim().replace(/[\s\-()]/g, '');
+  return /^(\+?91)?([6-9]\d{9})$/.test(cleaned);
+}
+
 export const lodgeFormSchema = z.object({
   name: z.string().trim().min(1, 'Lodge name is required'),
   description: z.string().trim().min(1, 'Description is required'),
-  phone: z.string().trim().min(1, 'Phone number is required'),
-  email: z.string().trim().email('Invalid email address'),
+  phone: z
+    .string()
+    .trim()
+    .refine((val) => isValidIndianPhone(val), 'Must be a valid 10-digit Indian phone number starting with 6-9 (optional +91)'),
+  email: z.string().trim().toLowerCase().email('Invalid email address'),
   addressLine: z.string().trim().min(1, 'Address is required'),
   city: z.string().trim().min(1, 'City is required'),
   state: z.string().trim().min(1, 'State is required'),
   country: z.string().trim().min(1, 'Country is required'),
   pincode: z.string().trim().min(1, 'Pincode is required'),
-  latitude: z
-    .union([z.number(), z.string()])
+  googleMapsUrl: z
+    .string()
+    .trim()
     .optional()
     .nullable()
-    .transform((val) => (val !== undefined && val !== null && val !== '' ? Number(val) : null)),
-  longitude: z
-    .union([z.number(), z.string()])
-    .optional()
-    .nullable()
-    .transform((val) => (val !== undefined && val !== null && val !== '' ? Number(val) : null)),
+    .refine((val) => isValidGoogleMapsUrl(val), 'Invalid Google Maps URL. Paste a valid share link (e.g. https://maps.app.goo.gl/... or https://maps.google.com/...)'),
   checkInTime: z.string().trim().min(1, 'Check-in time is required'),
   checkOutTime: z.string().trim().min(1, 'Check-out time is required'),
   houseRules: z.string().trim().optional().nullable(),

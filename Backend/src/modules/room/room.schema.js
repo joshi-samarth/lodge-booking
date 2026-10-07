@@ -42,6 +42,49 @@ export const getRoomsQuerySchema = z.object({
   }),
 });
 
+const pricePerNightSchema = z
+  .union([z.number(), z.string()])
+  .transform((val, ctx) => {
+    if (val === undefined || val === null || val === "") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Price per night is required",
+      });
+      return z.NEVER;
+    }
+    const num = Number(val);
+    if (isNaN(num) || num <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Price per night must be a positive number greater than 0",
+      });
+      return z.NEVER;
+    }
+    return num;
+  });
+
+const nonNegativeIntegerSchema = (name, defaultMin = 0) =>
+  z
+    .union([z.number(), z.string()])
+    .transform((val, ctx) => {
+      if (val === undefined || val === null || val === "") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${name} is required`,
+        });
+        return z.NEVER;
+      }
+      const num = Number(val);
+      if (isNaN(num) || !Number.isInteger(num) || num < defaultMin) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${name} must be an integer greater than or equal to ${defaultMin}`,
+        });
+        return z.NEVER;
+      }
+      return num;
+    });
+
 export const createRoomSchema = z.object({
   params: z.object({
     lodgeId: z.string().min(1, "Lodge ID is required"),
@@ -49,8 +92,8 @@ export const createRoomSchema = z.object({
   body: z
     .object({
       roomTypeId: z
-        .string({ required_error: "Room type ID is required" })
-        .min(1, "Room type ID is required"),
+        .string({ required_error: "Room type is required" })
+        .min(1, "Room type is required"),
       roomNumber: z
         .string({ required_error: "Room number is required" })
         .trim()
@@ -60,21 +103,10 @@ export const createRoomSchema = z.object({
         .trim()
         .min(1, "Room name cannot be empty"),
       description: z.string().trim().nullable().optional(),
-      pricePerNight: z
-        .union([z.number(), z.string()])
-        .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "Price per night must be a non-negative number"),
-      maxAdults: z
-        .union([z.number(), z.string()])
-        .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "maxAdults must be a non-negative integer")
-        .transform((val) => Number(val)),
-      maxChildren: z
-        .union([z.number(), z.string()])
-        .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "maxChildren must be a non-negative integer")
-        .transform((val) => Number(val)),
-      maxOccupancy: z
-        .union([z.number(), z.string()])
-        .refine((val) => !isNaN(Number(val)) && Number(val) > 0, "maxOccupancy must be a positive integer")
-        .transform((val) => Number(val)),
+      pricePerNight: pricePerNightSchema,
+      maxAdults: nonNegativeIntegerSchema("Max adults", 1),
+      maxChildren: nonNegativeIntegerSchema("Max children", 0),
+      maxOccupancy: nonNegativeIntegerSchema("Max occupancy", 1),
       bedConfiguration: z.string().trim().nullable().optional(),
       floor: z
         .union([z.number(), z.string()])
@@ -98,25 +130,10 @@ export const updateRoomSchema = z.object({
     roomNumber: z.string().trim().min(1, "Room number cannot be empty").optional(),
     name: z.string().trim().min(1, "Room name cannot be empty").optional(),
     description: z.string().trim().nullable().optional(),
-    pricePerNight: z
-      .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "Price per night must be a non-negative number")
-      .optional(),
-    maxAdults: z
-      .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "maxAdults must be a non-negative integer")
-      .transform((val) => Number(val))
-      .optional(),
-    maxChildren: z
-      .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) >= 0, "maxChildren must be a non-negative integer")
-      .transform((val) => Number(val))
-      .optional(),
-    maxOccupancy: z
-      .union([z.number(), z.string()])
-      .refine((val) => !isNaN(Number(val)) && Number(val) > 0, "maxOccupancy must be a positive integer")
-      .transform((val) => Number(val))
-      .optional(),
+    pricePerNight: pricePerNightSchema.optional(),
+    maxAdults: nonNegativeIntegerSchema("Max adults", 1).optional(),
+    maxChildren: nonNegativeIntegerSchema("Max children", 0).optional(),
+    maxOccupancy: nonNegativeIntegerSchema("Max occupancy", 1).optional(),
     bedConfiguration: z.string().trim().nullable().optional(),
     floor: z
       .union([z.number(), z.string()])

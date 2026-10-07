@@ -252,7 +252,8 @@ export default function AdminRoomsPage() {
 
   // Filtered rooms list
   const filteredRooms = useMemo(() => {
-    return rooms.filter((room) => {
+    const rawRooms = roomsData?.data || [];
+    return rawRooms.filter((room) => {
       const matchesSearch =
         !searchQuery.trim() ||
         room.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -263,7 +264,7 @@ export default function AdminRoomsPage() {
 
       return matchesSearch && matchesType && matchesStatus;
     });
-  }, [rooms, searchQuery, selectedTypeFilter, selectedStatusFilter]);
+  }, [roomsData, searchQuery, selectedTypeFilter, selectedStatusFilter]);
 
   if (isLodgeLoading) {
     return (

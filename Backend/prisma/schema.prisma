@@ -138,8 +138,9 @@ model Lodge {
   country     String
   pincode     String
 
-  latitude  Decimal? @db.Decimal(10, 7)
-  longitude Decimal? @db.Decimal(10, 7)
+  latitude      Decimal? @db.Decimal(9, 6)
+  longitude     Decimal? @db.Decimal(9, 6)
+  googleMapsUrl String?  @db.VarChar(2048)
 
   checkInTime  String
   checkOutTime String

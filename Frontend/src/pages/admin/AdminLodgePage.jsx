@@ -33,24 +33,21 @@ export default function AdminLodgePage() {
   });
 
   // Fetch current lodge amenities
-  const { data: lodgeAmenitiesData } = useQuery({
+  const { data: lodgeAmenitiesData, isLoading: isLodgeAmenitiesLoading } = useQuery({
     queryKey: ['lodge-amenities', lodgeId],
     queryFn: () => lodgeApi.getLodgeAmenities(lodgeId),
     enabled: Boolean(lodgeId),
   });
 
-  // Derived selected amenity IDs
-  const selectedAmenityIds = userSelectedAmenityIds !== null
-    ? userSelectedAmenityIds
-    : (lodgeAmenitiesData?.data?.map((a) => a.id) || []);
-
-  const setSelectedAmenityIds = (updater) => {
-    if (typeof updater === 'function') {
-      setUserSelectedAmenityIds((prev) => updater(prev !== null ? prev : (lodgeAmenitiesData?.data?.map((a) => a.id) || [])));
-    } else {
-      setUserSelectedAmenityIds(updater);
+  // Populate amenity selections when fetched
+  useEffect(() => {
+    if (lodgeAmenitiesData?.data && userSelectedAmenityIds === null) {
+      const fetchedIds = lodgeAmenitiesData.data.map((a) => a.id);
+      setUserSelectedAmenityIds(fetchedIds);
     }
-  };
+  }, [lodgeAmenitiesData, userSelectedAmenityIds]);
+
+  const selectedAmenityIds = userSelectedAmenityIds ?? [];
 
   const {
     register,
@@ -69,8 +66,7 @@ export default function AdminLodgePage() {
       state: '',
       country: 'India',
       pincode: '',
-      latitude: '',
-      longitude: '',
+      googleMapsUrl: '',
       checkInTime: '14:00',
       checkOutTime: '11:00',
       houseRules: '',
@@ -90,8 +86,7 @@ export default function AdminLodgePage() {
         state: primaryLodge.state || '',
         country: primaryLodge.country || 'India',
         pincode: primaryLodge.pincode || '',
-        latitude: primaryLodge.latitude !== null && primaryLodge.latitude !== undefined ? String(primaryLodge.latitude) : '',
-        longitude: primaryLodge.longitude !== null && primaryLodge.longitude !== undefined ? String(primaryLodge.longitude) : '',
+        googleMapsUrl: primaryLodge.googleMapsUrl || '',
         checkInTime: primaryLodge.checkInTime || '14:00',
         checkOutTime: primaryLodge.checkOutTime || '11:00',
         houseRules: primaryLodge.houseRules || '',
@@ -134,13 +129,14 @@ export default function AdminLodgePage() {
   };
 
   const handleAmenityToggle = (id) => {
-    setSelectedAmenityIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setUserSelectedAmenityIds((prev) => {
+      const current = prev ?? [];
+      return current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+    });
   };
 
   const handleSaveAmenities = () => {
-    if (!lodgeId) return;
+    if (!lodgeId || isLodgeAmenitiesLoading) return;
     setFeedback(null);
     saveAmenitiesMutation.mutate(selectedAmenityIds);
   };
@@ -263,21 +259,32 @@ export default function AdminLodgePage() {
           <Input label="Pincode" placeholder="175131" error={errors.pincode?.message} {...register('pincode')} />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div className="space-y-2">
           <Input
-            label="Latitude (Optional)"
-            type="text"
-            placeholder="e.g. 32.2396"
-            error={errors.latitude?.message}
-            {...register('latitude')}
+            label="Google Maps Location Link"
+            type="url"
+            placeholder="Paste your lodge's Google Maps share link"
+            error={errors.googleMapsUrl?.message}
+            {...register('googleMapsUrl')}
           />
-          <Input
-            label="Longitude (Optional)"
-            type="text"
-            placeholder="e.g. 77.1887"
-            error={errors.longitude?.message}
-            {...register('longitude')}
-          />
+          <p className="text-xs text-slate-500">
+            Open Google Maps, select your lodge location, click Share, then Copy link.
+          </p>
+          {primaryLodge?.googleMapsUrl && (
+            <div className="pt-1">
+              <a
+                href={primaryLodge.googleMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center text-xs font-semibold text-purple-600 hover:text-purple-800 hover:underline gap-1"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                </svg>
+                Open Saved Location in Google Maps
+              </a>
+            </div>
+          )}
         </div>
 
         <h2 className="text-lg font-bold text-slate-900 pt-4 pb-2 border-b border-slate-100">House Rules</h2>
@@ -349,6 +356,7 @@ export default function AdminLodgePage() {
               type="button"
               onClick={handleSaveAmenities}
               isLoading={saveAmenitiesMutation.isPending}
+              disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
               className="px-6 text-xs"
             >
               Update Property Amenities

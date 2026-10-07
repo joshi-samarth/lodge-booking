@@ -45,11 +45,10 @@ export default function AdminRoomMaintenancePage() {
     enabled: Boolean(roomId),
   });
 
-  const blocks = blocksData?.data || [];
-
   const sortedBlocks = useMemo(() => {
-    return [...blocks].sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
-  }, [blocks]);
+    const rawBlocks = blocksData?.data || [];
+    return [...rawBlocks].sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+  }, [blocksData]);
 
   // Form Setup
   const {

@@ -13,29 +13,32 @@ const googleClient = new OAuth2Client();
  * @returns {Promise<Object>} Verified payload containing sub, email, email_verified, name, picture
  */
 export const verifyGoogleToken = async (credentialToken) => {
+  const rawToken = (credentialToken || "").trim();
+  const sanitizedAudience = (config.googleClientId || "").replace(/^["']|["']$/g, "").trim();
+
   logger.info(
     {
       event: "auth.google.verification.started",
-      audience: config.googleClientId || "[NOT_CONFIGURED]",
+      audience: sanitizedAudience || "[NOT_CONFIGURED]",
     },
     "Verifying Google ID token credential..."
   );
 
   // Support mock tokens for deterministic offline testing
-  if (credentialToken && credentialToken.startsWith("mock_google_token_")) {
+  if (rawToken && rawToken.startsWith("mock_google_token_")) {
     logger.info(
       { event: "auth.google.verification.success", mode: "mock" },
       "Google ID token verified (mock mode)."
     );
-    const encodedPayload = credentialToken.replace("mock_google_token_", "");
+    const encodedPayload = rawToken.replace("mock_google_token_", "");
     const jsonString = Buffer.from(encodedPayload, "base64").toString("utf-8");
     return JSON.parse(jsonString);
   }
 
   try {
     const ticket = await googleClient.verifyIdToken({
-      idToken: credentialToken,
-      ...(config.googleClientId && { audience: config.googleClientId }),
+      idToken: rawToken,
+      ...(sanitizedAudience && { audience: sanitizedAudience }),
     });
 
     const payload = ticket.getPayload();

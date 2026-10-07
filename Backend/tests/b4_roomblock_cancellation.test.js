@@ -21,11 +21,7 @@ describe("B4 Module Integration Tests — Room Blocks & Cancellation Rules", () 
   let createdRuleId2;
 
   before(async () => {
-    // Cleanup DB
-    await prisma.review.deleteMany();
-    await prisma.payment.deleteMany();
-    await prisma.bookingRoom.deleteMany();
-    await prisma.booking.deleteMany();
+    // Fast DB cleanup
     await prisma.roomBlock.deleteMany();
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();

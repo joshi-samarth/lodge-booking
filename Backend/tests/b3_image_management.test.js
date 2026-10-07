@@ -6,6 +6,8 @@ import { prisma } from "../src/config/prisma.js";
 import argon2 from "argon2";
 import { generateAccessToken } from "../src/utils/token.js";
 
+process.env.MOCK_CLOUDINARY = "true";
+
 const request = supertest(app);
 
 // Valid 1x1 pixel PNG buffer
@@ -38,10 +40,6 @@ describe("B3 Module Integration Tests — Cloudinary Image Management", () => {
 
   before(async () => {
     // Cleanup DB tables
-    await prisma.review.deleteMany();
-    await prisma.payment.deleteMany();
-    await prisma.bookingRoom.deleteMany();
-    await prisma.booking.deleteMany();
     await prisma.roomBlock.deleteMany();
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();
@@ -139,10 +137,6 @@ describe("B3 Module Integration Tests — Cloudinary Image Management", () => {
   });
 
   after(async () => {
-    await prisma.review.deleteMany();
-    await prisma.payment.deleteMany();
-    await prisma.bookingRoom.deleteMany();
-    await prisma.booking.deleteMany();
     await prisma.roomBlock.deleteMany();
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();

@@ -55,12 +55,11 @@ export default function AdminMaintenancePage() {
     enabled: Boolean(activeRoomId),
   });
 
-  const blocks = blocksData?.data || [];
-
   // Chronological sorting by startDate ascending
   const sortedBlocks = useMemo(() => {
-    return [...blocks].sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
-  }, [blocks]);
+    const rawBlocks = blocksData?.data || [];
+    return [...rawBlocks].sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+  }, [blocksData]);
 
   // Form Setup
   const {

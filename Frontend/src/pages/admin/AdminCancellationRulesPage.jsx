@@ -48,12 +48,11 @@ export default function AdminCancellationRulesPage() {
     enabled: Boolean(lodgeId),
   });
 
-  const rules = rulesData?.data || [];
-
   // Sort rules from highest threshold to lowest
   const sortedRules = useMemo(() => {
-    return [...rules].sort((a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn);
-  }, [rules]);
+    const rawRules = rulesData?.data || [];
+    return [...rawRules].sort((a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn);
+  }, [rulesData]);
 
   // Form Setup
   const {
