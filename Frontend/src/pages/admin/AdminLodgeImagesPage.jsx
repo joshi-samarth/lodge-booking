@@ -1,0 +1,202 @@
+import { useState } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { lodgeApi } from '../../api/lodge.api.js';
+import { imageApi } from '../../api/image.api.js';
+import ImageUploader from '../../components/image/ImageUploader.jsx';
+import ImageGallery from '../../components/image/ImageGallery.jsx';
+import Button from '../../components/ui/Button.jsx';
+
+export default function AdminLodgeImagesPage() {
+  const queryClient = useQueryClient();
+  const [feedback, setFeedback] = useState({ type: null, message: '' });
+  const [isUploading, setIsUploading] = useState(false);
+
+  // 1. Fetch Lodge info
+  const { data: lodgesData, isLoading: isLodgeLoading } = useQuery({
+    queryKey: ['admin-lodges'],
+    queryFn: async () => {
+      const res = await lodgeApi.getAllLodges();
+      return res?.data?.[0] || null;
+    },
+  });
+
+  const lodge = lodgesData;
+  const lodgeId = lodge?.id;
+
+  // 2. Fetch Lodge Images
+  const {
+    data: imagesData,
+    isLoading: isImagesLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ['images', 'lodge', lodgeId],
+    queryFn: () => imageApi.getLodgeImages(lodgeId),
+    enabled: Boolean(lodgeId),
+  });
+
+  const images = imagesData?.data || [];
+
+  // Mutations
+  const primaryMutation = useMutation({
+    mutationFn: (imageId) => imageApi.setPrimaryImage(imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['images', 'lodge', lodgeId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+      setFeedback({ type: 'success', message: 'Primary cover image updated.' });
+    },
+    onError: (err) => {
+      const msg = err?.response?.data?.message || 'Failed to update primary cover image.';
+      setFeedback({ type: 'error', message: msg });
+    },
+  });
+
+  const reorderMutation = useMutation({
+    mutationFn: (imageIds) =>
+      imageApi.reorderImages({
+        ownerType: 'LODGE',
+        ownerId: lodgeId,
+        imageIds,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['images', 'lodge', lodgeId] });
+      setFeedback({ type: 'success', message: 'Gallery order saved successfully.' });
+    },
+    onError: (err) => {
+      const msg = err?.response?.data?.message || 'Failed to save gallery order.';
+      setFeedback({ type: 'error', message: msg });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (imageId) => imageApi.deleteImage(imageId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['images', 'lodge', lodgeId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+      setFeedback({ type: 'success', message: 'Image deleted successfully.' });
+    },
+    onError: (err) => {
+      const msg = err?.response?.data?.message || 'Failed to delete image.';
+      setFeedback({ type: 'error', message: msg });
+    },
+  });
+
+  const handleUpload = async (formData, onProgress) => {
+    if (!lodgeId) return;
+    setIsUploading(true);
+    setFeedback({ type: null, message: '' });
+
+    try {
+      const res = await imageApi.uploadLodgeImages(lodgeId, formData, onProgress);
+      queryClient.invalidateQueries({ queryKey: ['images', 'lodge', lodgeId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+
+      const uploadedCount = res?.data?.length || 1;
+      setFeedback({
+        type: 'success',
+        message: `${uploadedCount} ${uploadedCount === 1 ? 'image' : 'images'} uploaded successfully to Cloudinary!`,
+      });
+    } catch (err) {
+      const msg = err?.response?.data?.message || 'Failed to upload images to Cloudinary.';
+      setFeedback({ type: 'error', message: msg });
+      throw err;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const isMutating =
+    primaryMutation.isPending || reorderMutation.isPending || deleteMutation.isPending || isUploading;
+
+  if (isLodgeLoading) {
+    return (
+      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
+        <p className="text-sm font-semibold text-slate-600">Loading lodge settings...</p>
+      </div>
+    );
+  }
+
+  if (!lodge) {
+    return (
+      <div className="bg-amber-50 p-8 rounded-2xl border border-amber-200 text-amber-900 space-y-4 text-center max-w-xl mx-auto">
+        <h2 className="text-lg font-bold">Lodge Profile Required</h2>
+        <p className="text-sm text-amber-700">
+          Please create your lodge information before managing lodge gallery photos.
+        </p>
+        <Link to="/admin/lodge">
+          <Button type="button">Configure Lodge Details</Button>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Header & Navigation */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-purple-600 mb-1">
+            <Link to="/admin/lodge" className="hover:underline">
+              Lodge Details
+            </Link>
+            <span>/</span>
+            <span className="text-slate-500">Gallery</span>
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Lodge Property Gallery — {lodge.name}
+          </h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Upload and arrange photos of property exterior, lobby, parking, and common areas.
+          </p>
+        </div>
+        <Link to="/admin/lodge">
+          <Button type="button" variant="secondary" className="sm:self-start">
+            ← Back to Lodge Details
+          </Button>
+        </Link>
+      </div>
+
+      {/* Feedback Messages */}
+      {feedback.message && (
+        <div
+          className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+              : 'bg-rose-50 text-rose-800 border border-rose-200'
+          }`}
+        >
+          <span>{feedback.message}</span>
+          <button
+            type="button"
+            onClick={() => setFeedback({ type: null, message: '' })}
+            className="text-xs opacity-70 hover:opacity-100"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {/* Image Upload Form */}
+      <ImageUploader onUpload={handleUpload} isUploading={isUploading} />
+
+      {/* Main Image Gallery */}
+      {isError ? (
+        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+          <h3 className="font-bold text-base mb-1">Error Loading Gallery</h3>
+          <p className="text-sm">{error?.response?.data?.message || 'Could not fetch lodge gallery images.'}</p>
+        </div>
+      ) : (
+        <ImageGallery
+          images={images}
+          onSetPrimary={(img) => primaryMutation.mutate(img.id)}
+          onReorder={(imageIds) => reorderMutation.mutate(imageIds)}
+          onDelete={(imageId) => deleteMutation.mutateAsync(imageId)}
+          isMutating={isMutating}
+          isLoading={isImagesLoading}
+        />
+      )}
+    </div>
+  );
+}

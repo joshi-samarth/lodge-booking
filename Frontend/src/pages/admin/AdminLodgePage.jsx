@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { lodgeApi } from '../../api/lodge.api.js';
@@ -153,13 +154,30 @@ export default function AdminLodgePage() {
   return (
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Lodge Information</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          {primaryLodge
-            ? 'View and update property details, policies, contact info, and lodge amenities.'
-            : 'Initialize property information for your lodge.'}
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Lodge Information</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            {primaryLodge
+              ? 'View and update property details, policies, contact info, and lodge amenities.'
+              : 'Initialize property information for your lodge.'}
+          </p>
+        </div>
+        {primaryLodge && (
+          <Link to="/admin/lodge/images">
+            <Button type="button" className="sm:self-start">
+              <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                />
+              </svg>
+              Manage Property Photos
+            </Button>
+          </Link>
+        )}
       </div>
 
       {feedback && (
