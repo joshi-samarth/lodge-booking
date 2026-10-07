@@ -3,10 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GoogleOAuthProvider } from '@react-oauth/google';
 import { AuthProvider } from './context/AuthContext.jsx';
 import AuthLayout from './layouts/AuthLayout.jsx';
-
 import AdminLayout from './layouts/AdminLayout.jsx';
+import PublicLayout from './layouts/PublicLayout.jsx';
 
-import HomePage from './pages/HomePage.jsx';
+import HomePage from './pages/public/HomePage.jsx';
+import PublicRoomsPage from './pages/public/PublicRoomsPage.jsx';
+import PublicRoomDetailsPage from './pages/public/PublicRoomDetailsPage.jsx';
+
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
@@ -21,6 +24,9 @@ import AdminRoomTypesPage from './pages/admin/AdminRoomTypesPage.jsx';
 import AdminRoomsPage from './pages/admin/AdminRoomsPage.jsx';
 import AdminRoomImagesPage from './pages/admin/AdminRoomImagesPage.jsx';
 import AdminAmenitiesPage from './pages/admin/AdminAmenitiesPage.jsx';
+import AdminMaintenancePage from './pages/admin/AdminMaintenancePage.jsx';
+import AdminRoomMaintenancePage from './pages/admin/AdminRoomMaintenancePage.jsx';
+import AdminCancellationRulesPage from './pages/admin/AdminCancellationRulesPage.jsx';
 
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
 import AdminRoute from './components/routes/AdminRoute.jsx';
@@ -44,8 +50,12 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter>
             <Routes>
-              {/* Public Root Route */}
-              <Route path="/" element={<HomePage />} />
+              {/* Public Customer Website Routes */}
+              <Route element={<PublicLayout />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/rooms" element={<PublicRoomsPage />} />
+                <Route path="/rooms/:roomId" element={<PublicRoomDetailsPage />} />
+              </Route>
 
               {/* Guest-only Auth Routes */}
               <Route element={<GuestRoute />}>
@@ -76,7 +86,10 @@ export default function App() {
                   <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
                   <Route path="/admin/rooms" element={<AdminRoomsPage />} />
                   <Route path="/admin/rooms/:roomId/images" element={<AdminRoomImagesPage />} />
+                  <Route path="/admin/rooms/:roomId/maintenance" element={<AdminRoomMaintenancePage />} />
                   <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />
+                  <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
+                  <Route path="/admin/cancellation-rules" element={<AdminCancellationRulesPage />} />
                 </Route>
               </Route>
             </Routes>

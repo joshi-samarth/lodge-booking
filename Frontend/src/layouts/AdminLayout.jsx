@@ -20,11 +20,11 @@ export default function AdminLayout() {
     { label: 'Room Types', path: '/admin/room-types', icon: 'M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10' },
     { label: 'Physical Rooms', path: '/admin/rooms', icon: 'M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z' },
     { label: 'Amenities', path: '/admin/amenities', icon: 'M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z' },
+    { label: 'Maintenance Blocks', path: '/admin/maintenance', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+    { label: 'Cancellation Policy', path: '/admin/cancellation-rules', icon: 'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z' },
   ];
 
   const futureItems = [
-    { label: 'Maintenance Blocks' },
-    { label: 'Cancellation Policy' },
     { label: 'Bookings & Calendar' },
   ];
 
