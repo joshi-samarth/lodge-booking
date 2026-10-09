@@ -1,0 +1,570 @@
+import { useState, useMemo } from 'react';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth.js';
+import { useBooking } from '../../hooks/useBooking.js';
+import { bookingApi } from '../../api/booking.api.js';
+import { paymentApi } from '../../api/payment.api.js';
+import { lodgeApi } from '../../api/lodge.api.js';
+import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
+import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatHoursDuration } from '../../utils/formatDuration.js';
+import { loadRazorpayScript } from '../../utils/loadRazorpayScript.js';
+import { calculateNights, getTodayDateString, getNextDayString } from '../../utils/dateValidation.js';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Badge from '../../components/ui/Badge.jsx';
+import Input from '../../components/ui/Input.jsx';
+import Textarea from '../../components/ui/Textarea.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
+
+export default function CheckoutPage() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { user, isAuthenticated } = useAuth();
+  const {
+    selectedRooms,
+    searchCriteria,
+    setSearchCriteria,
+    nights: contextNights,
+    totalEstimatedSubtotal,
+    clearRoomSelection,
+  } = useBooking();
+
+  // Contact form state
+  const [contactName, setContactName] = useState(user?.name || '');
+  const [contactEmail, setContactEmail] = useState(user?.email || '');
+  const [contactPhone, setContactPhone] = useState(user?.phone || '');
+  const [specialRequest, setSpecialRequest] = useState('');
+
+  // Flow State: 'REVIEW' | 'HOLD_CREATED' | 'VERIFYING' | 'LATE_PAYMENT' | 'FAILED' | 'DISMISSED'
+  const [flowState, setFlowState] = useState('REVIEW');
+  const [isCreatingHold, setIsCreatingHold] = useState(false);
+  const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+
+  // Persisted idempotency key for booking creation retries
+  const [idempotencyKey] = useState(() => `idemp_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
+
+  // Active created booking & payment order state
+  const [createdBooking, setCreatedBooking] = useState(null);
+  const [paymentOrderData, setPaymentOrderData] = useState(null);
+
+  const checkIn = searchCriteria.checkIn || searchParams.get('checkIn') || getTodayDateString();
+  const checkOut =
+    searchCriteria.checkOut || searchParams.get('checkOut') || getNextDayString(checkIn);
+  const adults = searchCriteria.adults || Number(searchParams.get('adults')) || 2;
+  const children = searchCriteria.children || Number(searchParams.get('children')) || 0;
+
+  const nights = useMemo(() => {
+    const calc = calculateNights(checkIn, checkOut);
+    return calc > 0 ? calc : contextNights || 1;
+  }, [checkIn, checkOut, contextNights]);
+
+  // 1. Fetch Primary Lodge
+  const { data: lodgeData } = useQuery({
+    queryKey: ['public-lodge'],
+    queryFn: async () => {
+      const res = await lodgeApi.getAllLodges();
+      return res?.data?.[0] || null;
+    },
+  });
+
+  const lodge = lodgeData;
+
+  // 2. Fetch Lodge Cancellation Rules
+  const { data: cancellationData } = useQuery({
+    queryKey: ['public-cancellation-rules', lodge?.id],
+    queryFn: () => cancellationRuleApi.getCancellationRules(lodge.id),
+    enabled: Boolean(lodge?.id),
+  });
+
+  const sortedCancellationRules = useMemo(() => {
+    const rules = cancellationData?.data || [];
+    return [...rules].sort((a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn);
+  }, [cancellationData?.data]);
+
+  // Guard 1: Missing Physical Room Selection
+  if (selectedRooms.length === 0 && !createdBooking) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
+        <EmptyState
+          icon="🧳"
+          title="No Physical Rooms Selected for Checkout"
+          description="Please select one or more available physical rooms and stay dates before proceeding to checkout."
+          actionLabel="Browse Available Rooms"
+          actionTo="/rooms"
+        />
+      </div>
+    );
+  }
+
+  // Guard 2: Customer Authentication Required
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
+        <Card className="p-8 space-y-4 max-w-xl mx-auto border-[#B78A50]/40 bg-[#FAF8F4] shadow-lg">
+          <div className="w-16 h-16 rounded-3xl bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto text-2xl font-bold shadow-md">
+            🔒
+          </div>
+          <h2 className="text-2xl font-bold font-serif text-[#252A27]">
+            Guest Authentication Required
+          </h2>
+          <p className="text-xs text-[#717A74] leading-relaxed">
+            Please sign in to your guest account or register to create a temporary reservation hold and complete payment.
+          </p>
+          <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] text-xs font-semibold text-[#23473D]">
+            Selected: {selectedRooms.length} Room(s) • {checkIn} to {checkOut} ({nights} Nights)
+          </div>
+          <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link to="/login?redirect=/checkout">
+              <Button type="button" variant="gold" className="w-full sm:w-auto py-2.5 px-6 text-xs font-bold">
+                Sign In to Continue
+              </Button>
+            </Link>
+            <Link to="/register">
+              <Button type="button" variant="outline" className="w-full sm:w-auto py-2.5 px-6 text-xs font-bold">
+                Create New Account
+              </Button>
+            </Link>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  // Step 1: Create Reservation Hold (POST /bookings)
+  const handleCreateHold = async (e) => {
+    if (e) e.preventDefault();
+    setErrorMessage('');
+    setIsCreatingHold(true);
+
+    try {
+      const roomIds = selectedRooms.map((r) => r.id);
+      const totalGuests = (Number(adults) || 1) + (Number(children) || 0);
+
+      const payload = {
+        checkIn,
+        checkOut,
+        roomIds,
+        guestCount: totalGuests,
+        contactName: contactName || user.name || 'Guest',
+        contactPhone: contactPhone || user.phone || '+919876543210',
+        contactEmail: contactEmail || user.email,
+        specialRequest: specialRequest || undefined,
+      };
+
+      const res = await bookingApi.createBooking(payload, idempotencyKey);
+      const booking = res.data;
+
+      setCreatedBooking(booking);
+      setFlowState('HOLD_CREATED');
+
+      // Automatically initialize payment order
+      await handlePreparePaymentOrder(booking.id);
+    } catch (err) {
+      const msg = err?.response?.data?.message || err.message || 'Failed to create reservation hold';
+      setErrorMessage(msg);
+      setFlowState('FAILED');
+    } finally {
+      setIsCreatingHold(false);
+    }
+  };
+
+  // Step 2: Prepare Payment Order (POST /bookings/:bookingId/payment-order)
+  const handlePreparePaymentOrder = async (bookingId) => {
+    try {
+      const res = await paymentApi.createPaymentOrder(bookingId);
+      setPaymentOrderData(res.data);
+      return res.data;
+    } catch (err) {
+      const msg = err?.response?.data?.message || err.message || 'Failed to initialize payment order';
+      setErrorMessage(msg);
+      return null;
+    }
+  };
+
+  // Step 3: Launch Razorpay Hosted Checkout
+  const handleLaunchRazorpay = async () => {
+    if (!createdBooking) return;
+    setErrorMessage('');
+    setIsOpeningCheckout(true);
+
+    try {
+      const order = paymentOrderData || (await handlePreparePaymentOrder(createdBooking.id));
+      if (!order) return;
+
+      const scriptLoaded = await loadRazorpayScript();
+
+      if (!scriptLoaded || typeof window.Razorpay === 'undefined') {
+        // Fallback for mock mode or environment where script is blocked
+        console.warn('Razorpay script not loaded, fallback mock execution mode');
+        handleMockPaymentVerification(order);
+        return;
+      }
+
+      const options = {
+        key: order.razorpayKeyId,
+        amount: order.amount,
+        currency: order.currency || 'INR',
+        name: lodge?.name || 'Lodge Reservation',
+        description: `Booking #${order.bookingNumber || createdBooking.bookingNumber}`,
+        order_id: order.razorpayOrderId,
+        prefill: {
+          name: contactName || user.name,
+          email: contactEmail || user.email,
+          contact: contactPhone || user.phone || '',
+        },
+        theme: {
+          color: '#23473D',
+        },
+        handler: async function (response) {
+          handleVerifyCheckout(response);
+        },
+        modal: {
+          ondismiss: function () {
+            setFlowState('DISMISSED');
+            setIsOpeningCheckout(false);
+          },
+        },
+      };
+
+      const razorpayInstance = new window.Razorpay(options);
+      razorpayInstance.on('payment.failed', function (response) {
+        setErrorMessage(response.error?.description || 'Payment transaction failed');
+        setFlowState('FAILED');
+        setIsOpeningCheckout(false);
+      });
+
+      razorpayInstance.open();
+    } catch (err) {
+      setErrorMessage(err.message || 'Unable to launch payment gateway');
+      setFlowState('FAILED');
+    } finally {
+      setIsOpeningCheckout(false);
+    }
+  };
+
+  // Fallback Mock Payment verification for test environment
+  const handleMockPaymentVerification = async (order) => {
+    try {
+      setFlowState('VERIFYING');
+      const mockPaymentId = `pay_mock_${Date.now()}`;
+      // Compute mock signature if needed or send test payload
+      const mockSignature = `mock_sig_${Date.now()}`;
+
+      const res = await paymentApi.verifyPayment({
+        razorpay_order_id: order.razorpayOrderId,
+        razorpay_payment_id: mockPaymentId,
+        razorpay_signature: mockSignature,
+      });
+
+      if (res?.data?.bookingStatus === 'CONFIRMED') {
+        clearRoomSelection();
+        navigate(`/booking-confirmation/${createdBooking.id}`);
+      } else {
+        setFlowState('LATE_PAYMENT');
+      }
+    } catch (err) {
+      setErrorMessage(err?.response?.data?.message || 'Payment verification failed');
+      setFlowState('FAILED');
+    }
+  };
+
+  // Step 4: Verify Checkout Response (POST /payments/verify)
+  const handleVerifyCheckout = async (razorpayResponse) => {
+    setFlowState('VERIFYING');
+    setErrorMessage('');
+
+    try {
+      const payload = {
+        razorpay_order_id: razorpayResponse.razorpay_order_id,
+        razorpay_payment_id: razorpayResponse.razorpay_payment_id,
+        razorpay_signature: razorpayResponse.razorpay_signature,
+      };
+
+      const res = await paymentApi.verifyPayment(payload);
+
+      if (res?.data?.bookingStatus === 'CONFIRMED') {
+        clearRoomSelection();
+        navigate(`/booking-confirmation/${createdBooking.id}`);
+      } else if (res?.data?.paymentStatus === 'SUCCESS') {
+        setFlowState('LATE_PAYMENT');
+      } else {
+        setErrorMessage('Payment verified, but booking remains pending confirmation.');
+        setFlowState('FAILED');
+      }
+    } catch (err) {
+      const msg = err?.response?.data?.message || err.message || 'Payment verification failed';
+      setErrorMessage(msg);
+      setFlowState('FAILED');
+    }
+  };
+
+  const authoritativeTotal = createdBooking
+    ? Number(createdBooking.totalAmount)
+    : totalEstimatedSubtotal;
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      {/* Checkout Header Banner */}
+      <div className="border-b border-[#EDE6DB] pb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest">
+            Step 3 of 3 • Secure Checkout
+          </span>
+          <h1 className="text-3xl font-extrabold text-[#252A27] tracking-tight font-serif mt-1">
+            Review Reservation &amp; Payment
+          </h1>
+          <p className="text-[#717A74] text-xs mt-1">
+            Property: {lodge?.name || 'Lodge Stay'} • {checkIn} to {checkOut} ({nights} {nights === 1 ? 'Night' : 'Nights'})
+          </p>
+        </div>
+
+        {createdBooking && (
+          <Badge variant="forest" className="text-xs py-1.5 px-3">
+            Reference: {createdBooking.bookingNumber}
+          </Badge>
+        )}
+      </div>
+
+      {/* Main Grid: Form & Summary */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Guest Details & Payment Flow (7 cols) */}
+        <div className="lg:col-span-7 space-y-6">
+          {/* Reservation Hold Timer Banner */}
+          {createdBooking?.expiresAt && (
+            <HoldCountdown
+              expiresAt={createdBooking.expiresAt}
+              isVerifying={flowState === 'VERIFYING'}
+              onExpire={() => {
+                if (flowState !== 'VERIFYING') {
+                  setErrorMessage('Your reservation hold timer has expired. Please create a new search.');
+                }
+              }}
+            />
+          )}
+
+          {/* Dismissed / Failure Alerts */}
+          {flowState === 'DISMISSED' && (
+            <Alert
+              type="warning"
+              message="Razorpay checkout popup was closed. Your reservation hold is still active until timer expires. Click 'Pay Now' below to retry."
+            />
+          )}
+
+          {flowState === 'LATE_PAYMENT' && (
+            <Alert
+              type="warning"
+              message="Your payment was captured by Razorpay, but the reservation hold had expired or been cancelled. Our system has logged an automatic refund obligation."
+            />
+          )}
+
+          {errorMessage && <Alert type="error" message={errorMessage} />}
+
+          {/* Guest Contact Details Form */}
+          <Card className="space-y-4 p-6">
+            <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+              1. Primary Guest Contact Details
+            </h3>
+
+            <form onSubmit={handleCreateHold} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Input
+                  label="Full Contact Name *"
+                  type="text"
+                  value={contactName}
+                  onChange={(e) => setContactName(e.target.value)}
+                  placeholder="e.g. John Doe"
+                  required
+                  disabled={Boolean(createdBooking)}
+                />
+
+                <Input
+                  label="Email Address *"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="e.g. john@example.com"
+                  required
+                  disabled={Boolean(createdBooking)}
+                />
+              </div>
+
+              <Input
+                label="Phone Number *"
+                type="tel"
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+                placeholder="e.g. +91 9876543210"
+                required
+                disabled={Boolean(createdBooking)}
+              />
+
+              <Textarea
+                label="Special Requests (Optional)"
+                value={specialRequest}
+                onChange={(e) => setSpecialRequest(e.target.value)}
+                placeholder="e.g. Quiet room preferred, early check-in requested..."
+                disabled={Boolean(createdBooking)}
+              />
+
+              {!createdBooking && (
+                <div className="pt-2">
+                  <Button
+                    type="submit"
+                    variant="gold"
+                    disabled={isCreatingHold}
+                    className="w-full py-3 text-xs font-bold uppercase tracking-wider shadow-md"
+                  >
+                    {isCreatingHold ? 'Creating Hold...' : 'Lock In Hold & Continue to Payment →'}
+                  </Button>
+                </div>
+              )}
+            </form>
+          </Card>
+
+          {/* Payment Section */}
+          {createdBooking && (
+            <Card className="space-y-5 p-6 border-[#23473D]/30 bg-[#FAF8F4] shadow-md">
+              <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
+                <h3 className="text-base font-bold text-[#252A27] font-serif">
+                  2. Razorpay Hosted Payment Gateway
+                </h3>
+                <Badge variant="gold">Test Mode Enabled</Badge>
+              </div>
+
+              <div className="space-y-3 text-xs text-[#717A74]">
+                <p>
+                  Click below to open Razorpay Hosted Checkout. You can use any test UPI, Netbanking, or Credit Card details.
+                </p>
+                <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                  <div className="flex justify-between font-bold text-[#252A27]">
+                    <span>Authoritative Payable Amount:</span>
+                    <span className="text-lg font-extrabold text-[#23473D]">
+                      {formatCurrency(authoritativeTotal)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#717A74]">
+                    Includes all reserved physical rooms for {nights} {nights === 1 ? 'night' : 'nights'}.
+                  </p>
+                </div>
+              </div>
+
+              {flowState === 'VERIFYING' ? (
+                <div className="p-6 bg-white rounded-2xl border border-[#B78A50]/40 text-center space-y-3">
+                  <div className="w-10 h-10 border-4 border-[#23473D] border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="font-bold text-[#23473D] text-sm">Verifying payment with server...</p>
+                  <p className="text-xs text-[#717A74]">Please do not close or refresh this tab.</p>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="gold"
+                  onClick={handleLaunchRazorpay}
+                  disabled={isOpeningCheckout}
+                  className="w-full py-3.5 text-sm font-extrabold uppercase tracking-wider shadow-lg shadow-[#B78A50]/30"
+                >
+                  {isOpeningCheckout ? 'Launching Gateway...' : `Pay ${formatCurrency(authoritativeTotal)} via Razorpay →`}
+                </Button>
+              )}
+            </Card>
+          )}
+
+          {/* Cancellation Policy Overview */}
+          {sortedCancellationRules.length > 0 && (
+            <Card className="space-y-4 p-6">
+              <h3 className="text-sm font-bold text-[#252A27] font-serif">Applicable Cancellation Policy</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                {sortedCancellationRules.map((rule) => (
+                  <div key={rule.id} className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
+                    <p className="font-bold text-[#23473D]">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
+                    <p className="text-[#252A27] font-bold text-sm mt-0.5">{rule.refundPercentage}% Refund</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Right Column: Sticky Reservation Breakdown (5 cols) */}
+        <div className="lg:col-span-5 sticky top-24 space-y-6">
+          <Card className="p-6 space-y-5 bg-[#FAF8F4] border border-[#EDE6DB] shadow-md">
+            <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+              Reservation Summary
+            </h3>
+
+            {/* Selected Rooms List */}
+            <div className="space-y-3">
+              <p className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
+                Reserved Physical Rooms ({createdBooking ? createdBooking.bookingRooms?.length : selectedRooms.length})
+              </p>
+
+              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                {(createdBooking ? createdBooking.bookingRooms : selectedRooms).map((room) => {
+                  const roomNum = room.roomNumber || room.room?.roomNumber;
+                  const name = room.name || room.room?.name || 'Physical Room';
+                  const rate = Number(room.pricePerNight || room.room?.pricePerNight) || 0;
+                  const roomSubtotal = rate * (nights || 1);
+
+                  return (
+                    <div
+                      key={room.id}
+                      className="p-3 bg-white rounded-xl border border-[#EDE6DB] flex items-center justify-between text-xs"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-1.5 py-0.5 rounded">
+                            Room {roomNum}
+                          </span>
+                          <span className="font-bold text-[#252A27]">{name}</span>
+                        </div>
+                        <p className="text-[11px] text-[#717A74] mt-0.5">
+                          {formatCurrency(rate)} / night × {nights || 1} {nights === 1 ? 'night' : 'nights'}
+                        </p>
+                      </div>
+
+                      <span className="font-extrabold text-[#23473D]">
+                        {formatCurrency(roomSubtotal)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Stay Details */}
+            <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] text-xs space-y-2">
+              <div className="flex justify-between font-bold text-[#23473D]">
+                <span>Check-In Date:</span>
+                <span>{checkIn}</span>
+              </div>
+              <div className="flex justify-between font-bold text-[#23473D]">
+                <span>Check-Out Date:</span>
+                <span>{checkOut}</span>
+              </div>
+              <div className="flex justify-between text-[#717A74]">
+                <span>Stay Duration:</span>
+                <span className="font-bold text-[#252A27]">{nights} {nights === 1 ? 'Night' : 'Nights'}</span>
+              </div>
+              <div className="flex justify-between text-[#717A74]">
+                <span>Total Guests:</span>
+                <span className="font-bold text-[#252A27]">{adults} Adults{Number(children) > 0 ? `, ${children} Children` : ''}</span>
+              </div>
+            </div>
+
+            {/* Total Calculation */}
+            <div className="pt-3 border-t border-[#EDE6DB] flex items-baseline justify-between">
+              <span className="font-bold text-[#252A27] text-sm">Total Payable Amount:</span>
+              <span className="text-2xl font-black text-[#23473D]">
+                {formatCurrency(authoritativeTotal)}
+              </span>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

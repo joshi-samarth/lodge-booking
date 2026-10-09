@@ -1,0 +1,84 @@
+import { asyncHandler } from "../../utils/asyncHandler.js";
+import { bookingService } from "./booking.service.js";
+
+export class BookingController {
+  /**
+   * POST /bookings — Create an atomic reservation hold (Authenticated CUSTOMER / ADMIN)
+   */
+  createBooking = asyncHandler(async (req, res) => {
+    const idempotencyKey = req.headers["idempotency-key"] || req.headers["x-idempotency-key"];
+    const result = await bookingService.createBooking(req.user, req.body, idempotencyKey);
+
+    res.status(result.statusCode).json({
+      success: true,
+      message: "Reservation hold created successfully. Payment required to confirm.",
+      data: result.data,
+    });
+  });
+
+  /**
+   * GET /bookings/me — List current customer's bookings (Authenticated CUSTOMER)
+   */
+  getUserBookings = asyncHandler(async (req, res) => {
+    const result = await bookingService.getUserBookings(req.user.id, req.query);
+
+    res.status(200).json({
+      success: true,
+      data: result.bookings,
+      pagination: result.pagination,
+    });
+  });
+
+  /**
+   * GET /bookings/admin — List all lodge bookings for ADMIN management (Authenticated ADMIN)
+   */
+  getAdminBookings = asyncHandler(async (req, res) => {
+    const result = await bookingService.getAdminBookings(req.query);
+
+    res.status(200).json({
+      success: true,
+      data: result.bookings,
+      pagination: result.pagination,
+    });
+  });
+
+  /**
+   * GET /bookings/:bookingId — Get booking details (Customer own booking / Admin any)
+   */
+  getBookingDetails = asyncHandler(async (req, res) => {
+    const booking = await bookingService.getBookingDetails(req.user, req.params.bookingId);
+
+    res.status(200).json({
+      success: true,
+      data: booking,
+    });
+  });
+
+  /**
+   * GET /bookings/:bookingId/cancellation-preview — Cancellation policy evaluation & preview
+   */
+  getCancellationPreview = asyncHandler(async (req, res) => {
+    const preview = await bookingService.getCancellationPreview(req.user, req.params.bookingId);
+
+    res.status(200).json({
+      success: true,
+      data: preview,
+    });
+  });
+
+  /**
+   * POST /bookings/:bookingId/cancel — Safely cancel booking and release inventory
+   */
+  cancelBooking = asyncHandler(async (req, res) => {
+    const reason = req.body ? req.body.reason : undefined;
+    const result = await bookingService.cancelBooking(req.user, req.params.bookingId, reason);
+
+    res.status(200).json({
+      success: true,
+      message: "Booking cancelled successfully. Inventory released.",
+      data: result,
+    });
+  });
+}
+
+export const bookingController = new BookingController();

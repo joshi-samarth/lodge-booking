@@ -29,6 +29,11 @@ export const config = {
     apiKey: process.env.CLOUDINARY_API_KEY || "",
     apiSecret: process.env.CLOUDINARY_API_SECRET || "",
   },
+  razorpay: {
+    keyId: (process.env.RAZORPAY_KEY_ID || "").replace(/^["']|["']$/g, "").trim(),
+    keySecret: (process.env.RAZORPAY_KEY_SECRET || "").replace(/^["']|["']$/g, "").trim(),
+    webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || "").replace(/^["']|["']$/g, "").trim(),
+  },
 };
 
 /**

@@ -1,22 +1,48 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { roomApi } from '../../api/room.api.js';
 import { imageApi } from '../../api/image.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
+import { availabilityApi } from '../../api/availability.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
+import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
+import { useBooking } from '../../hooks/useBooking.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import Badge from '../../components/ui/Badge.jsx';
-import Modal from '../../components/ui/Modal.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import BookingSearch from '../../components/booking/BookingSearch.jsx';
+import BookingSummary from '../../components/booking/BookingSummary.jsx';
 
 export default function PublicRoomDetailsPage() {
   const { roomId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const checkInParam = searchParams.get('checkIn') || '';
+  const checkOutParam = searchParams.get('checkOut') || '';
+  const adultsParam = searchParams.get('adults') || '2';
+  const childrenParam = searchParams.get('children') || '0';
+
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
-  const [showAvailabilityModal, setShowAvailabilityModal] = useState(false);
+
+  const {
+    selectedRooms,
+    toggleRoomSelection,
+    isRoomSelected,
+    removeRoomSelection,
+    clearRoomSelection,
+    totalEstimatedSubtotal,
+  } = useBooking();
+
+  const hasValidDates =
+    isValidCalendarDate(checkInParam) &&
+    isValidCalendarDate(checkOutParam) &&
+    checkOutParam > checkInParam;
+
+  const nights = hasValidDates ? calculateNights(checkInParam, checkOutParam) : 0;
 
   // 1. Fetch Room details
   const {
@@ -63,6 +89,32 @@ export default function PublicRoomDetailsPage() {
     (a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn
   );
 
+  // 5. Query Availability for this specific room when stay dates are provided
+  const { data: availabilityData, isLoading: isCheckingAvailability } = useQuery({
+    queryKey: ['public-room-availability', lodgeId, checkInParam, checkOutParam, adultsParam, childrenParam],
+    queryFn: () =>
+      availabilityApi.getAvailability({
+        lodgeId,
+        checkIn: checkInParam,
+        checkOut: checkOutParam,
+        adults: Number(adultsParam),
+        children: Number(childrenParam),
+        limit: 100,
+      }),
+    enabled: Boolean(hasValidDates && lodgeId),
+  });
+
+  const availableRoomsList = availabilityData?.data?.rooms || [];
+  const isRoomAvailableForDates = hasValidDates
+    ? availableRoomsList.some((r) => r.id === roomId)
+    : null;
+
+  const isSelected = isRoomSelected(roomId);
+  const pricePerNightNum = Number(room?.pricePerNight) || 0;
+  const estimatedStaySubtotal = hasValidDates ? pricePerNightNum * nights : pricePerNightNum;
+
+  const currentQueryString = searchParams.toString();
+
   if (isRoomLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 space-y-6">
@@ -95,12 +147,12 @@ export default function PublicRoomDetailsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      {/* Breadcrumb Header */}
+      {/* Header Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-bold text-[#B78A50]">
-            <Link to="/rooms" className="hover:underline">
-              Browse Rooms
+            <Link to={`/rooms${currentQueryString ? `?${currentQueryString}` : ''}`} className="hover:underline">
+              ← Browse All Rooms
             </Link>
             <span>/</span>
             <span className="text-[#717A74]">Room {room.roomNumber}</span>
@@ -113,25 +165,100 @@ export default function PublicRoomDetailsPage() {
           </p>
         </div>
 
+        {/* Pricing Badge Banner */}
         <div className="flex items-center gap-4 bg-[#23473D]/5 p-4 rounded-2xl border border-[#23473D]/10 sm:self-start">
           <div>
-            <span className="text-2xl font-black text-[#23473D]">{formatCurrency(room.pricePerNight)}</span>
+            <span className="text-2xl font-black text-[#23473D]">{formatCurrency(pricePerNightNum)}</span>
             <span className="text-xs text-[#717A74]"> / night</span>
+            {hasValidDates && (
+              <p className="text-xs font-bold text-[#23473D] mt-0.5">
+                Subtotal ({nights} {nights === 1 ? 'night' : 'nights'}): {formatCurrency(estimatedStaySubtotal)}
+              </p>
+            )}
           </div>
+
           <Button
             type="button"
-            variant="gold"
-            onClick={() => setShowAvailabilityModal(true)}
-            className="py-2.5 px-5 text-xs shadow-md shadow-[#B78A50]/20"
+            variant={isSelected ? 'forest' : 'gold'}
+            disabled={hasValidDates && isRoomAvailableForDates === false}
+            onClick={() =>
+              toggleRoomSelection({
+                ...room,
+                pricePerNight: pricePerNightNum,
+                estimatedSubtotal: estimatedStaySubtotal,
+              })
+            }
+            className="py-2.5 px-5 text-xs shadow-md shadow-[#B78A50]/20 font-bold"
           >
-            Check Availability
+            {isSelected ? '✓ Selected' : hasValidDates && isRoomAvailableForDates === false ? 'Unavailable for Dates' : '+ Select Room'}
           </Button>
         </div>
       </div>
 
+      {/* Embedded Date Search Box */}
+      <BookingSearch
+        initialCheckIn={checkInParam}
+        initialCheckOut={checkOutParam}
+        initialAdults={Number(adultsParam)}
+        initialChildren={Number(childrenParam)}
+        onSearch={(searchData) => {
+          setSearchParams(new URLSearchParams(searchData.queryString));
+        }}
+      />
+
+      {/* Date Availability Indicator Banner */}
+      {hasValidDates && (
+        <div
+          className={`p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-4 ${
+            isCheckingAvailability
+              ? 'bg-amber-50 border-amber-200 text-amber-800'
+              : isRoomAvailableForDates
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <span className="text-lg">
+              {isCheckingAvailability ? '⏳' : isRoomAvailableForDates ? '✅' : '❌'}
+            </span>
+            <div>
+              <p className="font-bold text-sm">
+                {isCheckingAvailability
+                  ? 'Checking availability status...'
+                  : isRoomAvailableForDates
+                  ? `Room ${room.roomNumber} is AVAILABLE for ${checkInParam} to ${checkOutParam} (${nights} ${nights === 1 ? 'Night' : 'Nights'}).`
+                  : `Room ${room.roomNumber} is UNAVAILABLE for ${checkInParam} to ${checkOutParam}.`}
+              </p>
+              <p className="text-xs opacity-90 mt-0.5">
+                {isRoomAvailableForDates
+                  ? `Stay Subtotal: ${formatCurrency(estimatedStaySubtotal)} for ${nights} ${nights === 1 ? 'night' : 'nights'}`
+                  : 'This room is either booked or blocked for maintenance during these dates. Select different dates above.'}
+              </p>
+            </div>
+          </div>
+
+          {isRoomAvailableForDates && (
+            <Button
+              type="button"
+              variant={isSelected ? 'forest' : 'gold'}
+              onClick={() =>
+                toggleRoomSelection({
+                  ...room,
+                  pricePerNight: pricePerNightNum,
+                  estimatedSubtotal: estimatedStaySubtotal,
+                })
+              }
+              className="text-xs py-2 px-4 flex-shrink-0"
+            >
+              {isSelected ? '✓ In Selection' : 'Select Room'}
+            </Button>
+          )}
+        </div>
+      )}
+
       {/* Main Grid: Gallery + Specifications */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Photo Gallery Viewer (7 cols) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Photo Gallery (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="aspect-4/3 w-full rounded-3xl overflow-hidden bg-[#252A27] border border-[#EDE6DB] shadow-md">
             {activeImage ? (
@@ -142,15 +269,12 @@ export default function PublicRoomDetailsPage() {
               />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center text-[#717A74]">
-                <svg className="w-12 h-12 text-[#B78A50]/60" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
                 <span className="text-xs font-semibold mt-2">No photo available</span>
               </div>
             )}
           </div>
 
-          {/* Gallery Thumbnails list */}
+          {/* Thumbnails */}
           {images.length > 1 && (
             <div className="flex items-center gap-3 overflow-x-auto pb-2">
               {images.map((img, idx) => (
@@ -171,9 +295,9 @@ export default function PublicRoomDetailsPage() {
           )}
         </div>
 
-        {/* Right Column: Room Info & Amenities (5 cols) */}
+        {/* Right Column: Room Details & Summary Sidebar (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          {/* Room Description */}
+          {/* Room Overview */}
           <Card className="space-y-3">
             <h3 className="text-base font-bold text-[#252A27] font-serif">Room Overview</h3>
             <p className="text-xs text-[#717A74] leading-relaxed">
@@ -181,7 +305,7 @@ export default function PublicRoomDetailsPage() {
             </p>
           </Card>
 
-          {/* Key Specifications */}
+          {/* Specifications */}
           <Card className="space-y-3">
             <h3 className="text-base font-bold text-[#252A27] font-serif">Room Details &amp; Capacity</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
@@ -204,7 +328,7 @@ export default function PublicRoomDetailsPage() {
             </div>
           </Card>
 
-          {/* Room Amenities Checklist */}
+          {/* Amenities */}
           {roomAmenities.length > 0 && (
             <Card className="space-y-3">
               <h3 className="text-base font-bold text-[#252A27] font-serif">In-Room Amenities</h3>
@@ -220,6 +344,22 @@ export default function PublicRoomDetailsPage() {
                 ))}
               </div>
             </Card>
+          )}
+
+          {/* Selected Reservation Summary */}
+          {selectedRooms.length > 0 && (
+            <BookingSummary
+              selectedRooms={selectedRooms}
+              checkIn={checkInParam}
+              checkOut={checkOutParam}
+              nights={nights}
+              adults={Number(adultsParam)}
+              children={Number(childrenParam)}
+              totalEstimatedSubtotal={totalEstimatedSubtotal}
+              onRemoveRoom={removeRoomSelection}
+              onClearSelection={clearRoomSelection}
+              onProceed={() => navigate('/checkout')}
+            />
           )}
         </div>
       </div>
@@ -238,30 +378,6 @@ export default function PublicRoomDetailsPage() {
           </div>
         </Card>
       )}
-
-      {/* Availability Modal / Notice */}
-      <Modal
-        isOpen={showAvailabilityModal}
-        onClose={() => setShowAvailabilityModal(false)}
-        title="Check Date Availability"
-      >
-        <div className="space-y-4 text-center py-2">
-          <div className="w-14 h-14 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto text-2xl font-bold">
-            📅
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-[#252A27]">Online Date Search &amp; Booking Engine Notice</h3>
-            <p className="text-xs text-[#717A74] max-w-sm mx-auto mt-2 leading-relaxed">
-              Date-based availability checking, calendar booking submission, and instant payment checkout will be connected in Day 3.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-[#EDE6DB]/60 flex justify-center">
-            <Button type="button" variant="primary" onClick={() => setShowAvailabilityModal(false)}>
-              Understood
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

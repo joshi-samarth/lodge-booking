@@ -68,14 +68,24 @@ export class RoomBlockService {
         throw new AppError("Room block dates overlap with an existing block", 409);
       }
 
-      // 3. Conflict check with active/confirmed reservations
+      // 3. Conflict check with active/confirmed/pending reservations
+      const now = new Date();
       const conflictingBooking = await tx.bookingRoom.findFirst({
         where: {
           roomId,
           booking: {
-            status: "CONFIRMED",
             checkInDate: { lt: end },
             checkOutDate: { gt: start },
+            OR: [
+              { status: { in: ["CONFIRMED", "COMPLETED"] } },
+              {
+                status: "PENDING",
+                OR: [
+                  { expiresAt: null },
+                  { expiresAt: { gt: now } },
+                ],
+              },
+            ],
           },
         },
       });
@@ -150,14 +160,24 @@ export class RoomBlockService {
         throw new AppError("Room block dates overlap with an existing block", 409);
       }
 
-      // 3. Conflict check with active/confirmed reservations
+      // 3. Conflict check with active/confirmed/pending reservations
+      const now = new Date();
       const conflictingBooking = await tx.bookingRoom.findFirst({
         where: {
           roomId: existing.roomId,
           booking: {
-            status: "CONFIRMED",
             checkInDate: { lt: end },
             checkOutDate: { gt: start },
+            OR: [
+              { status: { in: ["CONFIRMED", "COMPLETED"] } },
+              {
+                status: "PENDING",
+                OR: [
+                  { expiresAt: null },
+                  { expiresAt: { gt: now } },
+                ],
+              },
+            ],
           },
         },
       });

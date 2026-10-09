@@ -56,25 +56,36 @@ export default function PublicLayout() {
             >
               Browse Rooms
             </NavLink>
+            {isAuthenticated && (
+              <NavLink
+                to="/my-bookings"
+                className={({ isActive }) =>
+                  `text-xs font-bold uppercase tracking-wider transition-colors ${
+                    isActive ? 'text-[#23473D] border-b-2 border-[#B78A50] pb-1' : 'text-[#717A74] hover:text-[#252A27]'
+                  }`
+                }
+              >
+                My Bookings
+              </NavLink>
+            )}
           </nav>
 
           {/* User Auth Controls */}
           <div className="hidden md:flex items-center gap-3">
             {isAuthenticated ? (
               <div className="flex items-center gap-3">
-                {user?.role === 'ADMIN' ? (
+                {user?.role === 'ADMIN' && (
                   <Link to="/admin">
                     <Button type="button" variant="primary" className="text-xs py-2 px-4">
                       Admin Portal
                     </Button>
                   </Link>
-                ) : (
-                  <Link to="/profile">
-                    <span className="text-xs font-bold text-[#23473D] hover:underline">
-                      My Account ({user?.name})
-                    </span>
-                  </Link>
                 )}
+                <Link to="/my-bookings">
+                  <Button type="button" variant="gold" className="text-xs py-2 px-4">
+                    My Bookings
+                  </Button>
+                </Link>
                 <Button
                   type="button"
                   variant="outline"
@@ -135,6 +146,15 @@ export default function PublicLayout() {
             >
               Browse Rooms
             </NavLink>
+            {isAuthenticated && (
+              <NavLink
+                to="/my-bookings"
+                onClick={() => setMobileMenuOpen(false)}
+                className="block text-sm font-bold text-[#252A27] hover:text-[#23473D] py-1"
+              >
+                My Bookings
+              </NavLink>
+            )}
             <div className="pt-3 border-t border-[#EDE6DB] flex flex-col gap-2">
               {isAuthenticated ? (
                 <>

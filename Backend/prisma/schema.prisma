@@ -333,6 +333,8 @@ model Booking {
 
   specialRequest String? @db.Text
 
+  expiresAt DateTime?
+
   cancelledAt        DateTime?
   cancellationReason String?   @db.Text
 
@@ -346,6 +348,7 @@ model Booking {
 
   @@index([userId, createdAt])
   @@index([status])
+  @@index([status, expiresAt])
   @@index([checkInDate, checkOutDate])
 }
 
@@ -469,4 +472,37 @@ model Review {
 
   @@index([userId])
   @@index([rating])
+}
+
+// ======================================================
+// IDEMPOTENCY KEY FOR ATOMIC BOOKINGS
+// ======================================================
+
+model IdempotencyKey {
+  id           String   @id @default(cuid())
+  userId       String
+  key          String
+  requestHash  String
+  responseBody String   @db.Text
+  statusCode   Int
+  createdAt    DateTime @default(now())
+  expiresAt    DateTime
+
+  @@unique([userId, key])
+  @@index([expiresAt])
+}
+
+// ======================================================
+// WEBHOOK EVENT FOR IDEMPOTENT PROCESSING
+// ======================================================
+
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  payload     String   @db.Text
+  status      String   @default("PROCESSED")
+  processedAt DateTime @default(now())
+
+  @@index([eventType])
 }

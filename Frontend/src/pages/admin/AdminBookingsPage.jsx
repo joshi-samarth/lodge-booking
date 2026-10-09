@@ -1,0 +1,322 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { bookingApi } from '../../api/booking.api.js';
+import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
+import Button from '../../components/ui/Button.jsx';
+import Card from '../../components/ui/Card.jsx';
+import Alert from '../../components/ui/Alert.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
+
+export default function AdminBookingsPage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const initialPage = parseInt(searchParams.get('page') || '1', 10);
+  const initialStatus = searchParams.get('status') || 'ALL';
+  const initialSearch = searchParams.get('search') || '';
+
+  const [page, setPage] = useState(initialPage);
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const [searchInput, setSearchInput] = useState(initialSearch);
+  const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
+
+  // Debounce search input changes by 400ms
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+      setPage(1);
+    }, 400);
+
+    return () => clearTimeout(handler);
+  }, [searchInput]);
+
+  // Sync state to URL search parameters
+  useEffect(() => {
+    const params = {};
+    if (page > 1) params.page = page.toString();
+    if (statusFilter !== 'ALL') params.status = statusFilter;
+    if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
+
+    setSearchParams(params, { replace: true });
+  }, [page, statusFilter, debouncedSearch, setSearchParams]);
+
+  // Query parameters for API request
+  const queryParams = {
+    page,
+    limit: 10,
+    ...(statusFilter !== 'ALL' && { status: statusFilter }),
+    ...(debouncedSearch.trim() && { search: debouncedSearch.trim() }),
+  };
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['admin-bookings-list', queryParams],
+    queryFn: () => bookingApi.getAdminBookings(queryParams),
+    keepPreviousData: true,
+  });
+
+  const bookings = data?.data?.bookings || [];
+  const pagination = data?.data?.pagination || { page: 1, limit: 10, totalItems: 0, totalPages: 1 };
+
+  const handleStatusChange = (e) => {
+    setStatusFilter(e.target.value);
+    setPage(1);
+  };
+
+  return (
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-serif text-2xl font-bold text-forest-950">Reservation Management</h1>
+          <p className="text-xs text-muted">
+            Inspect customer bookings, review stay dates, and manage payment states.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => refetch()}
+            className="text-xs py-2 px-3 border-sand"
+          >
+            🔄 Refresh List
+          </Button>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <Card className="p-4 border-sand bg-white shadow-xs">
+        <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <svg
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search reference, guest name, email, or phone..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="w-full pl-9 pr-4 py-2 text-xs border border-sand rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500 bg-ivory/50"
+            />
+            {searchInput && (
+              <button
+                type="button"
+                onClick={() => setSearchInput('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-charcoal text-xs font-bold"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+
+          {/* Status Filter Dropdown */}
+          <div className="flex items-center gap-2">
+            <label htmlFor="status-filter" className="text-xs font-semibold text-muted whitespace-nowrap">
+              Status:
+            </label>
+            <select
+              id="status-filter"
+              value={statusFilter}
+              onChange={handleStatusChange}
+              className="text-xs border border-sand rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 font-medium text-forest-950"
+            >
+              <option value="ALL">All Statuses</option>
+              <option value="PENDING">Pending Hold</option>
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="CANCELLED">Cancelled</option>
+              <option value="COMPLETED">Completed</option>
+            </select>
+          </div>
+        </div>
+      </Card>
+
+      {/* Error Alert */}
+      {isError && (
+        <Alert variant="danger" title="Failed to load reservations">
+          {error.response?.data?.message || error.message}
+        </Alert>
+      )}
+
+      {/* Desktop Table View */}
+      <div className="hidden md:block bg-white rounded-xl border border-sand shadow-xs overflow-hidden">
+        <table className="w-full text-left border-collapse">
+          <thead>
+            <tr className="bg-forest-950 text-ivory text-[11px] font-bold uppercase tracking-wider">
+              <th className="py-3 px-4">Booking Ref</th>
+              <th className="py-3 px-4">Customer</th>
+              <th className="py-3 px-4">Room(s)</th>
+              <th className="py-3 px-4">Check-In</th>
+              <th className="py-3 px-4">Check-Out</th>
+              <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4 text-right">Amount</th>
+              <th className="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-sand/60 text-xs">
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, idx) => (
+                <tr key={idx} className="animate-pulse">
+                  <td className="py-3.5 px-4"><Skeleton className="h-4 w-24" /></td>
+                  <td className="py-3.5 px-4"><Skeleton className="h-4 w-32" /></td>
+                  <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
+                  <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
+                  <td className="py-3.5 px-4"><Skeleton className="h-4 w-20" /></td>
+                  <td className="py-3.5 px-4"><Skeleton className="h-5 w-24" /></td>
+                  <td className="py-3.5 px-4 text-right"><Skeleton className="h-4 w-16 ml-auto" /></td>
+                  <td className="py-3.5 px-4 text-center"><Skeleton className="h-6 w-16 mx-auto" /></td>
+                </tr>
+              ))
+            ) : bookings.length === 0 ? (
+              <tr>
+                <td colSpan="8" className="py-12 text-center text-muted">
+                  <p className="font-serif text-base font-bold text-forest-950">No reservations found</p>
+                  <p className="text-xs text-muted mt-1">Try resetting your search query or status filter.</p>
+                </td>
+              </tr>
+            ) : (
+              bookings.map((b) => {
+                const roomList = (b.roomsSummary || [])
+                  .map((r) => `#${r.roomNumber} (${r.roomType})`)
+                  .join(', ');
+
+                return (
+                  <tr key={b.id} className="hover:bg-ivory/50 transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-forest-900">
+                      {b.bookingNumber}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-forest-950">{b.customer?.name || 'Guest'}</div>
+                      <div className="text-[11px] text-muted truncate max-w-[180px]">
+                        {b.customer?.email}
+                      </div>
+                      {b.customer?.phone && (
+                        <div className="text-[10px] text-muted">{b.customer.phone}</div>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 font-medium text-charcoal">
+                      {roomList || 'N/A'}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-muted font-medium">
+                      {b.checkIn}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-muted font-medium">
+                      {b.checkOut}
+                      <span className="text-[10px] text-muted block">({b.nights} {b.nights === 1 ? 'night' : 'nights'})</span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <BookingStatusBadge status={b.status} />
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-serif font-bold text-forest-950">
+                      ₹{b.totalAmount ? b.totalAmount.toLocaleString('en-IN') : '0'}
+                    </td>
+                    <td className="py-3.5 px-4 text-center">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => navigate(`/admin/bookings/${b.id}`)}
+                        className="text-[11px] py-1 px-2.5 border-sand hover:bg-gold-50 text-forest-900"
+                      >
+                        Details &rarr;
+                      </Button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Card View */}
+      <div className="block md:hidden space-y-4">
+        {isLoading ? (
+          Array.from({ length: 3 }).map((_, idx) => (
+            <Card key={idx} className="p-4 space-y-3">
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-4 w-24" />
+            </Card>
+          ))
+        ) : bookings.length === 0 ? (
+          <Card className="p-8 text-center text-muted">
+            <p className="font-serif text-base font-bold text-forest-950">No reservations found</p>
+            <p className="text-xs mt-1">Try changing search query or status filter.</p>
+          </Card>
+        ) : (
+          bookings.map((b) => {
+            const roomList = (b.roomsSummary || [])
+              .map((r) => `#${r.roomNumber}`)
+              .join(', ');
+
+            return (
+              <Card key={b.id} className="p-4 space-y-3 border-sand bg-white">
+                <div className="flex items-center justify-between border-b border-sand/40 pb-2">
+                  <span className="font-mono font-bold text-xs text-forest-950">{b.bookingNumber}</span>
+                  <BookingStatusBadge status={b.status} />
+                </div>
+
+                <div className="text-xs space-y-1">
+                  <p className="font-semibold text-forest-950">{b.customer?.name}</p>
+                  <p className="text-muted text-[11px]">{b.customer?.email} {b.customer?.phone ? `• ${b.customer.phone}` : ''}</p>
+                  <p className="text-charcoal font-medium">Rooms: {roomList || 'N/A'}</p>
+                  <p className="text-muted text-[11px]">Dates: {b.checkIn} to {b.checkOut} ({b.nights} night{b.nights > 1 ? 's' : ''})</p>
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-sand/40">
+                  <span className="font-serif font-bold text-sm text-forest-950">
+                    ₹{b.totalAmount ? b.totalAmount.toLocaleString('en-IN') : '0'}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => navigate(`/admin/bookings/${b.id}`)}
+                    className="text-xs py-1 px-3 border-sand"
+                  >
+                    View Details &rarr;
+                  </Button>
+                </div>
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Pagination Controls */}
+      {pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-sand">
+          <p className="text-xs text-muted">
+            Showing Page <span className="font-bold text-forest-950">{pagination.page}</span> of{' '}
+            <span className="font-bold text-forest-950">{pagination.totalPages}</span> ({pagination.totalItems} total bookings)
+          </p>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1 || isLoading}
+              className="text-xs py-1 px-3"
+            >
+              &larr; Prev
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPage((p) => Math.min(pagination.totalPages, p + 1))}
+              disabled={page >= pagination.totalPages || isLoading}
+              className="text-xs py-1 px-3"
+            >
+              Next &rarr;
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -9,6 +9,8 @@ import PublicLayout from './layouts/PublicLayout.jsx';
 import HomePage from './pages/public/HomePage.jsx';
 import PublicRoomsPage from './pages/public/PublicRoomsPage.jsx';
 import PublicRoomDetailsPage from './pages/public/PublicRoomDetailsPage.jsx';
+import CheckoutPage from './pages/public/CheckoutPage.jsx';
+import BookingConfirmationPage from './pages/public/BookingConfirmationPage.jsx';
 
 import RegisterPage from './pages/auth/RegisterPage.jsx';
 import VerifyEmailPage from './pages/auth/VerifyEmailPage.jsx';
@@ -17,7 +19,11 @@ import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx';
 
 import ProfilePage from './pages/user/ProfilePage.jsx';
+import MyBookingsPage from './pages/user/MyBookingsPage.jsx';
+import BookingDetailsPage from './pages/user/BookingDetailsPage.jsx';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
+import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx';
+import AdminBookingDetailsPage from './pages/admin/AdminBookingDetailsPage.jsx';
 import AdminLodgePage from './pages/admin/AdminLodgePage.jsx';
 import AdminLodgeImagesPage from './pages/admin/AdminLodgeImagesPage.jsx';
 import AdminRoomTypesPage from './pages/admin/AdminRoomTypesPage.jsx';
@@ -31,6 +37,8 @@ import AdminCancellationRulesPage from './pages/admin/AdminCancellationRulesPage
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
 import AdminRoute from './components/routes/AdminRoute.jsx';
 import GuestRoute from './components/routes/GuestRoute.jsx';
+
+import { BookingProvider } from './context/BookingContext.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,14 +56,17 @@ export default function App() {
     <GoogleOAuthProvider clientId={googleClientId}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <BrowserRouter>
-            <Routes>
-              {/* Public Customer Website Routes */}
-              <Route element={<PublicLayout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/rooms" element={<PublicRoomsPage />} />
-                <Route path="/rooms/:roomId" element={<PublicRoomDetailsPage />} />
-              </Route>
+          <BookingProvider>
+            <BrowserRouter>
+              <Routes>
+                {/* Public Customer Website Routes */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/rooms" element={<PublicRoomsPage />} />
+                  <Route path="/rooms/:roomId" element={<PublicRoomDetailsPage />} />
+                  <Route path="/checkout" element={<CheckoutPage />} />
+                  <Route path="/booking-confirmation/:bookingId" element={<BookingConfirmationPage />} />
+                </Route>
 
               {/* Guest-only Auth Routes */}
               <Route element={<GuestRoute />}>
@@ -74,13 +85,19 @@ export default function App() {
 
               {/* Protected User Routes */}
               <Route element={<ProtectedRoute />}>
-                <Route path="/profile" element={<ProfilePage />} />
+                <Route element={<PublicLayout />}>
+                  <Route path="/profile" element={<ProfilePage />} />
+                  <Route path="/my-bookings" element={<MyBookingsPage />} />
+                  <Route path="/my-bookings/:bookingId" element={<BookingDetailsPage />} />
+                </Route>
               </Route>
 
               {/* Admin-Only Routes wrapped in AdminLayout */}
               <Route element={<AdminRoute />}>
                 <Route element={<AdminLayout />}>
                   <Route path="/admin" element={<AdminDashboardPage />} />
+                  <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+                  <Route path="/admin/bookings/:bookingId" element={<AdminBookingDetailsPage />} />
                   <Route path="/admin/lodge" element={<AdminLodgePage />} />
                   <Route path="/admin/lodge/images" element={<AdminLodgeImagesPage />} />
                   <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
@@ -93,8 +110,10 @@ export default function App() {
                 </Route>
               </Route>
             </Routes>
+
           </BrowserRouter>
-        </AuthProvider>
+        </BookingProvider>
+      </AuthProvider>
       </QueryClientProvider>
     </GoogleOAuthProvider>
   );

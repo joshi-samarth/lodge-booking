@@ -1,0 +1,870 @@
+import crypto from "node:crypto";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../../config/prisma.js";
+import { AppError } from "../../utils/appError.js";
+import { logger } from "../../utils/logger.js";
+
+const HOLD_DURATION_MINUTES = process.env.BOOKING_HOLD_DURATION_MINUTES
+  ? parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10)
+  : 10;
+
+/**
+ * Valid state transitions for Booking status machine
+ */
+export const VALID_TRANSITIONS = {
+  PENDING: ["CONFIRMED", "CANCELLED"],
+  CONFIRMED: ["CANCELLED", "COMPLETED"],
+  CANCELLED: [],
+  COMPLETED: [],
+};
+
+export function isTransitionAllowed(currentStatus, targetStatus) {
+  const allowed = VALID_TRANSITIONS[currentStatus];
+  return allowed ? allowed.includes(targetStatus) : false;
+}
+
+/**
+ * Evaluates cancellation policy for a booking based on lodge check-in date/time and rules.
+ *
+ * @param {Object} booking - Booking object with checkInDate, totalAmount, status, etc.
+ * @param {Object} lodge - Lodge object with checkInTime (e.g. "14:00")
+ * @param {Array} cancellationRules - Array of CancellationRule objects for lodge
+ * @param {Object} [payment] - Successful payment object if exists
+ * @param {Date} [now=new Date()] - Reference date
+ */
+export function evaluateCancellationPolicy(booking, lodge, cancellationRules, payment = null, now = new Date()) {
+  if (booking.status === "PENDING") {
+    return {
+      isCancellable: true,
+      reason: null,
+      hoursBeforeCheckIn: null,
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: "Unpaid reservation hold will be released immediately.",
+    };
+  }
+
+  if (booking.status === "CANCELLED") {
+    return {
+      isCancellable: false,
+      reason: "Booking is already cancelled",
+      hoursBeforeCheckIn: null,
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: "This booking has already been cancelled.",
+    };
+  }
+
+  if (booking.status === "COMPLETED") {
+    return {
+      isCancellable: false,
+      reason: "Completed stays cannot be cancelled",
+      hoursBeforeCheckIn: null,
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: "Completed stays cannot be cancelled.",
+    };
+  }
+
+  // Calculate check-in DateTime in lodge timezone (Asia/Kolkata)
+  const checkInDateStr = new Date(booking.checkInDate).toISOString().split("T")[0];
+  const checkInTimeStr = (lodge && lodge.checkInTime) || "14:00";
+  const checkInDateTime = new Date(`${checkInDateStr}T${checkInTimeStr}:00+05:30`);
+
+  const diffMs = checkInDateTime.getTime() - now.getTime();
+  const hoursBeforeCheckIn = diffMs / (1000 * 60 * 60);
+
+  if (hoursBeforeCheckIn < 0) {
+    return {
+      isCancellable: false,
+      reason: "Check-in time has already passed",
+      hoursBeforeCheckIn: Number(hoursBeforeCheckIn.toFixed(2)),
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: "Cancellation window has closed (check-in time has passed).",
+    };
+  }
+
+  const sortedRules = [...cancellationRules].sort(
+    (a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn
+  );
+
+  const matchedRule = sortedRules.find(
+    (rule) => hoursBeforeCheckIn >= rule.minHoursBeforeCheckIn
+  );
+
+  const refundPercentage = matchedRule ? Number(matchedRule.refundPercentage) : 0;
+  const paidAmount = payment ? Number(payment.amount) : Number(booking.totalAmount);
+  const estimatedRefundAmount = Number(((paidAmount * refundPercentage) / 100).toFixed(2));
+
+  let policyMessage = `Cancellation allowed. ${refundPercentage}% refund applicable.`;
+  if (matchedRule) {
+    policyMessage = `Cancelled at least ${matchedRule.minHoursBeforeCheckIn} hours before check-in. ${refundPercentage}% refund applicable.`;
+  }
+
+  return {
+    isCancellable: true,
+    reason: null,
+    hoursBeforeCheckIn: Number(hoursBeforeCheckIn.toFixed(2)),
+    applicableRule: matchedRule
+      ? {
+          minHoursBeforeCheckIn: matchedRule.minHoursBeforeCheckIn,
+          refundPercentage: Number(matchedRule.refundPercentage),
+        }
+      : null,
+    refundPercentage,
+    estimatedRefundAmount,
+    policyMessage,
+  };
+}
+
+export class BookingService {
+  /**
+   * Helper to hash idempotency payload
+   */
+  hashPayload(payload) {
+    return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  }
+
+  /**
+   * Create a temporary reservation hold for physical room(s) using MySQL transactions & row-locking.
+   */
+  async createBooking(user, input, idempotencyKey) {
+    const {
+      checkIn,
+      checkOut,
+      roomIds,
+      guestCount,
+      contactName,
+      contactPhone,
+      contactEmail,
+      specialRequest,
+    } = input;
+
+    const userId = user.id;
+
+    const requestHash = idempotencyKey
+      ? this.hashPayload({ checkIn, checkOut, roomIds, guestCount })
+      : null;
+
+    if (idempotencyKey) {
+      const existingKey = await prisma.idempotencyKey.findUnique({
+        where: {
+          userId_key: {
+            userId,
+            key: idempotencyKey,
+          },
+        },
+      });
+
+      if (existingKey) {
+        if (existingKey.requestHash === requestHash) {
+          logger.info(
+            { event: "booking.idempotency.hit", userId, idempotencyKey },
+            "Returning cached booking response for idempotent request"
+          );
+          return {
+            statusCode: existingKey.statusCode,
+            data: JSON.parse(existingKey.responseBody),
+            isIdempotentResponse: true,
+          };
+        } else {
+          logger.warn(
+            { event: "booking.idempotency.conflict", userId, idempotencyKey },
+            "Idempotency key collision with different request payload"
+          );
+          throw new AppError(
+            "Idempotency key collision with a different request payload",
+            409,
+            "IDEMPOTENCY_CONFLICT"
+          );
+        }
+      }
+    }
+
+    const reqCheckIn = new Date(`${checkIn}T00:00:00.000Z`);
+    const reqCheckOut = new Date(`${checkOut}T00:00:00.000Z`);
+    const nights = Math.round(
+      (reqCheckOut.getTime() - reqCheckIn.getTime()) / (1000 * 60 * 60 * 24)
+    );
+
+    const sortedRoomIds = [...roomIds].sort();
+
+    const holdDurationMs = HOLD_DURATION_MINUTES * 60 * 1000;
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + holdDurationMs);
+
+    let result;
+    try {
+      result = await prisma.$transaction(
+      async (tx) => {
+        const dbUser = await tx.user.findUnique({ where: { id: userId } });
+        if (!dbUser) {
+          throw new AppError("Authenticated user not found", 401);
+        }
+
+        const finalContactName = contactName || dbUser.name || "Guest";
+        const finalContactPhone = contactPhone || dbUser.phone || "+910000000000";
+        const finalContactEmail = contactEmail || dbUser.email;
+
+        for (const roomId of sortedRoomIds) {
+          await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+        }
+
+        const rooms = await tx.room.findMany({
+          where: { id: { in: sortedRoomIds } },
+          include: {
+            roomType: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
+        });
+
+        if (rooms.length !== sortedRoomIds.length) {
+          throw new AppError("One or more selected rooms do not exist", 404);
+        }
+
+        const inactiveRoom = rooms.find((r) => r.status !== "ACTIVE");
+        if (inactiveRoom) {
+          throw new AppError(
+            `Room ${inactiveRoom.roomNumber} is currently not available for booking`,
+            400
+          );
+        }
+
+        const totalCapacity = rooms.reduce((sum, r) => sum + r.maxOccupancy, 0);
+        if (totalCapacity < guestCount) {
+          throw new AppError(
+            `Selected rooms maximum total capacity (${totalCapacity}) is insufficient for ${guestCount} guests`,
+            400
+          );
+        }
+
+        const overlappingBlock = await tx.roomBlock.findFirst({
+          where: {
+            roomId: { in: sortedRoomIds },
+            startDate: { lt: reqCheckOut },
+            endDate: { gt: reqCheckIn },
+          },
+        });
+
+        if (overlappingBlock) {
+          throw new AppError(
+            "One or more selected rooms are blocked for maintenance during requested dates",
+            409,
+            "ROOM_NOT_AVAILABLE"
+          );
+        }
+
+        const overlappingBooking = await tx.bookingRoom.findFirst({
+          where: {
+            roomId: { in: sortedRoomIds },
+            booking: {
+              checkInDate: { lt: reqCheckOut },
+              checkOutDate: { gt: reqCheckIn },
+              OR: [
+                { status: { in: ["CONFIRMED", "COMPLETED"] } },
+                {
+                  status: "PENDING",
+                  OR: [
+                    { expiresAt: null },
+                    { expiresAt: { gt: now } },
+                  ],
+                },
+              ],
+            },
+          },
+        });
+
+        if (overlappingBooking) {
+          throw new AppError(
+            "One or more selected rooms are no longer available for the requested dates",
+            409,
+            "ROOM_NOT_AVAILABLE"
+          );
+        }
+
+        let subtotalDecimal = new Prisma.Decimal(0);
+        const bookingRoomsData = [];
+
+        for (const room of rooms) {
+          const roomPrice = new Prisma.Decimal(room.pricePerNight.toString());
+          const roomSubtotal = roomPrice.mul(nights);
+          subtotalDecimal = subtotalDecimal.add(roomSubtotal);
+
+          bookingRoomsData.push({
+            roomId: room.id,
+            pricePerNight: roomPrice,
+            adults: Math.min(guestCount, room.maxAdults),
+            children: 0,
+          });
+        }
+
+        const bookingNumber = `BK-${Date.now().toString(36).toUpperCase()}-${Math.random()
+          .toString(36)
+          .substring(2, 6)
+          .toUpperCase()}`;
+
+        const createdBooking = await tx.booking.create({
+          data: {
+            bookingNumber,
+            userId,
+            contactName: finalContactName,
+            contactPhone: finalContactPhone,
+            contactEmail: finalContactEmail,
+            checkInDate: reqCheckIn,
+            checkOutDate: reqCheckOut,
+            status: "PENDING",
+            subtotal: subtotalDecimal,
+            totalAmount: subtotalDecimal,
+            specialRequest: specialRequest ? specialRequest.trim() : null,
+            expiresAt,
+          },
+        });
+
+        await tx.bookingRoom.createMany({
+          data: bookingRoomsData.map((br) => ({
+            ...br,
+            bookingId: createdBooking.id,
+          })),
+        });
+
+        const responseData = {
+          id: createdBooking.id,
+          bookingNumber: createdBooking.bookingNumber,
+          userId: createdBooking.userId,
+          status: createdBooking.status,
+          contactName: createdBooking.contactName,
+          contactPhone: createdBooking.contactPhone,
+          contactEmail: createdBooking.contactEmail,
+          checkIn: checkIn,
+          checkOut: checkOut,
+          nights,
+          guestCount,
+          subtotal: Number(subtotalDecimal.toFixed(2)),
+          totalAmount: Number(subtotalDecimal.toFixed(2)),
+          expiresAt: createdBooking.expiresAt.toISOString(),
+          specialRequest: createdBooking.specialRequest,
+          rooms: rooms.map((room) => ({
+            id: room.id,
+            roomNumber: room.roomNumber,
+            name: room.name,
+            pricePerNight: Number(room.pricePerNight),
+            roomType: room.roomType,
+          })),
+        };
+
+        if (idempotencyKey) {
+          const keyExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+          await tx.idempotencyKey.create({
+            data: {
+              userId,
+              key: idempotencyKey,
+              requestHash,
+              responseBody: JSON.stringify(responseData),
+              statusCode: 201,
+              expiresAt: keyExpiresAt,
+            },
+          });
+        }
+
+        return responseData;
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 10000,
+      }
+    );
+    } catch (err) {
+      if (err instanceof AppError) throw err;
+      if (
+        err?.code === "P2002" ||
+        err?.code === "P2028" ||
+        (err?.message && (err.message.includes("lock") || err.message.includes("Lock")))
+      ) {
+        throw new AppError(
+          "One or more selected rooms are no longer available for the requested dates",
+          409,
+          "ROOM_NOT_AVAILABLE"
+        );
+      }
+      throw err;
+    }
+
+    logger.info(
+      {
+        event: "booking.hold.created",
+        bookingId: result.id,
+        bookingNumber: result.bookingNumber,
+        userId,
+        roomIds: sortedRoomIds,
+        checkIn,
+        checkOut,
+        expiresAt: result.expiresAt,
+      },
+      `Atomic booking hold created successfully for booking ${result.bookingNumber}`
+    );
+
+    return {
+      statusCode: 201,
+      data: result,
+      isIdempotentResponse: false,
+    };
+  }
+
+  /**
+   * Retrieves paginated bookings for the authenticated customer
+   * @param {string} userId
+   * @param {Object} queryParams
+   */
+  async getUserBookings(userId, queryParams) {
+    const { page = 1, limit = 10, status } = queryParams;
+
+    const where = { userId };
+    if (status) {
+      where.status = status;
+    }
+
+    const currentPage = Math.max(1, Number(page) || 1);
+    const currentLimit = Math.min(Math.max(1, Number(limit) || 10), 50);
+    const skip = (currentPage - 1) * currentLimit;
+
+    const [total, rawBookings] = await Promise.all([
+      prisma.booking.count({ where }),
+      prisma.booking.findMany({
+        where,
+        skip,
+        take: currentLimit,
+        orderBy: { createdAt: "desc" },
+        include: {
+          bookingRooms: {
+            include: {
+              room: {
+                select: {
+                  id: true,
+                  roomNumber: true,
+                  name: true,
+                  pricePerNight: true,
+                  roomType: { select: { id: true, name: true, slug: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const formattedBookings = rawBookings.map((b) => {
+      const inDate = new Date(b.checkInDate);
+      const outDate = new Date(b.checkOutDate);
+      const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      return {
+        id: b.id,
+        bookingNumber: b.bookingNumber,
+        status: b.status,
+        checkIn: inDate.toISOString().split("T")[0],
+        checkOut: outDate.toISOString().split("T")[0],
+        nights,
+        subtotal: Number(b.subtotal),
+        totalAmount: Number(b.totalAmount),
+        expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
+        cancelledAt: b.cancelledAt ? b.cancelledAt.toISOString() : null,
+        cancellationReason: b.cancellationReason,
+        createdAt: b.createdAt.toISOString(),
+        roomsSummary: b.bookingRooms.map((br) => ({
+          roomId: br.roomId,
+          roomNumber: br.room.roomNumber,
+          roomName: br.room.name,
+          roomType: br.room.roomType.name,
+          pricePerNight: Number(br.pricePerNight),
+        })),
+      };
+    });
+
+    return {
+      bookings: formattedBookings,
+      pagination: {
+        page: currentPage,
+        limit: currentLimit,
+        totalItems: total,
+        totalPages: Math.ceil(total / currentLimit) || 1,
+      },
+    };
+  }
+
+  /**
+   * Retrieves paginated bookings for ADMIN management
+   * @param {Object} queryParams
+   */
+  async getAdminBookings(queryParams) {
+    const { page = 1, limit = 10, status, search } = queryParams;
+
+    const where = {};
+    if (status) {
+      where.status = status;
+    }
+
+    if (search) {
+      const term = search.trim();
+      where.OR = [
+        { bookingNumber: { contains: term } },
+        { contactEmail: { contains: term } },
+        { contactName: { contains: term } },
+        { contactPhone: { contains: term } },
+      ];
+    }
+
+    const currentPage = Math.max(1, Number(page) || 1);
+    const currentLimit = Math.min(Math.max(1, Number(limit) || 10), 50);
+    const skip = (currentPage - 1) * currentLimit;
+
+    const [total, rawBookings] = await Promise.all([
+      prisma.booking.count({ where }),
+      prisma.booking.findMany({
+        where,
+        skip,
+        take: currentLimit,
+        orderBy: { createdAt: "desc" },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, phone: true },
+          },
+          bookingRooms: {
+            include: {
+              room: {
+                select: {
+                  id: true,
+                  roomNumber: true,
+                  name: true,
+                  roomType: { select: { id: true, name: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const formattedBookings = rawBookings.map((b) => {
+      const inDate = new Date(b.checkInDate);
+      const outDate = new Date(b.checkOutDate);
+      const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      return {
+        id: b.id,
+        bookingNumber: b.bookingNumber,
+        status: b.status,
+        customer: {
+          id: b.userId,
+          name: b.contactName || b.user.name,
+          email: b.contactEmail || b.user.email,
+          phone: b.contactPhone || b.user.phone,
+        },
+        checkIn: inDate.toISOString().split("T")[0],
+        checkOut: outDate.toISOString().split("T")[0],
+        nights,
+        totalAmount: Number(b.totalAmount),
+        expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
+        cancelledAt: b.cancelledAt ? b.cancelledAt.toISOString() : null,
+        createdAt: b.createdAt.toISOString(),
+        roomsSummary: b.bookingRooms.map((br) => ({
+          roomId: br.roomId,
+          roomNumber: br.room.roomNumber,
+          name: br.room.name,
+          roomType: br.room.roomType.name,
+          pricePerNight: Number(br.pricePerNight),
+        })),
+      };
+    });
+
+    return {
+      bookings: formattedBookings,
+      pagination: {
+        page: currentPage,
+        limit: currentLimit,
+        totalItems: total,
+        totalPages: Math.ceil(total / currentLimit) || 1,
+      },
+    };
+  }
+
+  /**
+   * Retrieves single booking details for Customer (own) or Admin (any)
+   * @param {Object} user
+   * @param {string} bookingId
+   */
+  async getBookingDetails(user, bookingId) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true } },
+        bookingRooms: {
+          include: {
+            room: {
+              include: {
+                roomType: { select: { id: true, name: true, slug: true } },
+                images: { where: { isPrimary: true }, take: 1 },
+              },
+            },
+          },
+        },
+        payments: true,
+      },
+    });
+
+    if (!booking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Access check: Customer can only view own booking; Admin can view any
+    if (user.role !== "ADMIN" && booking.userId !== user.id) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    const inDate = new Date(booking.checkInDate);
+    const outDate = new Date(booking.checkOutDate);
+    const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    const successfulPayment = booking.payments.find((p) => p.status === "SUCCESS") || null;
+
+    return {
+      id: booking.id,
+      bookingNumber: booking.bookingNumber,
+      userId: booking.userId,
+      status: booking.status,
+      contactName: booking.contactName,
+      contactPhone: booking.contactPhone,
+      contactEmail: booking.contactEmail,
+      checkIn: inDate.toISOString().split("T")[0],
+      checkOut: outDate.toISOString().split("T")[0],
+      nights,
+      subtotal: Number(booking.subtotal),
+      discountAmount: Number(booking.discountAmount),
+      totalAmount: Number(booking.totalAmount),
+      specialRequest: booking.specialRequest,
+      expiresAt: booking.expiresAt ? booking.expiresAt.toISOString() : null,
+      cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
+      cancellationReason: booking.cancellationReason,
+      createdAt: booking.createdAt.toISOString(),
+      updatedAt: booking.updatedAt.toISOString(),
+      paymentState: successfulPayment ? "PAID" : booking.status === "PENDING" ? "UNPAID_HOLD" : "UNPAID",
+      rooms: booking.bookingRooms.map((br) => ({
+        id: br.room.id,
+        roomNumber: br.room.roomNumber,
+        name: br.room.name,
+        pricePerNightSnapshot: Number(br.pricePerNight),
+        roomType: br.room.roomType,
+        primaryImage: br.room.images[0] ? br.room.images[0].url : null,
+      })),
+    };
+  }
+
+  /**
+   * Preview cancellation eligibility & estimated refund for a booking
+   * @param {Object} user
+   * @param {string} bookingId
+   */
+  async getCancellationPreview(user, bookingId) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        bookingRooms: {
+          take: 1,
+          include: {
+            room: { select: { lodgeId: true } },
+          },
+        },
+        payments: { where: { status: "SUCCESS" }, take: 1 },
+      },
+    });
+
+    if (!booking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    if (user.role !== "ADMIN" && booking.userId !== user.id) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    const lodgeId = booking.bookingRooms[0]?.room?.lodgeId;
+    const lodge = lodgeId
+      ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
+      : null;
+
+    const cancellationRules = lodgeId
+      ? await prisma.cancellationRule.findMany({ where: { lodgeId } })
+      : [];
+
+    const payment = booking.payments[0] || null;
+
+    return evaluateCancellationPolicy(booking, lodge, cancellationRules, payment);
+  }
+
+  /**
+   * Safely cancel a booking with MySQL transactions, row locking, policy evaluation, and inventory release
+   * @param {Object} user
+   * @param {string} bookingId
+   * @param {string} [reason]
+   */
+  async cancelBooking(user, bookingId, reason) {
+    const existingBooking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        bookingRooms: {
+          include: {
+            room: { select: { id: true, lodgeId: true } },
+          },
+        },
+        payments: { where: { status: "SUCCESS" }, take: 1 },
+      },
+    });
+
+    if (!existingBooking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Access check: Customer can only cancel own booking; Admin can cancel any
+    if (user.role !== "ADMIN" && existingBooking.userId !== user.id) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Idempotency check: if already cancelled, return success status cleanly
+    if (existingBooking.status === "CANCELLED") {
+      logger.info({ event: "booking.cancel.idempotent", bookingId }, "Booking already cancelled");
+      return {
+        id: existingBooking.id,
+        bookingNumber: existingBooking.bookingNumber,
+        status: "CANCELLED",
+        cancelledAt: existingBooking.cancelledAt ? existingBooking.cancelledAt.toISOString() : new Date().toISOString(),
+        cancellationReason: existingBooking.cancellationReason,
+        refundPercentage: 0,
+        estimatedRefundAmount: 0,
+        message: "Booking is already cancelled",
+      };
+    }
+
+    if (existingBooking.status === "COMPLETED") {
+      throw new AppError("Completed stays cannot be cancelled", 400);
+    }
+
+    const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
+    const lodge = lodgeId
+      ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
+      : null;
+
+    const cancellationRules = lodgeId
+      ? await prisma.cancellationRule.findMany({ where: { lodgeId } })
+      : [];
+
+    const payment = existingBooking.payments[0] || null;
+    const policyEval = evaluateCancellationPolicy(existingBooking, lodge, cancellationRules, payment);
+
+    if (!policyEval.isCancellable) {
+      throw new AppError(policyEval.reason || "Booking cannot be cancelled at this time", 400);
+    }
+
+    const sortedRoomIds = existingBooking.bookingRooms.map((br) => br.roomId).sort();
+    const now = new Date();
+
+    // Execute safe cancellation inside MySQL transaction with row-level locks
+    const result = await prisma.$transaction(
+      async (tx) => {
+        // Step 1: Acquire exclusive row locks on associated rooms
+        for (const roomId of sortedRoomIds) {
+          await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+        }
+
+        // Step 2: Lock booking row and re-verify status
+        const txBooking = await tx.booking.findUnique({
+          where: { id: bookingId },
+        });
+
+        if (!txBooking) {
+          throw new AppError("Booking not found", 404);
+        }
+
+        if (txBooking.status === "CANCELLED") {
+          return {
+            id: txBooking.id,
+            bookingNumber: txBooking.bookingNumber,
+            status: "CANCELLED",
+            cancelledAt: txBooking.cancelledAt ? txBooking.cancelledAt.toISOString() : now.toISOString(),
+            cancellationReason: txBooking.cancellationReason,
+            refundPercentage: policyEval.refundPercentage,
+            estimatedRefundAmount: policyEval.estimatedRefundAmount,
+            message: "Booking is already cancelled",
+          };
+        }
+
+        if (txBooking.status === "COMPLETED") {
+          throw new AppError("Completed stays cannot be cancelled", 400);
+        }
+
+        const cancellationReasonText = reason
+          ? reason.trim()
+          : user.role === "ADMIN"
+          ? "Cancelled by Admin"
+          : "Cancelled by Customer";
+
+        // Step 3: Update booking status to CANCELLED and set cancellation metadata
+        const updatedBooking = await tx.booking.update({
+          where: { id: bookingId },
+          data: {
+            status: "CANCELLED",
+            cancelledAt: now,
+            cancellationReason: cancellationReasonText,
+          },
+        });
+
+        // Step 4: If confirmed booking with payment had refund obligation, persist PENDING refund record
+        if (payment && policyEval.estimatedRefundAmount > 0) {
+          await tx.refund.create({
+            data: {
+              paymentId: payment.id,
+              amount: new Prisma.Decimal(policyEval.estimatedRefundAmount.toString()),
+              refundPercentage: new Prisma.Decimal(policyEval.refundPercentage.toString()),
+              status: "PENDING",
+              reason: cancellationReasonText,
+            },
+          });
+        }
+
+        return {
+          id: updatedBooking.id,
+          bookingNumber: updatedBooking.bookingNumber,
+          status: updatedBooking.status,
+          cancelledAt: updatedBooking.cancelledAt.toISOString(),
+          cancellationReason: updatedBooking.cancellationReason,
+          refundPercentage: policyEval.refundPercentage,
+          estimatedRefundAmount: policyEval.estimatedRefundAmount,
+          policyMessage: policyEval.policyMessage,
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 10000,
+      }
+    );
+
+    logger.info(
+      {
+        event: "booking.cancelled",
+        bookingId: result.id,
+        bookingNumber: result.bookingNumber,
+        cancelledBy: user.id,
+        role: user.role,
+        refundAmount: result.estimatedRefundAmount,
+      },
+      `Booking ${result.bookingNumber} was cancelled successfully. Inventory released.`
+    );
+
+    return result;
+  }
+}
+
+export const bookingService = new BookingService();

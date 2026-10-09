@@ -1,0 +1,130 @@
+import { z } from "zod";
+import { isValidCalendarDate, getTodayDateString } from "../availability/availability.schema.js";
+
+export const createBookingSchema = z.object({
+  body: z
+    .object({
+      checkIn: z
+        .string({ required_error: "checkIn date is required" })
+        .trim()
+        .refine((val) => isValidCalendarDate(val), {
+          message: "Invalid checkIn date format or impossible calendar date (YYYY-MM-DD required)",
+        }),
+      checkOut: z
+        .string({ required_error: "checkOut date is required" })
+        .trim()
+        .refine((val) => isValidCalendarDate(val), {
+          message: "Invalid checkOut date format or impossible calendar date (YYYY-MM-DD required)",
+        }),
+      roomIds: z
+        .array(z.string().trim().min(1, "Room ID cannot be empty"), {
+          required_error: "roomIds array is required",
+        })
+        .min(1, "At least one room ID must be selected")
+        .max(15, "Cannot book more than 15 rooms in a single transaction")
+        .refine((arr) => new Set(arr).size === arr.length, {
+          message: "Duplicate room IDs are not allowed",
+        }),
+      guestCount: z.coerce
+        .number({ required_error: "guestCount is required" })
+        .int("Guest count must be an integer")
+        .min(1, "Guest count must be at least 1"),
+      contactName: z.string().trim().min(1, "Contact name cannot be empty").optional().nullable(),
+      contactPhone: z.string().trim().min(1, "Contact phone cannot be empty").optional().nullable(),
+      contactEmail: z.string().trim().email("Invalid contact email format").optional().nullable(),
+      specialRequest: z.string().trim().max(1000, "Special request cannot exceed 1000 characters").optional().nullable(),
+    })
+    .superRefine((data, ctx) => {
+      const { checkIn, checkOut } = data;
+
+      if (!isValidCalendarDate(checkIn) || !isValidCalendarDate(checkOut)) {
+        return;
+      }
+
+      if (checkOut <= checkIn) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Check-out date must be strictly after check-in date",
+          path: ["checkOut"],
+        });
+        return;
+      }
+
+      const todayStr = getTodayDateString("Asia/Kolkata");
+      if (checkIn < todayStr) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Check-in date cannot be in the past",
+          path: ["checkIn"],
+        });
+      }
+
+      const inDate = new Date(`${checkIn}T00:00:00.000Z`);
+      const outDate = new Date(`${checkOut}T00:00:00.000Z`);
+      const diffMs = outDate.getTime() - inDate.getTime();
+      const diffDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+
+      if (diffDays > 30) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Maximum stay duration is 30 nights",
+          path: ["checkOut"],
+        });
+      }
+    }),
+});
+
+export const getUserBookingsSchema = z.object({
+  query: z.object({
+    page: z.preprocess(
+      (val) => (val === "" || val === undefined ? 1 : Number(val)),
+      z.number().int().min(1, "Page must be at least 1").default(1)
+    ),
+    limit: z.preprocess(
+      (val) => (val === "" || val === undefined ? 10 : Number(val)),
+      z.number().int().min(1, "Limit must be at least 1").max(50, "Limit cannot exceed 50").default(10)
+    ),
+    status: z
+      .enum(["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"], {
+        errorMap: () => ({ message: "Invalid booking status filter" }),
+      })
+      .optional(),
+  }),
+});
+
+export const getAdminBookingsSchema = z.object({
+  query: z.object({
+    page: z.preprocess(
+      (val) => (val === "" || val === undefined ? 1 : Number(val)),
+      z.number().int().min(1, "Page must be at least 1").default(1)
+    ),
+    limit: z.preprocess(
+      (val) => (val === "" || val === undefined ? 10 : Number(val)),
+      z.number().int().min(1, "Limit must be at least 1").max(50, "Limit cannot exceed 50").default(10)
+    ),
+    status: z
+      .enum(["PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"], {
+        errorMap: () => ({ message: "Invalid booking status filter" }),
+      })
+      .optional(),
+    search: z.string().trim().optional(),
+  }),
+});
+
+export const getBookingDetailsSchema = z.object({
+  params: z.object({
+    bookingId: z.string().trim().min(1, "Booking ID is required"),
+  }),
+});
+
+export const cancelBookingSchema = z.object({
+  params: z.object({
+    bookingId: z.string().trim().min(1, "Booking ID is required"),
+  }),
+  body: z
+    .object({
+      reason: z.string().trim().max(500, "Cancellation reason cannot exceed 500 characters").optional().nullable(),
+    })
+    .optional()
+    .nullable(),
+});

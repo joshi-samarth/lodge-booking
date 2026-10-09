@@ -12,6 +12,8 @@ import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 
+import BookingSearch from '../../components/booking/BookingSearch.jsx';
+
 export default function HomePage() {
   // 1. Fetch Primary Lodge
   const { data: lodgesData, isLoading: isLodgeLoading } = useQuery({
@@ -114,12 +116,9 @@ export default function HomePage() {
           <p className="text-[#FAF8F4]/80 text-base sm:text-xl max-w-2xl mx-auto leading-relaxed">
             {lodge.description || 'Experience peaceful mountain lodging with comfortable physical rooms, top amenities, and dedicated hospitality.'}
           </p>
-          <div className="pt-4 flex flex-wrap items-center justify-center gap-4">
-            <Link to="/rooms">
-              <Button type="button" variant="gold" className="text-sm py-3.5 px-8 shadow-lg shadow-[#B78A50]/30">
-                Browse Rooms &amp; View Rates →
-              </Button>
-            </Link>
+          {/* Embedded Date Search Box */}
+          <div className="pt-6 text-left max-w-5xl mx-auto">
+            <BookingSearch variant="hero" />
           </div>
         </div>
       </section>
