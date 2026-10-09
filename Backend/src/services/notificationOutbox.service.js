@@ -16,7 +16,7 @@ export class NotificationOutboxService {
    * @param {string} params.deduplicationKey - Unique key (e.g. "BOOKING_CONFIRMED:<bookingId>")
    * @param {Date} [params.nextAttemptAt] - Scheduled delivery time
    */
-  async enqueueEvent(tx, params) {
+  async enqueueEvent(params, tx = null) {
     const db = tx || prisma;
     const {
       eventType,

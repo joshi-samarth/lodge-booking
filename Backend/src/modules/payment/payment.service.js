@@ -608,11 +608,11 @@ export class PaymentService {
             eventType: "BOOKING_CONFIRMED",
             aggregateType: "BOOKING",
             aggregateId: bookingId,
-            recipientEmail: booking.customerEmail,
+            recipientEmail: booking.contactEmail,
             payload: {
               bookingId,
               bookingNumber: txBooking.bookingNumber,
-              customerName: booking.customerName,
+              customerName: booking.contactName,
               checkInDate: txBooking.checkInDate,
               checkOutDate: txBooking.checkOutDate,
               totalAmount: txBooking.totalAmount,
@@ -633,11 +633,11 @@ export class PaymentService {
             eventType: "ARRIVAL_REMINDER",
             aggregateType: "BOOKING",
             aggregateId: bookingId,
-            recipientEmail: booking.customerEmail,
+            recipientEmail: booking.contactEmail,
             payload: {
               bookingId,
               bookingNumber: txBooking.bookingNumber,
-              customerName: booking.customerName,
+              customerName: booking.contactName,
               checkInDate: txBooking.checkInDate,
               checkOutDate: txBooking.checkOutDate,
             },
@@ -735,12 +735,12 @@ export class PaymentService {
         });
 
         for (const ref of refundsToUpdate) {
-          if (ref.payment?.booking?.customerEmail) {
+          if (ref.payment?.booking?.contactEmail) {
             await notificationOutboxService.enqueueEvent({
               eventType: "REFUND_COMPLETED",
               aggregateType: "REFUND",
               aggregateId: ref.id,
-              recipientEmail: ref.payment.booking.customerEmail,
+              recipientEmail: ref.payment.booking.contactEmail,
               payload: {
                 bookingId: ref.payment.bookingId,
                 bookingNumber: ref.payment.booking.bookingNumber,
@@ -768,12 +768,12 @@ export class PaymentService {
         });
 
         for (const ref of refundsToUpdate) {
-          if (ref.payment?.booking?.customerEmail) {
+          if (ref.payment?.booking?.contactEmail) {
             await notificationOutboxService.enqueueEvent({
               eventType: "REFUND_FAILED",
               aggregateType: "REFUND",
               aggregateId: ref.id,
-              recipientEmail: ref.payment.booking.customerEmail,
+              recipientEmail: ref.payment.booking.contactEmail,
               payload: {
                 bookingId: ref.payment.bookingId,
                 bookingNumber: ref.payment.booking.bookingNumber,
@@ -877,7 +877,7 @@ export class PaymentService {
       eventType: "REFUND_INITIATED",
       aggregateType: "REFUND",
       aggregateId: createdRefund.id,
-      recipientEmail: booking.customerEmail,
+      recipientEmail: booking.contactEmail,
       payload: {
         bookingId,
         bookingNumber: booking.bookingNumber,
@@ -895,7 +895,7 @@ export class PaymentService {
         eventType: "REFUND_COMPLETED",
         aggregateType: "REFUND",
         aggregateId: createdRefund.id,
-        recipientEmail: booking.customerEmail,
+        recipientEmail: booking.contactEmail,
         payload: {
           bookingId,
           bookingNumber: booking.bookingNumber,

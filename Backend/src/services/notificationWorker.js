@@ -91,7 +91,7 @@ export class NotificationWorker {
    * Processes a single batch of eligible notification outbox records.
    */
   async processBatch() {
-    if (this.isProcessing) return;
+    if (this.isProcessing) return { processed: 0, isProcessing: true };
     this.isProcessing = true;
 
     try {
@@ -104,7 +104,7 @@ export class NotificationWorker {
       const claimedRecords = await prisma.$transaction(async (tx) => {
         const eligible = await tx.notificationOutbox.findMany({
           where: {
-            status: { in: ["PENDING", "FAILED"] },
+            status: { in: ["PENDING", "FAILED", "PROCESSING"] },
             nextAttemptAt: { lte: now },
             attemptCount: { lt: maxAttempts },
             OR: [
@@ -132,7 +132,7 @@ export class NotificationWorker {
 
       if (claimedRecords.length === 0) {
         this.isProcessing = false;
-        return;
+        return { processed: 0, records: [] };
       }
 
       logger.info(
@@ -148,6 +148,11 @@ export class NotificationWorker {
       for (const record of claimedRecords) {
         await this.processSingleRecord(record, maxAttempts);
       }
+
+      return {
+        processed: claimedRecords.length,
+        records: claimedRecords,
+      };
     } catch (error) {
       logger.error(
         {
@@ -156,6 +161,7 @@ export class NotificationWorker {
         },
         "Error in notification worker batch execution."
       );
+      return { processed: 0, error: error.message };
     } finally {
       this.isProcessing = false;
     }
@@ -185,8 +191,8 @@ export class NotificationWorker {
         await prisma.notificationOutbox.update({
           where: { id: record.id },
           data: {
-            status: "SENT",
-            sentAt: now,
+            status: "FAILED",
+            sentAt: null,
             lockedUntil: null,
             lastError: `Skipped: ${isEligible.reason}`,
           },

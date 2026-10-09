@@ -872,11 +872,11 @@ export class BookingService {
             eventType: "BOOKING_CANCELLED",
             aggregateType: "BOOKING",
             aggregateId: bookingId,
-            recipientEmail: existingBooking.customerEmail,
+            recipientEmail: existingBooking.contactEmail,
             payload: {
               bookingId,
               bookingNumber: existingBooking.bookingNumber,
-              customerName: existingBooking.customerName,
+              customerName: existingBooking.contactName,
               checkInDate: existingBooking.checkInDate,
               checkOutDate: existingBooking.checkOutDate,
               cancellationDate: now,
@@ -906,7 +906,7 @@ export class BookingService {
               eventType: "REFUND_INITIATED",
               aggregateType: "REFUND",
               aggregateId: createdRefund.id,
-              recipientEmail: existingBooking.customerEmail,
+              recipientEmail: existingBooking.contactEmail,
               payload: {
                 bookingId,
                 bookingNumber: existingBooking.bookingNumber,
