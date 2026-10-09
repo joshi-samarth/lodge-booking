@@ -27,6 +27,49 @@ export default function AdminBookingDetailsPage() {
   // Reconciliation feedback state
   const [reconcileFeedback, setReconcileFeedback] = useState(null);
 
+  // Stay Operations Feedback state
+  const [stayFeedback, setStayFeedback] = useState(null);
+
+  // Stay Mutations
+  const checkInMutation = useMutation({
+    mutationFn: (data) => bookingApi.checkInBooking(bookingId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
+      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries(['admin-stays']);
+      setStayFeedback({ type: 'success', message: 'Guest checked in successfully.' });
+    },
+    onError: (err) => {
+      setStayFeedback({ type: 'danger', message: err.response?.data?.message || err.message || 'Check-in failed.' });
+    },
+  });
+
+  const checkOutMutation = useMutation({
+    mutationFn: (data) => bookingApi.checkOutBooking(bookingId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
+      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries(['admin-stays']);
+      setStayFeedback({ type: 'success', message: 'Guest checked out successfully.' });
+    },
+    onError: (err) => {
+      setStayFeedback({ type: 'danger', message: err.response?.data?.message || err.message || 'Check-out failed.' });
+    },
+  });
+
+  const noShowMutation = useMutation({
+    mutationFn: (data) => bookingApi.noShowBooking(bookingId, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
+      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries(['admin-stays']);
+      setStayFeedback({ type: 'success', message: 'Booking marked as No-Show.' });
+    },
+    onError: (err) => {
+      setStayFeedback({ type: 'danger', message: err.response?.data?.message || err.message || 'Failed to mark no-show.' });
+    },
+  });
+
   // Fetch Booking Details
   const {
     data: bookingData,
@@ -197,6 +240,7 @@ export default function AdminBookingDetailsPage() {
                 Booking #{booking.bookingNumber}
               </h1>
               <BookingStatusBadge status={booking.status} />
+              <BookingStatusBadge type="stay" status={booking.stayStatus || 'NOT_CHECKED_IN'} />
             </div>
             <p className="text-xs text-muted mt-1">
               Created on {new Date(booking.createdAt).toLocaleString('en-IN')}
@@ -217,6 +261,12 @@ export default function AdminBookingDetailsPage() {
       </div>
 
       {/* Operational Alerts / Feedback messages */}
+      {stayFeedback && (
+        <Alert variant={stayFeedback.type} title="Stay Operation Status">
+          {stayFeedback.message}
+        </Alert>
+      )}
+
       {reconcileFeedback && (
         <Alert variant={reconcileFeedback.type} title="Payment Reconciliation">
           {reconcileFeedback.message}
@@ -242,17 +292,30 @@ export default function AdminBookingDetailsPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Stay Information Card */}
         <Card className="p-6 space-y-4 border-sand bg-white shadow-xs">
-          <h2 className="font-serif font-bold text-base text-forest-950 border-b border-sand/40 pb-2">
-            Stay Details
-          </h2>
+          <div className="flex items-center justify-between border-b border-sand/40 pb-2">
+            <h2 className="font-serif font-bold text-base text-forest-950">
+              Stay Details
+            </h2>
+            <BookingStatusBadge type="stay" status={booking.stayStatus || 'NOT_CHECKED_IN'} />
+          </div>
           <div className="grid grid-cols-2 gap-4 text-xs">
             <div>
-              <span className="text-muted block text-[11px] font-semibold uppercase">Check-In</span>
+              <span className="text-muted block text-[11px] font-semibold uppercase">Check-In Date</span>
               <span className="font-bold text-forest-950 text-sm">{booking.checkIn}</span>
+              {booking.checkedInAt && (
+                <span className="text-[10px] text-emerald-700 block font-mono">
+                  Recorded: {new Date(booking.checkedInAt).toLocaleString('en-IN')}
+                </span>
+              )}
             </div>
             <div>
-              <span className="text-muted block text-[11px] font-semibold uppercase">Check-Out</span>
+              <span className="text-muted block text-[11px] font-semibold uppercase">Check-Out Date</span>
               <span className="font-bold text-forest-950 text-sm">{booking.checkOut}</span>
+              {booking.checkedOutAt && (
+                <span className="text-[10px] text-muted block font-mono">
+                  Recorded: {new Date(booking.checkedOutAt).toLocaleString('en-IN')}
+                </span>
+              )}
             </div>
             <div>
               <span className="text-muted block text-[11px] font-semibold uppercase">Duration</span>
@@ -265,6 +328,46 @@ export default function AdminBookingDetailsPage() {
               </span>
             </div>
           </div>
+
+          {/* Recorded Stay Action Buttons */}
+          <div className="pt-3 border-t border-sand/40 flex flex-wrap items-center gap-2">
+            {booking.status === 'CONFIRMED' && booking.stayStatus !== 'CHECKED_IN' && booking.stayStatus !== 'CHECKED_OUT' && booking.stayStatus !== 'NO_SHOW' && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => checkInMutation.mutate({})}
+                disabled={checkInMutation.isLoading}
+                className="text-xs py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white"
+              >
+                {checkInMutation.isLoading ? 'Checking In...' : '🔑 Check In Guest'}
+              </Button>
+            )}
+
+            {booking.stayStatus === 'CHECKED_IN' && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => checkOutMutation.mutate({})}
+                disabled={checkOutMutation.isLoading}
+                className="text-xs py-1.5 px-3 bg-forest-900 hover:bg-forest-950 text-white"
+              >
+                {checkOutMutation.isLoading ? 'Checking Out...' : '🚪 Check Out Guest'}
+              </Button>
+            )}
+
+            {booking.status === 'CONFIRMED' && booking.stayStatus === 'NOT_CHECKED_IN' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => noShowMutation.mutate({ reason: 'Admin marked no-show from booking details' })}
+                disabled={noShowMutation.isLoading}
+                className="text-xs py-1.5 px-3 border-amber-300 text-amber-900 hover:bg-amber-50"
+              >
+                {noShowMutation.isLoading ? 'Marking...' : '⚠️ Mark No-Show'}
+              </Button>
+            )}
+          </div>
+
           {booking.specialRequest && (
             <div className="pt-2 border-t border-sand/40 text-xs">
               <span className="text-muted font-semibold block mb-0.5">Special Guest Request:</span>
@@ -316,6 +419,7 @@ export default function AdminBookingDetailsPage() {
                 <th className="py-2.5 px-3">Room Number</th>
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Room Name</th>
+                <th className="py-2.5 px-3">Stay Status</th>
                 <th className="py-2.5 px-3 text-right">Price / Night</th>
                 <th className="py-2.5 px-3 text-right">Subtotal</th>
               </tr>
@@ -323,6 +427,7 @@ export default function AdminBookingDetailsPage() {
             <tbody className="divide-y divide-sand/50">
               {(booking.rooms || []).map((rm) => {
                 const roomSubtotal = (rm.pricePerNightSnapshot || 0) * booking.nights;
+                const roomStayStatus = rm.stayStatus || booking.stayStatus || 'NOT_CHECKED_IN';
 
                 return (
                   <tr key={rm.id} className="hover:bg-ivory/40">
@@ -334,6 +439,9 @@ export default function AdminBookingDetailsPage() {
                     </td>
                     <td className="py-3 px-3 text-muted">
                       {rm.name}
+                    </td>
+                    <td className="py-3 px-3">
+                      <BookingStatusBadge type="stay" status={roomStayStatus} />
                     </td>
                     <td className="py-3 px-3 text-right font-medium text-charcoal">
                       ₹{rm.pricePerNightSnapshot?.toLocaleString('en-IN')}

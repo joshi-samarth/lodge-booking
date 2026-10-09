@@ -238,6 +238,27 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
+                🔑
+              </div>
+              <h3 className="font-serif font-bold text-forest-950 text-base">Guest Stays</h3>
+              <p className="text-xs text-muted leading-relaxed">
+                Check guests in/out, view expected arrivals/departures, and mark no-shows.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => navigate('/admin/stays')}
+              className="w-full text-xs justify-between bg-emerald-800 hover:bg-emerald-900 text-white"
+            >
+              <span>Manage Guest Stays</span>
+              <span>&rarr;</span>
+            </Button>
+          </Card>
+
+          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
+            <div className="space-y-2">
+              <div className="w-10 h-10 rounded-lg bg-gold-50 text-gold-700 flex items-center justify-center font-bold">
                 📅
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Reservations</h3>
@@ -247,7 +268,7 @@ export default function AdminDashboardPage() {
             </div>
             <Button
               type="button"
-              variant="primary"
+              variant="outline"
               onClick={() => navigate('/admin/bookings')}
               className="w-full text-xs justify-between"
             >

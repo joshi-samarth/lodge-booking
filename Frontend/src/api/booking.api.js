@@ -60,5 +60,35 @@ export const bookingApi = {
     const response = await apiClient.post(`/bookings/${bookingId}/cancel`, data);
     return response.data;
   },
+
+  /**
+   * Check in guest(s) for a confirmed booking (POST /admin/bookings/:bookingId/check-in)
+   * @param {string} bookingId
+   * @param {Object} [data] { roomIds }
+   */
+  async checkInBooking(bookingId, data = {}) {
+    const response = await apiClient.post(`/admin/bookings/${bookingId}/check-in`, data);
+    return response.data;
+  },
+
+  /**
+   * Check out guest(s) for a booking (POST /admin/bookings/:bookingId/check-out)
+   * @param {string} bookingId
+   * @param {Object} [data] { roomIds }
+   */
+  async checkOutBooking(bookingId, data = {}) {
+    const response = await apiClient.post(`/admin/bookings/${bookingId}/check-out`, data);
+    return response.data;
+  },
+
+  /**
+   * Mark confirmed booking as no-show (POST /admin/bookings/:bookingId/no-show)
+   * @param {string} bookingId
+   * @param {Object} [data] { reason }
+   */
+  async noShowBooking(bookingId, data = {}) {
+    const response = await apiClient.post(`/admin/bookings/${bookingId}/no-show`, data);
+    return response.data;
+  },
 };
 

@@ -46,6 +46,36 @@ export default function BookingStatusBadge({ status, type = 'booking', className
     }
   }
 
+  if (type === 'stay') {
+    switch (normalizedStatus) {
+      case 'CHECKED_IN':
+        return (
+          <Badge variant="forest" className={`gap-1 font-bold ${className}`}>
+            <span>🏨</span> Checked In
+          </Badge>
+        );
+      case 'CHECKED_OUT':
+        return (
+          <Badge variant="info" className={`gap-1 font-bold ${className}`}>
+            <span>🔑</span> Checked Out
+          </Badge>
+        );
+      case 'NO_SHOW':
+        return (
+          <Badge variant="danger" className={`gap-1 font-bold ${className}`}>
+            <span>⚠️</span> No-Show
+          </Badge>
+        );
+      case 'NOT_CHECKED_IN':
+      default:
+        return (
+          <Badge variant="gold" className={`gap-1 font-bold ${className}`}>
+            <span>📅</span> Not Checked In
+          </Badge>
+        );
+    }
+  }
+
   // Booking Status Badge
   switch (normalizedStatus) {
     case 'CONFIRMED':
