@@ -51,15 +51,23 @@ export default function PublicRoomsPage() {
   // Sync search criteria to context
   useEffect(() => {
     if (hasValidDates) {
-      setSearchCriteria({
-        checkIn: checkInParam,
-        checkOut: checkOutParam,
-        adults: Number(adultsParam),
-        children: Number(childrenParam),
-        roomTypeId: roomTypeIdParam,
-      });
+      if (
+        searchCriteria.checkIn !== checkInParam ||
+        searchCriteria.checkOut !== checkOutParam ||
+        searchCriteria.adults !== Number(adultsParam) ||
+        searchCriteria.children !== Number(childrenParam) ||
+        searchCriteria.roomTypeId !== roomTypeIdParam
+      ) {
+        setSearchCriteria({
+          checkIn: checkInParam,
+          checkOut: checkOutParam,
+          adults: Number(adultsParam),
+          children: Number(childrenParam),
+          roomTypeId: roomTypeIdParam,
+        });
+      }
     }
-  }, [checkInParam, checkOutParam, adultsParam, childrenParam, roomTypeIdParam, hasValidDates, setSearchCriteria]);
+  }, [checkInParam, checkOutParam, adultsParam, childrenParam, roomTypeIdParam, hasValidDates, searchCriteria, setSearchCriteria]);
 
   // 1. Fetch Primary Lodge
   const { data: lodgeData } = useQuery({

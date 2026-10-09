@@ -57,12 +57,27 @@ export default function BookingConfirmationPage() {
 
   const isConfirmed = booking.status === 'CONFIRMED';
   const isPending = booking.status === 'PENDING';
-  const checkInStr = new Date(booking.checkInDate).toISOString().split('T')[0];
-  const checkOutStr = new Date(booking.checkOutDate).toISOString().split('T')[0];
 
-  const inDate = new Date(`${checkInStr}T00:00:00.000Z`);
-  const outDate = new Date(`${checkOutStr}T00:00:00.000Z`);
-  const nights = Math.max(1, Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24)));
+  const rawCheckIn = booking.checkIn || booking.checkInDate;
+  const rawCheckOut = booking.checkOut || booking.checkOutDate;
+
+  const formatDateStr = (val) => {
+    if (!val) return 'N/A';
+    if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+    const d = new Date(val);
+    return isNaN(d.getTime()) ? 'N/A' : d.toISOString().split('T')[0];
+  };
+
+  const checkInStr = formatDateStr(rawCheckIn);
+  const checkOutStr = formatDateStr(rawCheckOut);
+
+  const nights = booking.nights || (
+    checkInStr !== 'N/A' && checkOutStr !== 'N/A'
+      ? Math.max(1, Math.round((new Date(`${checkOutStr}T00:00:00.000Z`).getTime() - new Date(`${checkInStr}T00:00:00.000Z`).getTime()) / (1000 * 60 * 60 * 24)))
+      : 1
+  );
+
+  const roomsList = booking.rooms || booking.bookingRooms || [];
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -141,27 +156,32 @@ export default function BookingConfirmationPage() {
         {/* Physical Rooms Reserved */}
         <div className="space-y-3">
           <h3 className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
-            Reserved Rooms ({booking.bookingRooms?.length || 0})
+            Reserved Rooms ({roomsList.length})
           </h3>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {booking.bookingRooms?.map((br) => (
-              <div
-                key={br.id}
-                className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded">
-                    Room {br.room?.roomNumber || '101'}
-                  </span>
-                  <span className="font-bold text-[#252A27]">{br.room?.name || 'Physical Room'}</span>
+            {roomsList.map((r, idx) => {
+              const roomNumber = r.roomNumber || r.room?.roomNumber || `${101 + idx}`;
+              const roomName = r.name || r.room?.name || `Physical Room ${roomNumber}`;
+              const price = r.pricePerNightSnapshot ?? r.pricePerNight ?? r.room?.pricePerNight ?? 0;
+              return (
+                <div
+                  key={r.id || idx}
+                  className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded">
+                      Room {roomNumber}
+                    </span>
+                    <span className="font-bold text-[#252A27]">{roomName}</span>
+                  </div>
+                  <div className="flex justify-between text-[#717A74] pt-1 border-t border-[#EDE6DB]/60">
+                    <span>Nightly Rate:</span>
+                    <span className="font-bold text-[#252A27]">{formatCurrency(price)}</span>
+                  </div>
                 </div>
-                <div className="flex justify-between text-[#717A74] pt-1 border-t border-[#EDE6DB]/60">
-                  <span>Nightly Rate:</span>
-                  <span className="font-bold text-[#252A27]">{formatCurrency(br.pricePerNight)}</span>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 

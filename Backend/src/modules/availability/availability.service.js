@@ -46,7 +46,13 @@ export class AvailabilityService {
       ...(lodgeId ? { lodgeId } : {}),
 
       // 3. RoomType filter if provided
-      ...(roomTypeId ? { roomTypeId } : {}),
+      ...(roomTypeId
+        ? {
+            roomType: {
+              OR: [{ id: roomTypeId }, { slug: roomTypeId }],
+            },
+          }
+        : {}),
 
       // 4. Capacity filters
       ...(numAdults !== undefined ? { maxAdults: { gte: numAdults } } : {}),

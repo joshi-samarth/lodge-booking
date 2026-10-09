@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { calculateNights, getTodayDateString, getNextDayString, isValidCalendarDate } from '../utils/dateValidation.js';
 import { BookingContext } from './BookingContextObject.js';
 
@@ -33,7 +33,6 @@ function getDefaultSearchCriteria() {
 
 export function BookingProvider({ children }) {
   const [searchCriteria, setSearchCriteriaState] = useState(getDefaultSearchCriteria);
-
   const [selectedRooms, setSelectedRooms] = useState([]);
 
   const nights = useMemo(() => {
@@ -42,8 +41,18 @@ export function BookingProvider({ children }) {
     return calc > 0 ? calc : 1;
   }, [searchCriteria.checkIn, searchCriteria.checkOut]);
 
-  const updateSearchCriteria = (newCriteria) => {
+  const updateSearchCriteria = useCallback((newCriteria) => {
     setSearchCriteriaState((prev) => {
+      let isDifferent = false;
+      for (const key in newCriteria) {
+        if (prev[key] !== newCriteria[key]) {
+          isDifferent = true;
+          break;
+        }
+      }
+      if (!isDifferent) {
+        return prev;
+      }
       const updated = {
         ...prev,
         ...newCriteria,
@@ -55,22 +64,22 @@ export function BookingProvider({ children }) {
       }
       return updated;
     });
-  };
+  }, []);
 
-  const addRoomSelection = (room) => {
+  const addRoomSelection = useCallback((room) => {
     setSelectedRooms((prev) => {
       if (prev.some((r) => r.id === room.id)) {
         return prev;
       }
       return [...prev, room];
     });
-  };
+  }, []);
 
-  const removeRoomSelection = (roomId) => {
+  const removeRoomSelection = useCallback((roomId) => {
     setSelectedRooms((prev) => prev.filter((r) => r.id !== roomId));
-  };
+  }, []);
 
-  const toggleRoomSelection = (room) => {
+  const toggleRoomSelection = useCallback((room) => {
     setSelectedRooms((prev) => {
       const exists = prev.some((r) => r.id === room.id);
       if (exists) {
@@ -78,15 +87,18 @@ export function BookingProvider({ children }) {
       }
       return [...prev, room];
     });
-  };
+  }, []);
 
-  const clearRoomSelection = () => {
+  const clearRoomSelection = useCallback(() => {
     setSelectedRooms([]);
-  };
+  }, []);
 
-  const isRoomSelected = (roomId) => {
-    return selectedRooms.some((r) => r.id === roomId);
-  };
+  const isRoomSelected = useCallback(
+    (roomId) => {
+      return selectedRooms.some((r) => r.id === roomId);
+    },
+    [selectedRooms]
+  );
 
   const totalEstimatedSubtotal = useMemo(() => {
     const activeNights = nights || 1;
@@ -96,18 +108,32 @@ export function BookingProvider({ children }) {
     }, 0);
   }, [selectedRooms, nights]);
 
-  const value = {
-    searchCriteria,
-    setSearchCriteria: updateSearchCriteria,
-    selectedRooms,
-    addRoomSelection,
-    removeRoomSelection,
-    toggleRoomSelection,
-    clearRoomSelection,
-    isRoomSelected,
-    nights,
-    totalEstimatedSubtotal,
-  };
+  const value = useMemo(
+    () => ({
+      searchCriteria,
+      setSearchCriteria: updateSearchCriteria,
+      selectedRooms,
+      addRoomSelection,
+      removeRoomSelection,
+      toggleRoomSelection,
+      clearRoomSelection,
+      isRoomSelected,
+      nights,
+      totalEstimatedSubtotal,
+    }),
+    [
+      searchCriteria,
+      updateSearchCriteria,
+      selectedRooms,
+      addRoomSelection,
+      removeRoomSelection,
+      toggleRoomSelection,
+      clearRoomSelection,
+      isRoomSelected,
+      nights,
+      totalEstimatedSubtotal,
+    ]
+  );
 
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;
 }

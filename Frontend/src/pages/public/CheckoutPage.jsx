@@ -498,41 +498,52 @@ export default function CheckoutPage() {
 
             {/* Selected Rooms List */}
             <div className="space-y-3">
-              <p className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
-                Reserved Physical Rooms ({createdBooking ? createdBooking.bookingRooms?.length : selectedRooms.length})
-              </p>
+              {(() => {
+                const displayRooms = createdBooking
+                  ? createdBooking.rooms || createdBooking.bookingRooms || []
+                  : selectedRooms || [];
 
-              <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
-                {(createdBooking ? createdBooking.bookingRooms : selectedRooms).map((room) => {
-                  const roomNum = room.roomNumber || room.room?.roomNumber;
-                  const name = room.name || room.room?.name || 'Physical Room';
-                  const rate = Number(room.pricePerNight || room.room?.pricePerNight) || 0;
-                  const roomSubtotal = rate * (nights || 1);
+                return (
+                  <>
+                    <p className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
+                      Reserved Physical Rooms ({displayRooms.length})
+                    </p>
 
-                  return (
-                    <div
-                      key={room.id}
-                      className="p-3 bg-white rounded-xl border border-[#EDE6DB] flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-1.5 py-0.5 rounded">
-                            Room {roomNum}
-                          </span>
-                          <span className="font-bold text-[#252A27]">{name}</span>
-                        </div>
-                        <p className="text-[11px] text-[#717A74] mt-0.5">
-                          {formatCurrency(rate)} / night × {nights || 1} {nights === 1 ? 'night' : 'nights'}
-                        </p>
-                      </div>
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {displayRooms.map((room) => {
+                        const roomNum = room.roomNumber || room.room?.roomNumber;
+                        const name = room.name || room.room?.name || 'Physical Room';
+                        const rate =
+                          Number(room.pricePerNight || room.pricePerNightSnapshot || room.room?.pricePerNight) || 0;
+                        const roomSubtotal = rate * (nights || 1);
 
-                      <span className="font-extrabold text-[#23473D]">
-                        {formatCurrency(roomSubtotal)}
-                      </span>
+                        return (
+                          <div
+                            key={room.id}
+                            className="p-3 bg-white rounded-xl border border-[#EDE6DB] flex items-center justify-between text-xs"
+                          >
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-1.5 py-0.5 rounded">
+                                  Room {roomNum}
+                                </span>
+                                <span className="font-bold text-[#252A27]">{name}</span>
+                              </div>
+                              <p className="text-[11px] text-[#717A74] mt-0.5">
+                                {formatCurrency(rate)} / night × {nights || 1} {nights === 1 ? 'night' : 'nights'}
+                              </p>
+                            </div>
+
+                            <span className="font-extrabold text-[#23473D]">
+                              {formatCurrency(roomSubtotal)}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
+                  </>
+                );
+              })()}
             </div>
 
             {/* Stay Details */}

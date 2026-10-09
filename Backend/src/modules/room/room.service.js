@@ -26,7 +26,11 @@ export class RoomService {
     const where = {};
 
     if (lodgeId) where.lodgeId = lodgeId;
-    if (roomTypeId) where.roomTypeId = roomTypeId;
+    if (roomTypeId) {
+      where.roomType = {
+        OR: [{ id: roomTypeId }, { slug: roomTypeId }],
+      };
+    }
 
     if (minPrice !== undefined || maxPrice !== undefined) {
       where.pricePerNight = {};
