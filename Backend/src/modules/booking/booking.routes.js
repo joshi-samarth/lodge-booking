@@ -9,10 +9,14 @@ import {
   getAdminBookingsSchema,
   getBookingDetailsSchema,
   cancelBookingSchema,
+  checkInBookingSchema,
+  checkOutBookingSchema,
+  noShowBookingSchema,
 } from "./booking.schema.js";
 import { createPaymentOrderSchema } from "../payment/payment.schema.js";
 
 const router = Router();
+export const adminBookingRouter = Router();
 
 /**
  * @route POST /bookings
@@ -49,6 +53,72 @@ router.get(
   authorizeRoles("ADMIN"),
   validateRequest(getAdminBookingsSchema),
   bookingController.getAdminBookings
+);
+
+/**
+ * @route POST /bookings/admin/:bookingId/check-in
+ * @desc Check in guest(s) for a confirmed booking
+ * @access Private (ADMIN only)
+ */
+router.post(
+  "/admin/:bookingId/check-in",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(checkInBookingSchema),
+  bookingController.checkInBooking
+);
+
+/**
+ * @route POST /bookings/admin/:bookingId/check-out
+ * @desc Check out guest(s) for a booking
+ * @access Private (ADMIN only)
+ */
+router.post(
+  "/admin/:bookingId/check-out",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(checkOutBookingSchema),
+  bookingController.checkOutBooking
+);
+
+/**
+ * @route POST /bookings/admin/:bookingId/no-show
+ * @desc Mark confirmed booking as no-show
+ * @access Private (ADMIN only)
+ */
+router.post(
+  "/admin/:bookingId/no-show",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(noShowBookingSchema),
+  bookingController.noShowBooking
+);
+
+/**
+ * Routes mounted at /admin
+ */
+adminBookingRouter.post(
+  "/bookings/:bookingId/check-in",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(checkInBookingSchema),
+  bookingController.checkInBooking
+);
+
+adminBookingRouter.post(
+  "/bookings/:bookingId/check-out",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(checkOutBookingSchema),
+  bookingController.checkOutBooking
+);
+
+adminBookingRouter.post(
+  "/bookings/:bookingId/no-show",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(noShowBookingSchema),
+  bookingController.noShowBooking
 );
 
 /**

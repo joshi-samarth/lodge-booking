@@ -34,6 +34,13 @@ export const config = {
     keySecret: (process.env.RAZORPAY_KEY_SECRET || "").replace(/^["']|["']$/g, "").trim(),
     webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || "").replace(/^["']|["']$/g, "").trim(),
   },
+  notification: {
+    workerEnabled: process.env.NOTIFICATION_WORKER_ENABLED !== "false",
+    pollIntervalMs: process.env.NOTIFICATION_POLL_INTERVAL_MS ? Number(process.env.NOTIFICATION_POLL_INTERVAL_MS) : 10000,
+    batchSize: process.env.NOTIFICATION_BATCH_SIZE ? Number(process.env.NOTIFICATION_BATCH_SIZE) : 10,
+    maxAttempts: process.env.NOTIFICATION_MAX_ATTEMPTS ? Number(process.env.NOTIFICATION_MAX_ATTEMPTS) : 5,
+    lodgeTimezone: process.env.LODGE_TIMEZONE || "Asia/Kolkata",
+  },
 };
 
 /**

@@ -107,6 +107,16 @@ export const getAdminBookingsSchema = z.object({
         errorMap: () => ({ message: "Invalid booking status filter" }),
       })
       .optional(),
+    stayStatus: z
+      .enum(["NOT_CHECKED_IN", "CHECKED_IN", "CHECKED_OUT", "NO_SHOW"], {
+        errorMap: () => ({ message: "Invalid stay status filter" }),
+      })
+      .optional(),
+    filter: z
+      .enum(["todayArrivals", "todayDepartures", "currentlyCheckedIn", "noShows"], {
+        errorMap: () => ({ message: "Invalid operational filter" }),
+      })
+      .optional(),
     search: z.string().trim().optional(),
   }),
 });
@@ -124,6 +134,50 @@ export const cancelBookingSchema = z.object({
   body: z
     .object({
       reason: z.string().trim().max(500, "Cancellation reason cannot exceed 500 characters").optional().nullable(),
+    })
+    .optional()
+    .nullable(),
+});
+
+export const checkInBookingSchema = z.object({
+  params: z.object({
+    bookingId: z.string().trim().min(1, "Booking ID is required"),
+  }),
+  body: z
+    .object({
+      roomIds: z
+        .array(z.string().trim().min(1, "Room ID cannot be empty"))
+        .min(1, "At least one room ID must be specified")
+        .optional()
+        .nullable(),
+    })
+    .optional()
+    .nullable(),
+});
+
+export const checkOutBookingSchema = z.object({
+  params: z.object({
+    bookingId: z.string().trim().min(1, "Booking ID is required"),
+  }),
+  body: z
+    .object({
+      roomIds: z
+        .array(z.string().trim().min(1, "Room ID cannot be empty"))
+        .min(1, "At least one room ID must be specified")
+        .optional()
+        .nullable(),
+    })
+    .optional()
+    .nullable(),
+});
+
+export const noShowBookingSchema = z.object({
+  params: z.object({
+    bookingId: z.string().trim().min(1, "Booking ID is required"),
+  }),
+  body: z
+    .object({
+      reason: z.string().trim().max(500, "No-show reason cannot exceed 500 characters").optional().nullable(),
     })
     .optional()
     .nullable(),

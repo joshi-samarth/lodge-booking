@@ -4,6 +4,7 @@ import { prisma } from "../../config/prisma.js";
 import { config } from "../../config/index.js";
 import { AppError } from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
+import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
 
 /**
  * Razorpay Server-Side HTTP Client with test mode / mock fallback support
@@ -601,6 +602,51 @@ export class PaymentService {
           },
         });
 
+        // Enqueue BOOKING_CONFIRMED event
+        await notificationOutboxService.enqueueEvent(
+          {
+            eventType: "BOOKING_CONFIRMED",
+            aggregateType: "BOOKING",
+            aggregateId: bookingId,
+            recipientEmail: booking.customerEmail,
+            payload: {
+              bookingId,
+              bookingNumber: txBooking.bookingNumber,
+              customerName: booking.customerName,
+              checkInDate: txBooking.checkInDate,
+              checkOutDate: txBooking.checkOutDate,
+              totalAmount: txBooking.totalAmount,
+            },
+            deduplicationKey: `BOOKING_CONFIRMED:${bookingId}`,
+          },
+          tx
+        );
+
+        // Schedule ARRIVAL_REMINDER event (24 hours prior to check-in or immediate if late booking)
+        const checkInTime = new Date(txBooking.checkInDate).getTime();
+        const reminderTime = new Date(checkInTime - 24 * 60 * 60 * 1000);
+        const nowTime = new Date();
+        const nextAttemptAt = reminderTime > nowTime ? reminderTime : nowTime;
+
+        await notificationOutboxService.enqueueEvent(
+          {
+            eventType: "ARRIVAL_REMINDER",
+            aggregateType: "BOOKING",
+            aggregateId: bookingId,
+            recipientEmail: booking.customerEmail,
+            payload: {
+              bookingId,
+              bookingNumber: txBooking.bookingNumber,
+              customerName: booking.customerName,
+              checkInDate: txBooking.checkInDate,
+              checkOutDate: txBooking.checkOutDate,
+            },
+            deduplicationKey: `ARRIVAL_REMINDER:${bookingId}`,
+            nextAttemptAt,
+          },
+          tx
+        );
+
         logger.info({ event: "payment.confirmed", bookingId, paymentId }, `Booking ${txBooking.bookingNumber} confirmed cleanly`);
 
         return {
@@ -678,10 +724,67 @@ export class PaymentService {
       const refundEntity = body.payload?.refund?.entity || {};
       const providerRefundId = refundEntity.id;
       if (providerRefundId) {
+        const refundsToUpdate = await prisma.refund.findMany({
+          where: { providerRefundId },
+          include: { payment: { include: { booking: true } } },
+        });
+
         await prisma.refund.updateMany({
           where: { providerRefundId },
           data: { status: "SUCCESS" },
         });
+
+        for (const ref of refundsToUpdate) {
+          if (ref.payment?.booking?.customerEmail) {
+            await notificationOutboxService.enqueueEvent({
+              eventType: "REFUND_COMPLETED",
+              aggregateType: "REFUND",
+              aggregateId: ref.id,
+              recipientEmail: ref.payment.booking.customerEmail,
+              payload: {
+                bookingId: ref.payment.bookingId,
+                bookingNumber: ref.payment.booking.bookingNumber,
+                refundId: ref.id,
+                refundAmount: Number(ref.amount),
+                providerRefundId,
+              },
+              deduplicationKey: `REFUND_COMPLETED:${ref.id}`,
+            });
+          }
+        }
+      }
+    } else if (eventType === "refund.failed") {
+      const refundEntity = body.payload?.refund?.entity || {};
+      const providerRefundId = refundEntity.id;
+      if (providerRefundId) {
+        const refundsToUpdate = await prisma.refund.findMany({
+          where: { providerRefundId },
+          include: { payment: { include: { booking: true } } },
+        });
+
+        await prisma.refund.updateMany({
+          where: { providerRefundId },
+          data: { status: "FAILED" },
+        });
+
+        for (const ref of refundsToUpdate) {
+          if (ref.payment?.booking?.customerEmail) {
+            await notificationOutboxService.enqueueEvent({
+              eventType: "REFUND_FAILED",
+              aggregateType: "REFUND",
+              aggregateId: ref.id,
+              recipientEmail: ref.payment.booking.customerEmail,
+              payload: {
+                bookingId: ref.payment.bookingId,
+                bookingNumber: ref.payment.booking.bookingNumber,
+                refundId: ref.id,
+                refundAmount: Number(ref.amount),
+                providerRefundId,
+              },
+              deduplicationKey: `REFUND_FAILED:${ref.id}`,
+            });
+          }
+        }
       }
     }
 
@@ -768,6 +871,41 @@ export class PaymentService {
         reason: refundReasonText,
       },
     });
+
+    // Enqueue REFUND_INITIATED event
+    await notificationOutboxService.enqueueEvent({
+      eventType: "REFUND_INITIATED",
+      aggregateType: "REFUND",
+      aggregateId: createdRefund.id,
+      recipientEmail: booking.customerEmail,
+      payload: {
+        bookingId,
+        bookingNumber: booking.bookingNumber,
+        refundId: createdRefund.id,
+        refundAmount: targetRefundAmount,
+        status: "INITIATED",
+        providerRefundId: createdRefund.providerRefundId,
+      },
+      deduplicationKey: `REFUND_INITIATED:${createdRefund.id}`,
+    });
+
+    // If already verified as processed by provider, also enqueue REFUND_COMPLETED
+    if (createdRefund.status === "SUCCESS") {
+      await notificationOutboxService.enqueueEvent({
+        eventType: "REFUND_COMPLETED",
+        aggregateType: "REFUND",
+        aggregateId: createdRefund.id,
+        recipientEmail: booking.customerEmail,
+        payload: {
+          bookingId,
+          bookingNumber: booking.bookingNumber,
+          refundId: createdRefund.id,
+          refundAmount: targetRefundAmount,
+          providerRefundId: createdRefund.providerRefundId,
+        },
+        deduplicationKey: `REFUND_COMPLETED:${createdRefund.id}`,
+      });
+    }
 
     const isFullRefund = totalRefunded + targetRefundAmount >= totalCaptured;
     await prisma.booking.update({

@@ -1,0 +1,17 @@
+-- AlterTable
+ALTER TABLE `booking` ADD COLUMN `checkedInAt` DATETIME(3) NULL,
+    ADD COLUMN `checkedInById` VARCHAR(191) NULL,
+    ADD COLUMN `checkedOutAt` DATETIME(3) NULL,
+    ADD COLUMN `checkedOutById` VARCHAR(191) NULL,
+    ADD COLUMN `noShowAt` DATETIME(3) NULL,
+    ADD COLUMN `noShowById` VARCHAR(191) NULL,
+    ADD COLUMN `noShowReason` TEXT NULL,
+    ADD COLUMN `stayStatus` ENUM('NOT_CHECKED_IN', 'CHECKED_IN', 'CHECKED_OUT', 'NO_SHOW') NOT NULL DEFAULT 'NOT_CHECKED_IN';
+
+-- AlterTable
+ALTER TABLE `bookingroom` ADD COLUMN `checkedInAt` DATETIME(3) NULL,
+    ADD COLUMN `checkedOutAt` DATETIME(3) NULL,
+    ADD COLUMN `stayStatus` ENUM('NOT_CHECKED_IN', 'CHECKED_IN', 'CHECKED_OUT', 'NO_SHOW') NOT NULL DEFAULT 'NOT_CHECKED_IN';
+
+-- CreateIndex
+CREATE INDEX `Booking_stayStatus_idx` ON `Booking`(`stayStatus`);

@@ -3,6 +3,8 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
+import { getTodayDateString } from "../availability/availability.schema.js";
+import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
 
 const HOLD_DURATION_MINUTES = process.env.BOOKING_HOLD_DURATION_MINUTES
   ? parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10)
@@ -502,11 +504,32 @@ export class BookingService {
    * @param {Object} queryParams
    */
   async getAdminBookings(queryParams) {
-    const { page = 1, limit = 10, status, search } = queryParams;
+    const { page = 1, limit = 10, status, stayStatus, filter, search } = queryParams;
 
     const where = {};
     if (status) {
       where.status = status;
+    }
+    if (stayStatus) {
+      where.stayStatus = stayStatus;
+    }
+
+    if (filter) {
+      const todayStr = getTodayDateString("Asia/Kolkata");
+      const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
+      const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
+
+      if (filter === "todayArrivals") {
+        where.checkInDate = { gte: todayStart, lte: todayEnd };
+        where.status = { in: ["CONFIRMED", "COMPLETED"] };
+      } else if (filter === "todayDepartures") {
+        where.checkOutDate = { gte: todayStart, lte: todayEnd };
+        where.stayStatus = "CHECKED_IN";
+      } else if (filter === "currentlyCheckedIn") {
+        where.stayStatus = "CHECKED_IN";
+      } else if (filter === "noShows") {
+        where.stayStatus = "NO_SHOW";
+      }
     }
 
     if (search) {
@@ -559,6 +582,14 @@ export class BookingService {
         id: b.id,
         bookingNumber: b.bookingNumber,
         status: b.status,
+        stayStatus: b.stayStatus,
+        checkedInAt: b.checkedInAt ? b.checkedInAt.toISOString() : null,
+        checkedOutAt: b.checkedOutAt ? b.checkedOutAt.toISOString() : null,
+        noShowAt: b.noShowAt ? b.noShowAt.toISOString() : null,
+        noShowReason: b.noShowReason || null,
+        checkedInById: b.checkedInById || null,
+        checkedOutById: b.checkedOutById || null,
+        noShowById: b.noShowById || null,
         customer: {
           id: b.userId,
           name: b.contactName || b.user.name,
@@ -576,8 +607,11 @@ export class BookingService {
           roomId: br.roomId,
           roomNumber: br.room.roomNumber,
           name: br.room.name,
-          roomType: br.room.roomType.name,
+          roomType: br.room.roomType ? br.room.roomType.name : "Standard",
           pricePerNight: Number(br.pricePerNight),
+          stayStatus: br.stayStatus,
+          checkedInAt: br.checkedInAt ? br.checkedInAt.toISOString() : null,
+          checkedOutAt: br.checkedOutAt ? br.checkedOutAt.toISOString() : null,
         })),
       };
     });
@@ -637,6 +671,14 @@ export class BookingService {
       bookingNumber: booking.bookingNumber,
       userId: booking.userId,
       status: booking.status,
+      stayStatus: booking.stayStatus,
+      checkedInAt: booking.checkedInAt ? booking.checkedInAt.toISOString() : null,
+      checkedOutAt: booking.checkedOutAt ? booking.checkedOutAt.toISOString() : null,
+      noShowAt: booking.noShowAt ? booking.noShowAt.toISOString() : null,
+      noShowReason: booking.noShowReason || null,
+      checkedInById: booking.checkedInById || null,
+      checkedOutById: booking.checkedOutById || null,
+      noShowById: booking.noShowById || null,
       contactName: booking.contactName,
       contactPhone: booking.contactPhone,
       contactEmail: booking.contactEmail,
@@ -659,7 +701,10 @@ export class BookingService {
         name: br.room.name,
         pricePerNightSnapshot: Number(br.pricePerNight),
         roomType: br.room.roomType,
-        primaryImage: br.room.images[0] ? br.room.images[0].url : null,
+        primaryImage: br.room.images && br.room.images[0] ? br.room.images[0].url : null,
+        stayStatus: br.stayStatus,
+        checkedInAt: br.checkedInAt ? br.checkedInAt.toISOString() : null,
+        checkedOutAt: br.checkedOutAt ? br.checkedOutAt.toISOString() : null,
       })),
     };
   }
@@ -821,9 +866,31 @@ export class BookingService {
           },
         });
 
+        // Enqueue BOOKING_CANCELLED outbox event
+        await notificationOutboxService.enqueueEvent(
+          {
+            eventType: "BOOKING_CANCELLED",
+            aggregateType: "BOOKING",
+            aggregateId: bookingId,
+            recipientEmail: existingBooking.customerEmail,
+            payload: {
+              bookingId,
+              bookingNumber: existingBooking.bookingNumber,
+              customerName: existingBooking.customerName,
+              checkInDate: existingBooking.checkInDate,
+              checkOutDate: existingBooking.checkOutDate,
+              cancellationDate: now,
+              refundAmount: policyEval.estimatedRefundAmount,
+              refundPercentage: policyEval.refundPercentage,
+            },
+            deduplicationKey: `BOOKING_CANCELLED:${bookingId}`,
+          },
+          tx
+        );
+
         // Step 4: If confirmed booking with payment had refund obligation, persist PENDING refund record
         if (payment && policyEval.estimatedRefundAmount > 0) {
-          await tx.refund.create({
+          const createdRefund = await tx.refund.create({
             data: {
               paymentId: payment.id,
               amount: new Prisma.Decimal(policyEval.estimatedRefundAmount.toString()),
@@ -832,6 +899,25 @@ export class BookingService {
               reason: cancellationReasonText,
             },
           });
+
+          // Enqueue REFUND_INITIATED outbox event
+          await notificationOutboxService.enqueueEvent(
+            {
+              eventType: "REFUND_INITIATED",
+              aggregateType: "REFUND",
+              aggregateId: createdRefund.id,
+              recipientEmail: existingBooking.customerEmail,
+              payload: {
+                bookingId,
+                bookingNumber: existingBooking.bookingNumber,
+                refundId: createdRefund.id,
+                refundAmount: policyEval.estimatedRefundAmount,
+                status: "INITIATED",
+              },
+              deduplicationKey: `REFUND_INITIATED:${createdRefund.id}`,
+            },
+            tx
+          );
         }
 
         return {
@@ -864,6 +950,421 @@ export class BookingService {
     );
 
     return result;
+  }
+
+  /**
+   * Admin check-in operation for a confirmed booking
+   * @param {Object} adminUser - Authenticated admin user
+   * @param {string} bookingId - Booking ID
+   * @param {string[]} [roomIdsInput] - Optional specific room IDs to check in
+   * @param {Date} [now=new Date()] - Reference timestamp
+   */
+  async checkInBooking(adminUser, bookingId, roomIdsInput = null, now = new Date()) {
+    if (!adminUser || adminUser.role !== "ADMIN") {
+      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    }
+
+    return await prisma.$transaction(
+      async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: bookingId },
+          include: {
+            bookingRooms: {
+              include: {
+                room: true,
+              },
+            },
+          },
+        });
+
+        if (!booking) {
+          throw new AppError("Booking not found", 404);
+        }
+
+        if (booking.status === "PENDING") {
+          throw new AppError("Cannot check in a pending-payment booking. Payment confirmation is required.", 400);
+        }
+
+        if (booking.status === "CANCELLED") {
+          throw new AppError("Cannot check in a cancelled booking.", 400);
+        }
+
+        if (booking.status === "COMPLETED") {
+          throw new AppError("Booking is already completed.", 400);
+        }
+
+        if (booking.status !== "CONFIRMED") {
+          throw new AppError("Only confirmed bookings can be checked in.", 400);
+        }
+
+        if (booking.stayStatus === "CHECKED_OUT") {
+          throw new AppError("Booking is already checked out.", 400);
+        }
+
+        if (booking.stayStatus === "NO_SHOW") {
+          throw new AppError("Cannot check in a booking marked as no-show.", 400);
+        }
+
+        // Check scheduled check-in date (Asia/Kolkata timezone)
+        const checkInDateStr = new Date(booking.checkInDate).toISOString().split("T")[0];
+        const todayStr = getTodayDateString("Asia/Kolkata");
+
+        if (todayStr < checkInDateStr) {
+          throw new AppError("Check-in cannot be performed before scheduled check-in date.", 400);
+        }
+
+        if (roomIdsInput && roomIdsInput.length > 0) {
+          const foundRoomIds = booking.bookingRooms.map((br) => br.roomId);
+          const invalidRoomId = roomIdsInput.find((id) => !foundRoomIds.includes(id));
+          if (invalidRoomId) {
+            throw new AppError(`Room ID ${invalidRoomId} does not belong to this booking.`, 400);
+          }
+        }
+
+        const targetBookingRooms = booking.bookingRooms.filter((br) => {
+          if (!roomIdsInput || roomIdsInput.length === 0) return true;
+          return roomIdsInput.includes(br.roomId);
+        });
+
+        for (const br of targetBookingRooms) {
+          const maintenanceBlock = await tx.roomBlock.findFirst({
+            where: {
+              roomId: br.roomId,
+              startDate: { lte: now },
+              endDate: { gte: now },
+            },
+          });
+
+          if (maintenanceBlock) {
+            throw new AppError(`Room ${br.room.roomNumber} is currently under maintenance block.`, 400);
+          }
+        }
+
+        const alreadyCheckedIn = targetBookingRooms.every((br) => br.stayStatus === "CHECKED_IN");
+        if (alreadyCheckedIn) {
+          throw new AppError("Selected room(s) are already checked in.", 400);
+        }
+
+        for (const br of targetBookingRooms) {
+          await tx.bookingRoom.update({
+            where: { id: br.id },
+            data: {
+              stayStatus: "CHECKED_IN",
+              checkedInAt: br.checkedInAt || now,
+            },
+          });
+        }
+
+        const updatedBooking = await tx.booking.update({
+          where: { id: bookingId },
+          data: {
+            stayStatus: "CHECKED_IN",
+            checkedInAt: booking.checkedInAt || now,
+            checkedInById: adminUser.id,
+          },
+          include: {
+            bookingRooms: {
+              include: {
+                room: { select: { id: true, roomNumber: true, name: true } },
+              },
+            },
+          },
+        });
+
+        logger.info(
+          {
+            event: "stay.check_in.success",
+            bookingId: booking.id,
+            bookingNumber: booking.bookingNumber,
+            adminId: adminUser.id,
+            roomIds: targetBookingRooms.map((br) => br.roomId),
+            timestamp: now.toISOString(),
+          },
+          `Guest checked in to booking ${booking.bookingNumber}`
+        );
+
+        return {
+          id: updatedBooking.id,
+          bookingNumber: updatedBooking.bookingNumber,
+          status: updatedBooking.status,
+          stayStatus: updatedBooking.stayStatus,
+          checkedInAt: updatedBooking.checkedInAt ? updatedBooking.checkedInAt.toISOString() : null,
+          checkedInById: updatedBooking.checkedInById,
+          rooms: updatedBooking.bookingRooms.map((br) => ({
+            id: br.room.id,
+            roomNumber: br.room.roomNumber,
+            name: br.room.name,
+            stayStatus: br.stayStatus,
+            checkedInAt: br.checkedInAt ? br.checkedInAt.toISOString() : null,
+          })),
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 10000,
+      }
+    );
+  }
+
+  /**
+   * Admin check-out operation for a checked-in booking
+   * @param {Object} adminUser - Authenticated admin user
+   * @param {string} bookingId - Booking ID
+   * @param {string[]} [roomIdsInput] - Optional specific room IDs to check out
+   * @param {Date} [now=new Date()] - Reference timestamp
+   */
+  async checkOutBooking(adminUser, bookingId, roomIdsInput = null, now = new Date()) {
+    if (!adminUser || adminUser.role !== "ADMIN") {
+      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    }
+
+    return await prisma.$transaction(
+      async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: bookingId },
+          include: {
+            bookingRooms: {
+              include: {
+                room: true,
+              },
+            },
+          },
+        });
+
+        if (!booking) {
+          throw new AppError("Booking not found", 404);
+        }
+
+        if (booking.status === "CANCELLED") {
+          throw new AppError("Cannot check out a cancelled booking.", 400);
+        }
+
+        if (booking.status === "PENDING") {
+          throw new AppError("Cannot check out an unpaid pending booking.", 400);
+        }
+
+        if (booking.stayStatus === "NOT_CHECKED_IN") {
+          throw new AppError("Cannot check out a booking that has not checked in.", 400);
+        }
+
+        if (booking.stayStatus === "CHECKED_OUT" && booking.status === "COMPLETED") {
+          throw new AppError("Booking is already checked out.", 400);
+        }
+
+        if (booking.stayStatus === "NO_SHOW") {
+          throw new AppError("Cannot check out a no-show booking.", 400);
+        }
+
+        if (roomIdsInput && roomIdsInput.length > 0) {
+          const foundRoomIds = booking.bookingRooms.map((br) => br.roomId);
+          const invalidRoomId = roomIdsInput.find((id) => !foundRoomIds.includes(id));
+          if (invalidRoomId) {
+            throw new AppError(`Room ID ${invalidRoomId} does not belong to this booking.`, 400);
+          }
+        }
+
+        const targetBookingRooms = booking.bookingRooms.filter((br) => {
+          if (!roomIdsInput || roomIdsInput.length === 0) return true;
+          return roomIdsInput.includes(br.roomId);
+        });
+
+        const hasCheckedInRoom = targetBookingRooms.some((br) => br.stayStatus === "CHECKED_IN");
+        if (!hasCheckedInRoom) {
+          throw new AppError("None of the target rooms are currently checked in.", 400);
+        }
+
+        for (const br of targetBookingRooms) {
+          if (br.stayStatus === "CHECKED_IN") {
+            await tx.bookingRoom.update({
+              where: { id: br.id },
+              data: {
+                stayStatus: "CHECKED_OUT",
+                checkedOutAt: now,
+              },
+            });
+          }
+        }
+
+        const allBookingRooms = await tx.bookingRoom.findMany({
+          where: { bookingId },
+          include: { room: { select: { id: true, roomNumber: true, name: true } } },
+        });
+
+        const allCheckedOut = allBookingRooms.every((br) => br.stayStatus === "CHECKED_OUT");
+
+        const updateData = {
+          checkedOutAt: now,
+          checkedOutById: adminUser.id,
+        };
+
+        if (allCheckedOut) {
+          updateData.stayStatus = "CHECKED_OUT";
+          updateData.status = "COMPLETED";
+        }
+
+        const updatedBooking = await tx.booking.update({
+          where: { id: bookingId },
+          data: updateData,
+        });
+
+        logger.info(
+          {
+            event: "stay.check_out.success",
+            bookingId: booking.id,
+            bookingNumber: booking.bookingNumber,
+            adminId: adminUser.id,
+            roomIds: targetBookingRooms.map((br) => br.roomId),
+            isCompleted: allCheckedOut,
+            timestamp: now.toISOString(),
+          },
+          `Guest checked out from booking ${booking.bookingNumber}`
+        );
+
+        return {
+          id: updatedBooking.id,
+          bookingNumber: updatedBooking.bookingNumber,
+          status: updatedBooking.status,
+          stayStatus: updatedBooking.stayStatus,
+          checkedOutAt: updatedBooking.checkedOutAt ? updatedBooking.checkedOutAt.toISOString() : null,
+          checkedOutById: updatedBooking.checkedOutById,
+          rooms: allBookingRooms.map((br) => ({
+            id: br.room.id,
+            roomNumber: br.room.roomNumber,
+            name: br.room.name,
+            stayStatus: br.stayStatus,
+            checkedInAt: br.checkedInAt ? br.checkedInAt.toISOString() : null,
+            checkedOutAt: br.checkedOutAt ? br.checkedOutAt.toISOString() : null,
+          })),
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 10000,
+      }
+    );
+  }
+
+  /**
+   * Admin no-show operation for a confirmed booking
+   * @param {Object} adminUser - Authenticated admin user
+   * @param {string} bookingId - Booking ID
+   * @param {string} [reason] - Reason for no-show
+   * @param {Date} [now=new Date()] - Reference timestamp
+   */
+  async noShowBooking(adminUser, bookingId, reason = null, now = new Date()) {
+    if (!adminUser || adminUser.role !== "ADMIN") {
+      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    }
+
+    return await prisma.$transaction(
+      async (tx) => {
+        const booking = await tx.booking.findUnique({
+          where: { id: bookingId },
+          include: {
+            bookingRooms: {
+              include: {
+                room: true,
+              },
+            },
+          },
+        });
+
+        if (!booking) {
+          throw new AppError("Booking not found", 404);
+        }
+
+        if (booking.status === "PENDING") {
+          throw new AppError("Cannot mark a pending-payment booking as no-show.", 400);
+        }
+
+        if (booking.status === "CANCELLED") {
+          throw new AppError("Cannot mark a cancelled booking as no-show.", 400);
+        }
+
+        if (booking.status === "COMPLETED") {
+          throw new AppError("Cannot mark a completed booking as no-show.", 400);
+        }
+
+        if (booking.status !== "CONFIRMED") {
+          throw new AppError("Only confirmed bookings can be marked as no-show.", 400);
+        }
+
+        if (booking.stayStatus === "CHECKED_IN") {
+          throw new AppError("Cannot mark a checked-in guest as no-show.", 400);
+        }
+
+        if (booking.stayStatus === "CHECKED_OUT") {
+          throw new AppError("Cannot mark a checked-out booking as no-show.", 400);
+        }
+
+        if (booking.stayStatus === "NO_SHOW") {
+          throw new AppError("Booking is already marked as no-show.", 400);
+        }
+
+        const checkInDateStr = new Date(booking.checkInDate).toISOString().split("T")[0];
+        const todayStr = getTodayDateString("Asia/Kolkata");
+
+        if (todayStr < checkInDateStr) {
+          throw new AppError("No-show cannot be marked before scheduled check-in date.", 400);
+        }
+
+        await tx.bookingRoom.updateMany({
+          where: { bookingId },
+          data: {
+            stayStatus: "NO_SHOW",
+          },
+        });
+
+        const updatedBooking = await tx.booking.update({
+          where: { id: bookingId },
+          data: {
+            stayStatus: "NO_SHOW",
+            noShowAt: now,
+            noShowReason: reason || "Guest did not arrive for scheduled reservation.",
+            noShowById: adminUser.id,
+          },
+          include: {
+            bookingRooms: {
+              include: {
+                room: { select: { id: true, roomNumber: true, name: true } },
+              },
+            },
+          },
+        });
+
+        logger.info(
+          {
+            event: "stay.no_show.marked",
+            bookingId: booking.id,
+            bookingNumber: booking.bookingNumber,
+            adminId: adminUser.id,
+            reason: updatedBooking.noShowReason,
+            timestamp: now.toISOString(),
+          },
+          `Booking ${booking.bookingNumber} was marked as no-show`
+        );
+
+        return {
+          id: updatedBooking.id,
+          bookingNumber: updatedBooking.bookingNumber,
+          status: updatedBooking.status,
+          stayStatus: updatedBooking.stayStatus,
+          noShowAt: updatedBooking.noShowAt ? updatedBooking.noShowAt.toISOString() : null,
+          noShowReason: updatedBooking.noShowReason,
+          noShowById: updatedBooking.noShowById,
+          rooms: updatedBooking.bookingRooms.map((br) => ({
+            id: br.room.id,
+            roomNumber: br.room.roomNumber,
+            name: br.room.name,
+            stayStatus: br.stayStatus,
+          })),
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+        timeout: 10000,
+      }
+    );
   }
 }
 

@@ -79,6 +79,48 @@ export class BookingController {
       data: result,
     });
   });
+
+  /**
+   * POST /admin/bookings/:bookingId/check-in — Check in guest(s) for a confirmed booking
+   */
+  checkInBooking = asyncHandler(async (req, res) => {
+    const roomIds = req.body ? req.body.roomIds : undefined;
+    const result = await bookingService.checkInBooking(req.user, req.params.bookingId, roomIds);
+
+    res.status(200).json({
+      success: true,
+      message: "Guest checked in successfully.",
+      data: result,
+    });
+  });
+
+  /**
+   * POST /admin/bookings/:bookingId/check-out — Check out guest(s) for a booking
+   */
+  checkOutBooking = asyncHandler(async (req, res) => {
+    const roomIds = req.body ? req.body.roomIds : undefined;
+    const result = await bookingService.checkOutBooking(req.user, req.params.bookingId, roomIds);
+
+    res.status(200).json({
+      success: true,
+      message: "Guest checked out successfully.",
+      data: result,
+    });
+  });
+
+  /**
+   * POST /admin/bookings/:bookingId/no-show — Mark confirmed booking as no-show
+   */
+  noShowBooking = asyncHandler(async (req, res) => {
+    const reason = req.body ? req.body.reason : undefined;
+    const result = await bookingService.noShowBooking(req.user, req.params.bookingId, reason);
+
+    res.status(200).json({
+      success: true,
+      message: "Booking marked as no-show successfully.",
+      data: result,
+    });
+  });
 }
 
 export const bookingController = new BookingController();

@@ -12,8 +12,9 @@ import imageRoutes from "./modules/image/image.routes.js";
 import roomBlockRoutes from "./modules/roomBlock/roomBlock.routes.js";
 import cancellationRuleRoutes from "./modules/cancellationRule/cancellationRule.routes.js";
 import availabilityRoutes from "./modules/availability/availability.routes.js";
-import bookingRoutes from "./modules/booking/booking.routes.js";
+import bookingRoutes, { adminBookingRouter } from "./modules/booking/booking.routes.js";
 import { paymentRouter, webhookRouter, adminPaymentRouter } from "./modules/payment/payment.routes.js";
+import { notificationAdminRouter } from "./modules/notification/notification.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -72,6 +73,8 @@ app.use("/bookings", bookingRoutes);
 app.use("/payments", paymentRouter);
 app.use("/webhooks", webhookRouter);
 app.use("/admin", adminPaymentRouter);
+app.use("/admin", adminBookingRouter);
+app.use("/admin", notificationAdminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
