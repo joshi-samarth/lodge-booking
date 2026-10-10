@@ -71,6 +71,18 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
     };
   }
 
+  if (booking.stayStatus && booking.stayStatus !== "NOT_CHECKED_IN") {
+    return {
+      isCancellable: false,
+      reason: `Cannot cancel booking with stay status ${booking.stayStatus}`,
+      hoursBeforeCheckIn: null,
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: `Stays that are ${booking.stayStatus.toLowerCase().replace(/_/g, " ")} cannot be cancelled.`,
+    };
+  }
+
   // Calculate check-in DateTime in lodge timezone (Asia/Kolkata)
   const checkInDateStr = new Date(booking.checkInDate).toISOString().split("T")[0];
   const checkInTimeStr = (lodge && lodge.checkInTime) || "14:00";
@@ -797,6 +809,10 @@ export class BookingService {
       throw new AppError("Completed stays cannot be cancelled", 400);
     }
 
+    if (existingBooking.stayStatus && existingBooking.stayStatus !== "NOT_CHECKED_IN") {
+      throw new AppError(`Cannot cancel booking with stay status ${existingBooking.stayStatus}`, 400);
+    }
+
     const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
     const lodge = lodgeId
       ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
@@ -848,6 +864,10 @@ export class BookingService {
 
         if (txBooking.status === "COMPLETED") {
           throw new AppError("Completed stays cannot be cancelled", 400);
+        }
+
+        if (txBooking.stayStatus && txBooking.stayStatus !== "NOT_CHECKED_IN") {
+          throw new AppError(`Cannot cancel booking with stay status ${txBooking.stayStatus}`, 400);
         }
 
         const cancellationReasonText = reason

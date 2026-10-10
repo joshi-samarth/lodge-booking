@@ -499,8 +499,13 @@ model Review {
   bookingId String @unique
   userId    String
 
-  rating  Int
-  comment String? @db.Text
+  rating           Int
+  title            String?
+  comment          String?   @db.Text
+  isPublished      Boolean   @default(true)
+  moderatedAt      DateTime?
+  moderatedById    String?
+  moderationReason String?   @db.Text
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -510,6 +515,7 @@ model Review {
 
   @@index([userId])
   @@index([rating])
+  @@index([isPublished])
 }
 
 // ======================================================

@@ -31,11 +31,13 @@ class EmailService {
    */
   getTransporter() {
     if (!this.transporter) {
+      const isConsoleProvider = (config.email.provider || "").toLowerCase() === "console";
       const { host, port, user, pass } = config.email.smtp;
 
-      if (host && user && pass) {
+      if (!isConsoleProvider && host && user && pass) {
         const isSecure = port === 465;
         this.isMock = false;
+        this.isConsole = false;
 
         this.transporter = nodemailer.createTransport({
           host,
@@ -51,20 +53,32 @@ class EmailService {
           },
         });
       } else {
-        // Fallback for development / test when SMTP is not configured
+        // Console provider or development/test fallback when SMTP is not configured
         this.isMock = true;
+        this.isConsole = true;
         this.transporter = {
           sendMail: async (mailOptions) => {
+            const rawPreview = mailOptions.text
+              ? mailOptions.text
+              : (mailOptions.html ? mailOptions.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
+            const sanitizedPreview = rawPreview.slice(0, 160);
+
             logger.info(
               {
-                event: "auth.email.send.accepted",
-                mode: "mock",
+                event: "email.console.simulated",
+                mode: "console",
                 to: maskEmail(mailOptions.to),
                 subject: mailOptions.subject,
+                preview: sanitizedPreview,
+                simulated: true,
               },
-              "Mock email transporter accepted message (SMTP not configured)."
+              `[CONSOLE EMAIL SIMULATED] To: ${maskEmail(mailOptions.to)} | Subject: "${mailOptions.subject}"`
             );
-            return { messageId: `mock-${Date.now()}` };
+            return {
+              messageId: `console-simulated-${Date.now()}`,
+              accepted: [maskEmail(mailOptions.to)],
+              simulated: true,
+            };
           },
           verify: async () => true,
         };
@@ -78,6 +92,15 @@ class EmailService {
    * Verifies SMTP connection and authentication without leaking credentials.
    */
   async verifyConnection() {
+    const isConsoleProvider = (config.email.provider || "").toLowerCase() === "console";
+    if (isConsoleProvider || this.isConsole) {
+      logger.info(
+        { event: "email.console.verified", provider: "console", simulated: true },
+        "Console email provider active — simulated delivery enabled, external SMTP bypassed."
+      );
+      return { success: true, isMock: true, provider: "console" };
+    }
+
     const { host, port, user } = config.email.smtp;
     const maskedUser = maskEmail(user);
 
@@ -132,7 +155,7 @@ class EmailService {
   /**
    * Centralized helper to send emails with structured event logging.
    */
-  async sendMailInternal({ to, subject, html, purpose }) {
+  async sendMailInternal({ to, subject, html, text, purpose }) {
     const maskedTo = maskEmail(to);
 
     logger.info(
@@ -158,6 +181,7 @@ class EmailService {
         to,
         subject,
         html,
+        text,
       };
 
       const info = await transporter.sendMail(mailOptions);

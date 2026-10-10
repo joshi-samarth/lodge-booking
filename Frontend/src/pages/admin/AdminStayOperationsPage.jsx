@@ -60,8 +60,8 @@ export default function AdminStayOperationsPage() {
     keepPreviousData: true,
   });
 
-  const bookings = data?.data?.bookings || [];
-  const pagination = data?.data?.pagination || { page: 1, limit: 10, totalItems: 0, totalPages: 1 };
+  const bookings = Array.isArray(data?.data) ? data.data : (data?.data?.bookings || []);
+  const pagination = data?.pagination || data?.data?.pagination || { page: 1, limit: 10, totalItems: 0, totalPages: 1 };
 
   // Check-In Mutation
   const checkInMutation = useMutation({

@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState, useMemo } from 'react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
+import { reviewApi } from '../../api/review.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import Card from '../../components/ui/Card.jsx';
@@ -13,298 +14,980 @@ import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
+import BookingTimeline from '../../components/booking/BookingTimeline.jsx';
+import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
 
+// Development email simulation flag — never shown in production
+const DEV_EMAIL_SIMULATED =
+  import.meta.env.DEV &&
+  (import.meta.env.VITE_EMAIL_PROVIDER === 'console' || !import.meta.env.VITE_EMAIL_PROVIDER);
+
+// ── Contextual Banner based on stay state ──────────────────────────────────────
+function StayContextBanner({ booking }) {
+  const { status, stayStatus, paymentState, checkIn } = booking;
+
+  if (stayStatus === 'CHECKED_IN') {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-[#23473D]/30 bg-gradient-to-r from-[#23473D] to-[#2d5c50] p-5 text-white shadow-lg">
+        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, #B78A50 0%, transparent 60%)' }} />
+        <div className="relative flex items-center gap-4">
+          <span className="text-4xl" aria-hidden="true">🏨</span>
+          <div>
+            <p className="font-black text-lg">Currently Staying</p>
+            <p className="text-sm opacity-80 mt-0.5">Guest is checked in. Enjoy your stay!</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stayStatus === 'CHECKED_OUT' || status === 'COMPLETED') {
+    return (
+      <div className="relative overflow-hidden rounded-2xl border border-[#B78A50]/30 bg-gradient-to-r from-[#FAF8F4] to-[#EDE6DB] p-5 shadow-sm">
+        <div className="flex items-center gap-4">
+          <span className="text-4xl" aria-hidden="true">🌟</span>
+          <div>
+            <p className="font-black text-[#252A27] text-lg">Stay Completed</p>
+            <p className="text-sm text-[#717A74] mt-0.5">
+              Thank you for staying with us! We hope to see you again.
+            </p>
+            {DEV_EMAIL_SIMULATED && (
+              <p className="text-[10px] text-[#B78A50] italic mt-1">
+                Demo mode: completion email simulated (console only — no real email sent).
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (stayStatus === 'NO_SHOW') {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+        <div className="flex items-center gap-4">
+          <span className="text-4xl" aria-hidden="true">⚠️</span>
+          <div>
+            <p className="font-black text-amber-900 text-base">Marked as No-Show</p>
+            <p className="text-sm text-amber-700 mt-0.5">
+              This booking was marked as a no-show. Please contact lodge support if you believe this is incorrect.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'CONFIRMED' && (!stayStatus || stayStatus === 'NOT_CHECKED_IN')) {
+    return (
+      <div className="rounded-2xl border border-[#23473D]/20 bg-[#23473D]/5 p-4">
+        <div className="flex items-center gap-3">
+          <span className="text-3xl" aria-hidden="true">📅</span>
+          <div>
+            <p className="font-bold text-[#23473D] text-sm">Reservation Confirmed</p>
+            <p className="text-xs text-[#717A74] mt-0.5">
+              Check-in date: <strong className="text-[#252A27]">{checkIn}</strong>. Please arrive at the lodge reception.
+            </p>
+            {DEV_EMAIL_SIMULATED && (
+              <p className="text-[10px] text-[#B78A50] italic mt-1">
+                Demo mode: confirmation email simulated (console only — no real email sent).
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'PENDING' && paymentState === 'UNPAID_HOLD') {
+    return (
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+        <div className="flex items-center gap-3">
+          <span className="text-3xl" aria-hidden="true">💳</span>
+          <div>
+            <p className="font-bold text-amber-900 text-sm">Payment Required</p>
+            <p className="text-xs text-amber-700 mt-0.5">
+              Your rooms are temporarily held. Complete payment to confirm your reservation.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'CANCELLED') {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+        <div className="flex items-center gap-3">
+          <span className="text-3xl" aria-hidden="true">🚫</span>
+          <div>
+            <p className="font-bold text-rose-800 text-sm">Reservation Cancelled</p>
+            {booking.cancellationReason && (
+              <p className="text-xs text-rose-600 mt-0.5 italic">"{booking.cancellationReason}"</p>
+            )}
+            {DEV_EMAIL_SIMULATED && (
+              <p className="text-[10px] text-rose-400 italic mt-1">
+                Demo mode: cancellation email simulated (console only — no real email sent).
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
+
+// ── Refund Status Section ───────────────────────────────────────────────────────
+function RefundStatusSection({ booking }) {
+  const rs = booking.refundStatus;
+  if (!rs || rs === 'NOT_APPLICABLE') return null;
+
+  const statusConfig = {
+    REQUESTED:  { label: 'Refund Requested',   color: 'bg-amber-50 border-amber-200 text-amber-900',     icon: '📋' },
+    PROCESSING: { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  icon: '⏳' },
+    COMPLETED:  { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', icon: '✅' },
+    FAILED:     { label: 'Refund Failed',       color: 'bg-rose-50 border-rose-200 text-rose-900',        icon: '❌' },
+  };
+
+  const cfg = statusConfig[rs] || { label: rs, color: 'bg-slate-50 border-slate-200 text-slate-800', icon: '💰' };
+
+  return (
+    <div className={`p-4 rounded-2xl border ${cfg.color} space-y-2 text-xs`} role="status" aria-label={`Refund status: ${cfg.label}`}>
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true">{cfg.icon}</span>
+        <span className="font-bold text-sm">{cfg.label}</span>
+      </div>
+
+      {booking.refundAmount != null && (
+        <div className="flex justify-between">
+          <span className="font-semibold opacity-80">Refund Amount:</span>
+          <span className="font-extrabold">{formatCurrency(booking.refundAmount)}</span>
+        </div>
+      )}
+
+      {booking.refundReference && (
+        <div className="flex justify-between">
+          <span className="font-semibold opacity-80">Refund Reference:</span>
+          <span className="font-mono font-bold">{booking.refundReference}</span>
+        </div>
+      )}
+
+      {booking.refundUpdatedAt && (
+        <div className="flex justify-between text-[11px]">
+          <span className="opacity-70">Last Updated:</span>
+          <span>{new Date(booking.refundUpdatedAt).toLocaleString('en-IN')}</span>
+        </div>
+      )}
+
+      {rs === 'PROCESSING' && (
+        <p className="text-[11px] opacity-75 italic">
+          Refunds typically appear in your account within 5–7 business days depending on your bank.
+        </p>
+      )}
+
+      {rs === 'FAILED' && (
+        <p className="text-[11px] font-semibold">
+          Please contact lodge support with your booking reference #{booking.bookingNumber} for assistance.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Star Rating (module-level) ─────────────────────────────────────────────────
+function StarRating({ value, onChange }) {
+  return (
+    <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+      {[1, 2, 3, 4, 5].map((star) => (
+        <button
+          key={star}
+          type="button"
+          role="radio"
+          aria-checked={value === star}
+          aria-label={`${star} star${star !== 1 ? 's' : ''}`}
+          onClick={() => onChange(star)}
+          className={`text-2xl leading-none focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 rounded transition-transform hover:scale-110 ${
+            star <= value ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
+          }`}
+        >
+          ★
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── Review Section ──────────────────────────────────────────────────────────────
+function ReviewSection({ booking, queryClient }) {
+  const [showForm, setShowForm]       = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
+  const [rating, setRating]           = useState(5);
+  const [title, setTitle]             = useState('');
+  const [body, setBody]               = useState('');
+  const [editRating, setEditRating]   = useState(5);
+  const [editTitle, setEditTitle]     = useState('');
+  const [editBody, setEditBody]       = useState('');
+  const [formError, setFormError]     = useState('');
+
+  const { data: myReviewsData, isLoading: isReviewsLoading } = useQuery({
+    queryKey: ['my-reviews'],
+    queryFn: () => reviewApi.getUserReviews({ limit: 50 }),
+    staleTime: 60 * 1000,
+  });
+
+  const existingReview = useMemo(() => {
+    const reviews = myReviewsData?.data || [];
+    return reviews.find((r) => r.bookingId === booking.id) || null;
+  }, [myReviewsData?.data, booking.id]);
+
+  const createMutation = useMutation({
+    mutationFn: (data) => reviewApi.createReview(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-reviews'] });
+      setShowForm(false);
+      setFormError('');
+    },
+    onError: (err) => {
+      setFormError(err?.response?.data?.message || 'Failed to submit review. Please try again.');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, data }) => reviewApi.updateReview(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-reviews'] });
+      setShowEditForm(false);
+      setFormError('');
+    },
+    onError: (err) => {
+      setFormError(err?.response?.data?.message || 'Failed to update review.');
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id) => reviewApi.deleteReview(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-reviews'] });
+    },
+    onError: (err) => {
+      setFormError(err?.response?.data?.message || 'Failed to delete review.');
+    },
+  });
+
+  // Review eligibility: COMPLETED or stayStatus CHECKED_OUT — backend is authoritative
+  const isEligible =
+    booking.status === 'COMPLETED' ||
+    booking.stayStatus === 'CHECKED_OUT';
+
+  if (!isEligible) return null;
+
+  const openEditForm = () => {
+    if (existingReview) {
+      setEditRating(existingReview.rating);
+      setEditTitle(existingReview.title || '');
+      setEditBody(existingReview.body || '');
+      setShowEditForm(true);
+    }
+  };
+
+  return (
+    <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
+      <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
+        <h3 className="text-base font-bold text-[#252A27] font-serif">
+          {existingReview ? '⭐ Your Review' : '⭐ Leave a Review'}
+        </h3>
+        {existingReview && <Badge variant="forest">Review Submitted</Badge>}
+      </div>
+
+      {isReviewsLoading ? (
+        <Skeleton variant="text" className="h-6 w-1/2" />
+      ) : existingReview ? (
+        <div className="space-y-3">
+          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs">
+            <div className="flex items-center gap-1 text-[#B78A50] text-xl">
+              {'★'.repeat(existingReview.rating)}
+              <span className="text-[#EDE6DB]">{'★'.repeat(5 - existingReview.rating)}</span>
+            </div>
+            {existingReview.title && (
+              <p className="font-bold text-[#252A27] text-sm">{existingReview.title}</p>
+            )}
+            {existingReview.body && (
+              <p className="text-[#717A74] leading-relaxed">{existingReview.body}</p>
+            )}
+            {!existingReview.isPublished && (
+              <p className="text-[10px] text-amber-600 italic">
+                Pending moderation — your review will appear publicly once approved.
+              </p>
+            )}
+          </div>
+
+          {formError && <Alert type="error" message={formError} />}
+
+          <div className="flex gap-3">
+            <Button type="button" variant="outline" onClick={openEditForm} className="text-xs py-2 px-4 font-bold">
+              ✏️ Edit Review
+            </Button>
+            <Button
+              type="button"
+              variant="danger"
+              onClick={() => {
+                if (window.confirm('Are you sure you want to delete your review?')) {
+                  deleteMutation.mutate(existingReview.id);
+                }
+              }}
+              isLoading={deleteMutation.isPending}
+              className="text-xs py-2 px-4 font-bold"
+            >
+              Delete
+            </Button>
+          </div>
+        </div>
+      ) : showForm ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFormError('');
+            createMutation.mutate({
+              bookingId: booking.id,
+              rating,
+              title: title.trim() || undefined,
+              body: body.trim() || undefined,
+            });
+          }}
+          className="space-y-4"
+          noValidate
+        >
+          <div>
+            <label className="block text-xs font-semibold text-[#252A27] mb-1.5">Overall Rating *</label>
+            <StarRating value={rating} onChange={setRating} />
+          </div>
+
+          <div>
+            <label htmlFor="review-title" className="block text-xs font-semibold text-[#252A27] mb-1.5">
+              Review Title (optional)
+            </label>
+            <input
+              id="review-title"
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              maxLength={120}
+              placeholder="Summarize your stay..."
+              className="w-full px-3 py-2 border border-[#EDE6DB] rounded-xl text-xs text-[#252A27] focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 bg-white"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="review-body" className="block text-xs font-semibold text-[#252A27] mb-1.5">
+              Review Details (optional)
+            </label>
+            <Textarea
+              id="review-body"
+              label=""
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              placeholder="Tell us about your experience..."
+            />
+          </div>
+
+          {formError && <Alert type="error" message={formError} />}
+
+          <div className="flex gap-3 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { setShowForm(false); setFormError(''); }}
+              className="text-xs py-2 px-4 font-bold"
+            >
+              Cancel
+            </Button>
+            <Button type="submit" variant="gold" isLoading={createMutation.isPending} className="text-xs py-2 px-5 font-bold">
+              Submit Review
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <div className="space-y-3">
+          <p className="text-xs text-[#717A74]">
+            Share your experience to help other travellers. Your review will be verified against your stay.
+          </p>
+          <Button type="button" variant="gold" onClick={() => setShowForm(true)} className="text-xs py-2.5 px-5 font-bold">
+            ⭐ Write a Review
+          </Button>
+        </div>
+      )}
+
+      {/* Edit Review Modal */}
+      <Modal isOpen={showEditForm} onClose={() => { setShowEditForm(false); setFormError(''); }} title="Edit Your Review">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setFormError('');
+            updateMutation.mutate({
+              id: existingReview?.id,
+              data: {
+                rating: editRating,
+                title: editTitle.trim() || undefined,
+                body: editBody.trim() || undefined,
+              },
+            });
+          }}
+          className="space-y-4"
+          noValidate
+        >
+          <div>
+            <label className="block text-xs font-semibold text-[#252A27] mb-1.5">Rating *</label>
+            <div className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setEditRating(star)}
+                  className={`text-2xl leading-none focus:outline-none transition-transform hover:scale-110 ${
+                    star <= editRating ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
+                  }`}
+                  aria-label={`${star} star${star !== 1 ? 's' : ''}`}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="edit-review-title" className="block text-xs font-semibold text-[#252A27] mb-1.5">Title</label>
+            <input
+              id="edit-review-title"
+              type="text"
+              value={editTitle}
+              onChange={(e) => setEditTitle(e.target.value)}
+              maxLength={120}
+              className="w-full px-3 py-2 border border-[#EDE6DB] rounded-xl text-xs text-[#252A27] focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 bg-white"
+            />
+          </div>
+
+          <Textarea id="edit-review-body" label="Details" value={editBody} onChange={(e) => setEditBody(e.target.value)} />
+
+          {formError && <Alert type="error" message={formError} />}
+
+          <div className="flex gap-3 pt-2">
+            <Button type="button" variant="outline" onClick={() => { setShowEditForm(false); setFormError(''); }} className="text-xs py-2 px-4">
+              Cancel
+            </Button>
+            <Button type="submit" variant="gold" isLoading={updateMutation.isPending} className="text-xs py-2 px-5 font-bold">
+              Save Changes
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </Card>
+  );
+}
+
+// ── Main Page Component ─────────────────────────────────────────────────────────
 export default function BookingDetailsPage() {
   const { bookingId } = useParams();
-  const queryClient = useQueryClient();
+  const queryClient   = useQueryClient();
 
-  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showCancelModal,    setShowCancelModal]    = useState(false);
   const [cancellationReason, setCancellationReason] = useState('');
-  const [isCancelling, setIsCancelling] = useState(false);
-  const [cancelError, setCancelError] = useState('');
-  const [cancelSuccessMessage, setCancelSuccessMessage] = useState('');
+  const [isCancelling,       setIsCancelling]       = useState(false);
+  const [cancelError,        setCancelError]        = useState('');
+  const [cancelSuccessMsg,   setCancelSuccessMsg]   = useState('');
 
-  // 1. Fetch Authoritative Booking Details
+  // 1. Authoritative booking details — poll if PENDING (payment awaited)
   const {
     data: bookingData,
     isLoading: isBookingLoading,
-    isError: isBookingError,
-    error: bookingError,
+    isError:   isBookingError,
+    error:     bookingError,
+    refetch,
+    isFetching,
   } = useQuery({
     queryKey: ['customer-booking-details', bookingId],
-    queryFn: () => bookingApi.getBookingDetails(bookingId),
-    enabled: Boolean(bookingId),
+    queryFn:  () => bookingApi.getBookingDetails(bookingId),
+    enabled:  Boolean(bookingId),
+    // Auto-poll every 6s while booking is still PENDING (awaiting payment webhook)
+    refetchInterval: (query) => {
+      const b = query.state.data?.data;
+      if (!b) return false;
+      return b.status === 'PENDING' ? 6000 : false;
+    },
+    staleTime: 0,
   });
 
   const booking = bookingData?.data;
 
-  // 2. Fetch Cancellation Preview
+  // 2. Cancellation preview (only when booking is cancellable)
+  const cancellableStatuses = ['CONFIRMED', 'PENDING'];
   const {
-    data: previewData,
+    data:      previewData,
     isLoading: isPreviewLoading,
   } = useQuery({
     queryKey: ['cancellation-preview', bookingId],
-    queryFn: () => bookingApi.getCancellationPreview(bookingId),
-    enabled: Boolean(bookingId && booking && (booking.status === 'CONFIRMED' || booking.status === 'PENDING')),
+    queryFn:  () => bookingApi.getCancellationPreview(bookingId),
+    enabled:  Boolean(bookingId && booking && cancellableStatuses.includes(booking.status)),
+    staleTime: 60 * 1000,
   });
-
   const cancellationPreview = previewData?.data;
 
-  // Handle Cancellation Mutation
+  // 3. Cancel booking handler
   const handleConfirmCancellation = async () => {
     setCancelError('');
     setIsCancelling(true);
-
     try {
       const res = await bookingApi.cancelBooking(bookingId, {
         reason: cancellationReason || undefined,
       });
-
-      setCancelSuccessMessage(res.data?.message || 'Reservation cancelled successfully.');
+      setCancelSuccessMsg(
+        res.data?.message || 'Your reservation has been cancelled. Refund details are available below.'
+      );
       setShowCancelModal(false);
-
-      // Invalidate relevant query caches
       queryClient.invalidateQueries({ queryKey: ['customer-booking-details', bookingId] });
       queryClient.invalidateQueries({ queryKey: ['cancellation-preview', bookingId] });
       queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
     } catch (err) {
-      const msg = err?.response?.data?.message || err.message || 'Failed to cancel reservation';
+      const msg = err?.response?.data?.message || err.message || 'Failed to cancel reservation.';
       setCancelError(msg);
     } finally {
       setIsCancelling(false);
     }
   };
 
+  // ── Loading ───────────────────────────────────────────────────────────────
   if (isBookingLoading) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 space-y-6">
+      <div className="max-w-4xl mx-auto px-4 py-20 space-y-6" aria-busy="true">
         <Skeleton variant="text" className="h-8 w-1/3" />
-        <Skeleton variant="card" count={3} />
+        <Skeleton variant="card" count={4} />
       </div>
     );
   }
 
+  // ── Error ─────────────────────────────────────────────────────────────────
   if (isBookingError || !booking) {
+    const is401 = bookingError?.response?.status === 401;
+    const is403 = bookingError?.response?.status === 403;
+    const is404 = bookingError?.response?.status === 404;
     return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
+      <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
         <EmptyState
-          icon="❓"
-          title="Reservation Details Not Found"
-          description={bookingError?.response?.data?.message || 'Unable to retrieve reservation details.'}
-          actionLabel="Back to My Bookings"
-          actionTo="/my-bookings"
+          icon={is404 ? '🔍' : is401 || is403 ? '🔒' : '❓'}
+          title={
+            is404 ? 'Booking Not Found'
+            : is401 || is403 ? 'Access Denied'
+            : 'Reservation Details Unavailable'
+          }
+          description={
+            bookingError?.response?.data?.message ||
+            (is401 ? 'Your session has expired. Please sign in again.'
+             : is403 ? 'You do not have permission to view this booking.'
+             : 'Unable to retrieve reservation details. Please try again.')
+          }
+          actionLabel={is401 ? 'Sign In' : 'Back to My Bookings'}
+          actionTo={is401 ? '/login' : '/my-bookings'}
         />
+        <button
+          type="button"
+          onClick={() => refetch()}
+          disabled={isFetching}
+          className="text-xs text-[#B78A50] hover:underline font-medium"
+        >
+          {isFetching ? 'Retrying...' : '↺ Retry'}
+        </button>
       </div>
     );
   }
 
-  const isCancelled = booking.status === 'CANCELLED';
-  const isConfirmed = booking.status === 'CONFIRMED';
-  const isPending = booking.status === 'PENDING';
+  // ── Derived state ─────────────────────────────────────────────────────────
+  const isCancelled  = booking.status === 'CANCELLED';
+  const isConfirmed  = booking.status === 'CONFIRMED';
+  const isPending    = booking.status === 'PENDING';
+  const isCompleted  = booking.status === 'COMPLETED';
+  const isExpired    = booking.status === 'EXPIRED';
+
+  // Backend preview.isCancellable is source of truth; fall back to status
   const isCancellable = cancellationPreview?.isCancellable ?? (isPending || isConfirmed);
 
+  const stayStatus = booking.stayStatus || booking.checkInStatus;
+  const isActiveStay = stayStatus === 'CHECKED_IN';
+
+  // Section numbering adjusts based on which sections are shown
+  let sectionIndex = 0;
+  const nextSection = () => { sectionIndex++; return sectionIndex; };
+
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Breadcrumb Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+
+      {/* ── Breadcrumb + Header ───────────────────────────────────────────── */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-bold text-[#B78A50]">
-            <Link to="/my-bookings" className="hover:underline">
+            <Link to="/my-bookings" className="hover:underline focus:outline-none focus:ring-1 focus:ring-[#B78A50] rounded">
               ← Back to My Bookings
             </Link>
-            <span>/</span>
+            <span aria-hidden="true">/</span>
             <span className="text-[#717A74]">#{booking.bookingNumber}</span>
           </div>
           <h1 className="text-3xl font-extrabold text-[#252A27] tracking-tight font-serif mt-1">
             Reservation #{booking.bookingNumber}
           </h1>
           <p className="text-xs text-[#717A74]">
-            Created on {new Date(booking.createdAt).toLocaleString()}
+            Created on {new Date(booking.createdAt).toLocaleString('en-IN')}
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <BookingStatusBadge status={booking.status} type="booking" />
-          <BookingStatusBadge status={booking.paymentState} type="payment" />
+        {/* Status trio */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Booking</span>
+            <BookingStatusBadge status={booking.status} type="booking" />
+          </div>
+          {booking.paymentState && (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Payment</span>
+              <BookingStatusBadge status={booking.paymentState} type="payment" />
+            </div>
+          )}
+          {stayStatus && (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Stay</span>
+              <BookingStatusBadge status={stayStatus} type="stay" />
+            </div>
+          )}
         </div>
       </div>
 
-      {cancelSuccessMessage && <Alert type="success" message={cancelSuccessMessage} />}
+      {/* ── Global Alerts ─────────────────────────────────────────────────── */}
+      {cancelSuccessMsg && (
+        <Alert type="success">
+          <strong>Reservation Cancelled.</strong> {cancelSuccessMsg}
+        </Alert>
+      )}
       {cancelError && <Alert type="error" message={cancelError} />}
 
-      {/* Main Details Section */}
-      <div className="space-y-6">
-        {/* Stay & Guest Information */}
-        <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-          <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
-            1. Stay &amp; Guest Overview
-          </h3>
+      {isFetching && (
+        <p className="text-[11px] text-[#B78A50] text-center animate-pulse">Refreshing booking data…</p>
+      )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-            <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-              <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-In Date</p>
-              <p className="font-bold text-[#23473D] text-sm">{booking.checkIn}</p>
-            </div>
-            <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-              <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-Out Date</p>
-              <p className="font-bold text-[#23473D] text-sm">{booking.checkOut}</p>
-            </div>
-            <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-              <p className="text-[#717A74] font-semibold uppercase text-[10px]">Duration</p>
-              <p className="font-bold text-[#252A27] text-sm">{booking.nights} {booking.nights === 1 ? 'Night' : 'Nights'}</p>
-            </div>
-          </div>
+      {/* ── Contextual State Banner ───────────────────────────────────────── */}
+      <StayContextBanner booking={booking} />
 
-          <div className="p-4 bg-white rounded-xl border border-[#EDE6DB] space-y-2 text-xs">
-            <div className="flex justify-between py-1 border-b border-[#EDE6DB]/60">
-              <span className="text-[#717A74] font-semibold">Contact Name:</span>
-              <span className="font-bold text-[#252A27]">{booking.contactName}</span>
+      {/* ── Hold Countdown (PENDING only) ────────────────────────────────── */}
+      {isPending && booking.expiresAt && (
+        <HoldCountdown
+          expiresAt={booking.expiresAt}
+          onExpire={() => queryClient.invalidateQueries({ queryKey: ['customer-booking-details', bookingId] })}
+        />
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        {/* ── LEFT COLUMN: Main Details ─────────────────────────────────── */}
+        <div className="lg:col-span-2 space-y-6">
+
+          {/* Section: Stay & Guest Overview */}
+          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
+            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+              {nextSection()}. Stay &amp; Guest Overview
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-In Date</p>
+                <p className="font-bold text-[#23473D] text-sm">{booking.checkIn}</p>
+              </div>
+              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-Out Date</p>
+                <p className="font-bold text-[#23473D] text-sm">{booking.checkOut}</p>
+              </div>
+              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Duration</p>
+                <p className="font-bold text-[#252A27] text-sm">
+                  {booking.nights} {booking.nights === 1 ? 'Night' : 'Nights'}
+                </p>
+              </div>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#EDE6DB]/60">
-              <span className="text-[#717A74] font-semibold">Contact Email:</span>
-              <span className="font-bold text-[#252A27]">{booking.contactEmail}</span>
+
+            <div className="p-4 bg-white rounded-xl border border-[#EDE6DB] space-y-2 text-xs">
+              {[
+                ['Contact Name',  booking.contactName],
+                ['Email Address', booking.contactEmail],
+                ['Phone Number',  booking.contactPhone],
+                ...(booking.guestCount ? [['Total Guests', `${booking.guestCount} guest${booking.guestCount !== 1 ? 's' : ''}`]] : []),
+              ].map(([label, value]) => (
+                <div key={label} className="flex justify-between py-1 border-b border-[#EDE6DB]/60 last:border-0 last:pb-0">
+                  <span className="text-[#717A74] font-semibold">{label}:</span>
+                  <span className="font-bold text-[#252A27] break-all text-right ml-4">{value}</span>
+                </div>
+              ))}
+              {booking.specialRequest && (
+                <div className="pt-1">
+                  <span className="text-[#717A74] font-semibold">Special Request:</span>
+                  <p className="text-[#252A27] italic mt-0.5">{booking.specialRequest}</p>
+                </div>
+              )}
             </div>
-            <div className="flex justify-between py-1 border-b border-[#EDE6DB]/60">
-              <span className="text-[#717A74] font-semibold">Contact Phone:</span>
-              <span className="font-bold text-[#252A27]">{booking.contactPhone}</span>
+          </Card>
+
+          {/* Section: Reserved Rooms */}
+          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
+            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+              {nextSection()}. Reserved Physical Rooms ({booking.rooms?.length || 0})
+            </h2>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {(booking.rooms || []).map((room) => (
+                <div
+                  key={room.id}
+                  className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs flex flex-col justify-between"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded text-[11px]">
+                        Room {room.roomNumber}
+                      </span>
+                      <h4 className="font-bold text-[#252A27] text-sm mt-1">{room.name}</h4>
+                      <p className="text-[11px] text-[#717A74]">{room.roomType?.name || 'Standard Room'}</p>
+                      {/* Per-room stay status badge */}
+                      {room.stayStatus && room.stayStatus !== 'NOT_CHECKED_IN' && (
+                        <div className="mt-1.5">
+                          <BookingStatusBadge status={room.stayStatus} type="stay" className="text-[10px] py-0.5 px-2" />
+                        </div>
+                      )}
+                    </div>
+                    {room.primaryImage && (
+                      <img
+                        src={room.primaryImage}
+                        alt={room.name}
+                        className="w-16 h-16 rounded-xl object-cover border border-[#EDE6DB] flex-shrink-0"
+                      />
+                    )}
+                  </div>
+                  <div className="pt-2 border-t border-[#EDE6DB]/60 flex items-baseline justify-between text-xs font-bold text-[#23473D]">
+                    <span>Snapshot Rate:</span>
+                    <span>{formatCurrency(room.pricePerNightSnapshot)} / night</span>
+                  </div>
+                </div>
+              ))}
             </div>
-            {booking.specialRequest && (
-              <div className="pt-1">
-                <span className="text-[#717A74] font-semibold">Special Request:</span>
-                <p className="text-[#252A27] italic mt-0.5">{booking.specialRequest}</p>
+
+            <div className="pt-2 flex items-baseline justify-between text-sm font-bold border-t border-[#EDE6DB]">
+              <span className="text-[#252A27]">Total Reservation Amount:</span>
+              <span className="text-2xl font-black text-[#23473D]">{formatCurrency(booking.totalAmount)}</span>
+            </div>
+          </Card>
+
+          {/* Section: Payment Information */}
+          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
+            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+              {nextSection()}. Payment Information
+            </h2>
+
+            {isPending && (
+              <Alert type="warning">
+                Payment has not been captured yet. Your rooms are held temporarily until the hold expires or payment is completed.
+              </Alert>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Payment Status</p>
+                <div className="mt-1">
+                  {booking.paymentState
+                    ? <BookingStatusBadge status={booking.paymentState} type="payment" />
+                    : <span className="text-[#717A74] italic">Not available</span>
+                  }
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
+                <p className="text-[#717A74] font-semibold uppercase text-[10px]">
+                  {booking.paymentState === 'PAID' ? 'Amount Paid' : 'Amount Due'}
+                </p>
+                <p className="font-black text-[#23473D] text-lg">{formatCurrency(booking.totalAmount)}</p>
+              </div>
+
+              {booking.razorpayPaymentId && (
+                <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1 sm:col-span-2">
+                  <p className="text-[#717A74] font-semibold uppercase text-[10px]">Payment Reference</p>
+                  <p className="font-mono text-[#252A27] text-[11px] break-all">{booking.razorpayPaymentId}</p>
+                </div>
+              )}
+            </div>
+
+            {/* Refund Status */}
+            <RefundStatusSection booking={booking} />
+          </Card>
+
+          {/* Section: Stay Status (only for relevant statuses) */}
+          {(isConfirmed || isCompleted || isActiveStay || stayStatus === 'NO_SHOW') && (
+            <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
+              <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+                {nextSection()}. Stay Status
+              </h2>
+
+              <div className="p-4 bg-white rounded-xl border border-[#EDE6DB] space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[#717A74] font-semibold">Current Stay Status:</span>
+                  {stayStatus
+                    ? <BookingStatusBadge status={stayStatus} type="stay" />
+                    : <Badge variant="neutral">Not Checked In</Badge>
+                  }
+                </div>
+
+                {booking.checkedInAt && (
+                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
+                    <span className="text-[#717A74] font-semibold">Checked In At:</span>
+                    <span className="font-bold text-[#252A27]">{new Date(booking.checkedInAt).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+
+                {booking.checkedOutAt && (
+                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
+                    <span className="text-[#717A74] font-semibold">Checked Out At:</span>
+                    <span className="font-bold text-[#252A27]">{new Date(booking.checkedOutAt).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+
+                {booking.noShowAt && (
+                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
+                    <span className="text-[#717A74] font-semibold">No-Show Recorded At:</span>
+                    <span className="font-bold text-rose-700">{new Date(booking.noShowAt).toLocaleString('en-IN')}</span>
+                  </div>
+                )}
+              </div>
+
+              {stayStatus === 'NO_SHOW' && booking.noShowReason && (
+                <Alert type="warning" message={`No-show reason: "${booking.noShowReason}". Contact lodge support if this is incorrect.`} />
+              )}
+            </Card>
+          )}
+
+          {/* Section: Review */}
+          <ReviewSection booking={booking} queryClient={queryClient} />
+
+          {/* Section: Cancellation & Refund */}
+          <Card className="p-6 space-y-5 bg-[#FAF8F4] border border-[#EDE6DB]">
+            <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
+              <h2 className="text-base font-bold text-[#252A27] font-serif">
+                {nextSection()}. Cancellation Policy &amp; Refund
+              </h2>
+              {isCancelled && <Badge variant="danger">Cancelled</Badge>}
+            </div>
+
+            {isCancelled ? (
+              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2 text-xs text-rose-900">
+                <p className="font-bold text-sm">
+                  This reservation was cancelled on{' '}
+                  {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}
+                </p>
+                {booking.cancellationReason && (
+                  <p className="italic">Reason: "{booking.cancellationReason}"</p>
+                )}
+                <p className="text-[11px] opacity-90 mt-1">
+                  Unpaid holds are released immediately. If a captured payment was made, refund processing is tracked automatically.
+                </p>
+              </div>
+            ) : isExpired ? (
+              <Alert type="warning" message="This reservation hold expired before payment was completed. No charge was made." />
+            ) : isPreviewLoading ? (
+              <Skeleton variant="card" count={1} />
+            ) : (
+              <div className="space-y-4">
+                {cancellationPreview ? (
+                  <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs">
+                    <p className="font-bold text-[#23473D] text-sm">
+                      {cancellationPreview.policyMessage || 'Cancellation Policy Evaluation'}
+                    </p>
+
+                    {cancellationPreview.hoursBeforeCheckIn != null && (
+                      <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2 text-[#717A74]">
+                        <span>Time to Check-In:</span>
+                        <span className="font-bold text-[#252A27]">
+                          {formatHoursDuration(cancellationPreview.hoursBeforeCheckIn)}
+                        </span>
+                      </div>
+                    )}
+
+                    {isConfirmed && (
+                      <div className="grid grid-cols-2 gap-3 pt-2">
+                        <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
+                          <p className="text-[#717A74] font-semibold text-[10px] uppercase">Refund Eligibility</p>
+                          <p className="font-extrabold text-base text-[#23473D]">
+                            {cancellationPreview.refundPercentage}% Refund
+                          </p>
+                        </div>
+                        <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
+                          <p className="text-[#717A74] font-semibold text-[10px] uppercase">Estimated Refund</p>
+                          <p className="font-extrabold text-base text-[#23473D]">
+                            {formatCurrency(cancellationPreview.estimatedRefundAmount)}
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ) : (isPending || isConfirmed) ? (
+                  <p className="text-xs text-[#717A74] italic">Cancellation policy details are loading…</p>
+                ) : null}
+
+                {isCancellable && (
+                  <div className="pt-2 flex justify-end">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={() => setShowCancelModal(true)}
+                      className="text-xs py-2.5 px-6 font-bold"
+                      id="cancel-reservation-btn"
+                    >
+                      Cancel Reservation
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
-          </div>
-        </Card>
+          </Card>
 
-        {/* Reserved Physical Rooms */}
-        <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-          <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
-            2. Reserved Physical Rooms ({booking.rooms?.length || 0})
-          </h3>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {booking.rooms?.map((room) => (
-              <div
-                key={room.id}
-                className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs flex flex-col justify-between"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded text-[11px]">
-                      Room {room.roomNumber}
-                    </span>
-                    <h4 className="font-bold text-[#252A27] text-sm mt-1">{room.name}</h4>
-                    <p className="text-[11px] text-[#717A74]">{room.roomType?.name || 'Standard Room'}</p>
-                  </div>
-
-                  {room.primaryImage && (
-                    <img
-                      src={room.primaryImage}
-                      alt={room.name}
-                      className="w-16 h-16 rounded-xl object-cover border border-[#EDE6DB]"
-                    />
-                  )}
-                </div>
-
-                <div className="pt-2 border-t border-[#EDE6DB]/60 flex items-baseline justify-between text-xs font-bold text-[#23473D]">
-                  <span>Snapshot Rate:</span>
-                  <span>{formatCurrency(room.pricePerNightSnapshot)} / night</span>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="pt-2 flex items-baseline justify-between text-sm font-bold border-t border-[#EDE6DB]">
-            <span className="text-[#252A27]">Total Reservation Amount:</span>
-            <span className="text-2xl font-black text-[#23473D]">
-              {formatCurrency(booking.totalAmount)}
-            </span>
-          </div>
-        </Card>
-
-        {/* Cancellation & Refund Management Section */}
-        <Card className="p-6 space-y-5 bg-[#FAF8F4] border border-[#EDE6DB]">
-          <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
-            <h3 className="text-base font-bold text-[#252A27] font-serif">
-              3. Cancellation Policy &amp; Refund Status
+        {/* ── RIGHT COLUMN: Timeline ────────────────────────────────────── */}
+        <div className="space-y-6">
+          <Card className="p-5 bg-[#FAF8F4] border border-[#EDE6DB] sticky top-6">
+            <h3 className="text-sm font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3 mb-4">
+              Booking Progress
             </h3>
-            {isCancelled && <Badge variant="danger">Cancelled</Badge>}
+            <BookingTimeline booking={booking} />
+          </Card>
+
+          {/* Quick Actions */}
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => refetch()}
+              disabled={isFetching}
+              className="w-full text-xs text-[#B78A50] hover:underline font-semibold py-1 text-center disabled:opacity-50"
+            >
+              {isFetching ? '⟳ Refreshing…' : '↺ Refresh Status'}
+            </button>
+            <Link to="/my-bookings">
+              <Button type="button" variant="outline" className="w-full text-xs py-2 px-4 font-bold">
+                ← All My Bookings
+              </Button>
+            </Link>
+            <Link to="/rooms">
+              <Button type="button" variant="gold" className="w-full text-xs py-2.5 px-5 font-bold">
+                Browse Rooms
+              </Button>
+            </Link>
           </div>
+        </div>
 
-          {isCancelled ? (
-            <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2 text-xs text-rose-900">
-              <p className="font-bold text-sm">This reservation was cancelled on {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString()}</p>
-              {booking.cancellationReason && (
-                <p className="italic">Reason: "{booking.cancellationReason}"</p>
-              )}
-              <p className="text-[11px] opacity-90">
-                Unpaid holds are released immediately. If a captured payment was made, refund processing is tracked automatically by our system.
-              </p>
-            </div>
-          ) : isPreviewLoading ? (
-            <Skeleton variant="card" count={1} />
-          ) : (
-            <div className="space-y-4">
-              {cancellationPreview && (
-                <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs">
-                  <p className="font-bold text-[#23473D] text-sm">
-                    {cancellationPreview.policyMessage || 'Cancellation Policy Evaluation'}
-                  </p>
-
-                  {cancellationPreview.hoursBeforeCheckIn !== null && (
-                    <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2 text-[#717A74]">
-                      <span>Time Remaining to Check-In:</span>
-                      <span className="font-bold text-[#252A27]">
-                        {formatHoursDuration(cancellationPreview.hoursBeforeCheckIn)}
-                      </span>
-                    </div>
-                  )}
-
-                  {isConfirmed && (
-                    <div className="grid grid-cols-2 gap-3 pt-2">
-                      <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                        <p className="text-[#717A74] font-semibold text-[10px] uppercase">Refund Eligibility</p>
-                        <p className="font-extrabold text-base text-[#23473D]">
-                          {cancellationPreview.refundPercentage}% Refund
-                        </p>
-                      </div>
-
-                      <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                        <p className="text-[#717A74] font-semibold text-[10px] uppercase">Estimated Refund</p>
-                        <p className="font-extrabold text-base text-[#23473D]">
-                          {formatCurrency(cancellationPreview.estimatedRefundAmount)}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Action Button */}
-              {isCancellable && (
-                <div className="pt-2 flex justify-end">
-                  <Button
-                    type="button"
-                    variant="danger"
-                    onClick={() => setShowCancelModal(true)}
-                    className="text-xs py-2.5 px-6 font-bold"
-                  >
-                    Cancel Reservation
-                  </Button>
-                </div>
-              )}
-            </div>
-          )}
-        </Card>
       </div>
 
-      {/* Cancellation Confirmation Modal */}
-      <Modal
-        isOpen={showCancelModal}
-        onClose={() => setShowCancelModal(false)}
-        title="Cancel This Reservation?"
-      >
+      {/* ── Cancellation Confirmation Modal ────────────────────────────────── */}
+      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Cancel This Reservation?">
         <div className="space-y-4 py-2">
           <Alert
             type="warning"
@@ -316,17 +999,31 @@ export default function BookingDetailsPage() {
             <p className="text-[#717A74]">Stay Dates: {booking.checkIn} → {booking.checkOut}</p>
             {cancellationPreview && isConfirmed && (
               <p className="font-bold text-[#23473D] pt-1">
-                Refund Estimate: {cancellationPreview.refundPercentage}% ({formatCurrency(cancellationPreview.estimatedRefundAmount)})
+                Refund Estimate: {cancellationPreview.refundPercentage}% (
+                {formatCurrency(cancellationPreview.estimatedRefundAmount)})
+              </p>
+            )}
+            {isPending && (
+              <p className="text-[#717A74] italic text-[11px] pt-1">
+                No payment has been captured. This hold will be released with no charge.
               </p>
             )}
           </div>
 
-          <Textarea
-            label="Reason for Cancellation (Optional)"
-            placeholder="Please let us know why you are cancelling..."
-            value={cancellationReason}
-            onChange={(e) => setCancellationReason(e.target.value)}
-          />
+          <div>
+            <label htmlFor="cancel-reason" className="block text-xs font-semibold text-[#252A27] mb-1.5">
+              Reason for Cancellation (Optional)
+            </label>
+            <Textarea
+              id="cancel-reason"
+              label=""
+              placeholder="Please let us know why you are cancelling..."
+              value={cancellationReason}
+              onChange={(e) => setCancellationReason(e.target.value)}
+            />
+          </div>
+
+          {cancelError && <Alert type="error" message={cancelError} />}
 
           <div className="pt-3 border-t border-[#EDE6DB] flex justify-end gap-3">
             <Button
@@ -343,9 +1040,11 @@ export default function BookingDetailsPage() {
               variant="danger"
               onClick={handleConfirmCancellation}
               disabled={isCancelling}
+              isLoading={isCancelling}
               className="text-xs py-2 px-5 font-bold"
+              id="confirm-cancellation-btn"
             >
-              {isCancelling ? 'Cancelling...' : 'Confirm Cancellation'}
+              Confirm Cancellation
             </Button>
           </div>
         </div>

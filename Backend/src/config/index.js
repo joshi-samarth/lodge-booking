@@ -17,6 +17,7 @@ export const config = {
   },
   email: {
     from: process.env.EMAIL_FROM || "noreply@lodgebooking.com",
+    provider: (process.env.EMAIL_PROVIDER || "console").toLowerCase(),
     smtp: {
       host: process.env.SMTP_HOST || process.env.EMAIL_HOST || "",
       port: process.env.SMTP_PORT || process.env.EMAIL_PORT ? Number(process.env.SMTP_PORT || process.env.EMAIL_PORT) : 587,
@@ -75,29 +76,39 @@ export function validateConfig() {
     );
   }
 
-  const smtpHost = config.email.smtp.host;
-  const smtpUser = config.email.smtp.user;
-  const smtpPass = config.email.smtp.pass;
-
-  if (!smtpHost || !smtpUser || !smtpPass) {
-    logger.warn(
-      {
-        hasHost: Boolean(smtpHost),
-        hasUser: Boolean(smtpUser),
-        hasPass: Boolean(smtpPass),
-      },
-      "SMTP environment configuration is incomplete. Email notifications will fall back to mock mode."
-    );
-  } else {
+  if (config.email.provider === "console") {
     logger.info(
       {
-        host: smtpHost,
-        port: config.email.smtp.port,
-        user: smtpUser,
+        provider: "console",
         from: config.email.from,
       },
-      "SMTP environment configuration loaded."
+      "Console email provider active. External SMTP disabled; transactional emails will be simulated and logged."
     );
+  } else {
+    const smtpHost = config.email.smtp.host;
+    const smtpUser = config.email.smtp.user;
+    const smtpPass = config.email.smtp.pass;
+
+    if (!smtpHost || !smtpUser || !smtpPass) {
+      logger.warn(
+        {
+          hasHost: Boolean(smtpHost),
+          hasUser: Boolean(smtpUser),
+          hasPass: Boolean(smtpPass),
+        },
+        "SMTP environment configuration is incomplete. Email notifications will fall back to mock mode."
+      );
+    } else {
+      logger.info(
+        {
+          host: smtpHost,
+          port: config.email.smtp.port,
+          user: smtpUser,
+          from: config.email.from,
+        },
+        "SMTP environment configuration loaded."
+      );
+    }
   }
 
   if (missingVars.length > 0) {

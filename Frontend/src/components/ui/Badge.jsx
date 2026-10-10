@@ -29,6 +29,10 @@ export default function Badge({ status, variant, children, className = '' }) {
     colorStyle = 'bg-[#23473D]/10 text-[#23473D] border-[#23473D]/20 font-semibold';
     dotColor = 'bg-[#23473D]';
     label = label || 'Lodge';
+  } else if (activeKey === 'INFO' || activeKey === 'BLUE') {
+    colorStyle = 'bg-indigo-50 text-indigo-800 border-indigo-200/80 font-semibold';
+    dotColor = 'bg-indigo-500';
+    label = label || 'Info';
   }
 
   return (

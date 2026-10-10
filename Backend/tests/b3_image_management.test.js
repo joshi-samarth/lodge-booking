@@ -44,6 +44,7 @@ describe("B3 Module Integration Tests — Cloudinary Image Management", () => {
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();
     await prisma.image.deleteMany();
+    await prisma.bookingRoom.deleteMany();
     await prisma.room.deleteMany();
     await prisma.roomType.deleteMany();
     await prisma.cancellationRule.deleteMany();

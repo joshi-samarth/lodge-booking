@@ -31,6 +31,8 @@ import {
   createCancellationRuleSchema,
   previewCancellationRuleSchema,
 } from "../cancellationRule/cancellationRule.schema.js";
+import { reviewController } from "../review/review.controller.js";
+import { getLodgeReviewsSchema } from "../review/review.schema.js";
 
 const router = Router();
 
@@ -133,6 +135,17 @@ router.post(
   handleImageUpload,
   validateRequest(uploadLodgeImagesSchema),
   imageController.uploadLodgeImages
+);
+
+// Lodge Reviews sub-routes
+router.get(
+  "/:lodgeId/reviews",
+  validateRequest(getLodgeReviewsSchema),
+  reviewController.getLodgeReviews
+);
+router.get(
+  "/:lodgeId/reviews/summary",
+  reviewController.getLodgeRatingSummary
 );
 
 export default router;

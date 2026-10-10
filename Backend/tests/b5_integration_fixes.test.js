@@ -18,17 +18,16 @@ describe("B5 Integration Fixes & Regression Tests", () => {
 
   before(async () => {
     // Fast DB cleanup
-    await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 0;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE room_blocks;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE room_amenities;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE lodge_amenities;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE images;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE rooms;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE room_types;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE cancellation_rules;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE lodges;');
-    await prisma.$executeRawUnsafe('TRUNCATE TABLE amenities;');
-    await prisma.$executeRawUnsafe('SET FOREIGN_KEY_CHECKS = 1;');
+    await prisma.roomBlock.deleteMany();
+    await prisma.roomAmenity.deleteMany();
+    await prisma.lodgeAmenity.deleteMany();
+    await prisma.image.deleteMany();
+    await prisma.bookingRoom.deleteMany();
+    await prisma.room.deleteMany();
+    await prisma.roomType.deleteMany();
+    await prisma.cancellationRule.deleteMany();
+    await prisma.lodge.deleteMany();
+    await prisma.amenity.deleteMany();
 
     await prisma.user.deleteMany({
       where: {
