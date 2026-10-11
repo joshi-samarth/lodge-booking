@@ -26,6 +26,21 @@ export function isTransitionAllowed(currentStatus, targetStatus) {
 }
 
 /**
+ * Checks whether a database transaction error is a transient concurrency conflict or deadlock that can be safely retried.
+ */
+export function isRetryableTransactionError(err) {
+  const code = err?.code;
+  const message = err?.message || "";
+  return (
+    code === "P2034" ||
+    code === "1213" ||
+    code === "ER_LOCK_DEADLOCK" ||
+    message.includes("deadlock") ||
+    message.includes("Deadlock")
+  );
+}
+
+/**
  * Evaluates cancellation policy for a booking based on lodge check-in date/time and rules.
  *
  * @param {Object} booking - Booking object with checkInDate, totalAmount, status, etc.
@@ -212,201 +227,219 @@ export class BookingService {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + holdDurationMs);
 
+    const MAX_RETRIES = 3;
+    let attempt = 0;
     let result;
-    try {
-      result = await prisma.$transaction(
-      async (tx) => {
-        const dbUser = await tx.user.findUnique({ where: { id: userId } });
-        if (!dbUser) {
-          throw new AppError("Authenticated user not found", 401);
-        }
 
-        const finalContactName = contactName || dbUser.name || "Guest";
-        const finalContactPhone = contactPhone || dbUser.phone || "+910000000000";
-        const finalContactEmail = contactEmail || dbUser.email;
+    while (attempt < MAX_RETRIES) {
+      attempt++;
+      try {
+        result = await prisma.$transaction(
+          async (tx) => {
+            const dbUser = await tx.user.findUnique({ where: { id: userId } });
+            if (!dbUser) {
+              throw new AppError("Authenticated user not found", 401);
+            }
 
-        for (const roomId of sortedRoomIds) {
-          await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
-        }
+            const finalContactName = contactName || dbUser.name || "Guest";
+            const finalContactPhone = contactPhone || dbUser.phone || "+910000000000";
+            const finalContactEmail = contactEmail || dbUser.email;
 
-        const rooms = await tx.room.findMany({
-          where: { id: { in: sortedRoomIds } },
-          include: {
-            roomType: {
-              select: { id: true, name: true, slug: true },
-            },
-          },
-        });
+            for (const roomId of sortedRoomIds) {
+              await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+            }
 
-        if (rooms.length !== sortedRoomIds.length) {
-          throw new AppError("One or more selected rooms do not exist", 404);
-        }
+            const rooms = await tx.room.findMany({
+              where: { id: { in: sortedRoomIds } },
+              include: {
+                roomType: {
+                  select: { id: true, name: true, slug: true },
+                },
+              },
+            });
 
-        const inactiveRoom = rooms.find((r) => r.status !== "ACTIVE");
-        if (inactiveRoom) {
-          throw new AppError(
-            `Room ${inactiveRoom.roomNumber} is currently not available for booking`,
-            400
-          );
-        }
+            if (rooms.length !== sortedRoomIds.length) {
+              throw new AppError("One or more selected rooms do not exist", 404);
+            }
 
-        const totalCapacity = rooms.reduce((sum, r) => sum + r.maxOccupancy, 0);
-        if (totalCapacity < guestCount) {
-          throw new AppError(
-            `Selected rooms maximum total capacity (${totalCapacity}) is insufficient for ${guestCount} guests`,
-            400
-          );
-        }
+            const inactiveRoom = rooms.find((r) => r.status !== "ACTIVE");
+            if (inactiveRoom) {
+              throw new AppError(
+                `Room ${inactiveRoom.roomNumber} is currently not available for booking`,
+                400
+              );
+            }
 
-        const overlappingBlock = await tx.roomBlock.findFirst({
-          where: {
-            roomId: { in: sortedRoomIds },
-            startDate: { lt: reqCheckOut },
-            endDate: { gt: reqCheckIn },
-          },
-        });
+            const totalCapacity = rooms.reduce((sum, r) => sum + r.maxOccupancy, 0);
+            if (totalCapacity < guestCount) {
+              throw new AppError(
+                `Selected rooms maximum total capacity (${totalCapacity}) is insufficient for ${guestCount} guests`,
+                400
+              );
+            }
 
-        if (overlappingBlock) {
-          throw new AppError(
-            "One or more selected rooms are blocked for maintenance during requested dates",
-            409,
-            "ROOM_NOT_AVAILABLE"
-          );
-        }
+            const overlappingBlock = await tx.roomBlock.findFirst({
+              where: {
+                roomId: { in: sortedRoomIds },
+                startDate: { lt: reqCheckOut },
+                endDate: { gt: reqCheckIn },
+              },
+            });
 
-        const overlappingBooking = await tx.bookingRoom.findFirst({
-          where: {
-            roomId: { in: sortedRoomIds },
-            booking: {
-              checkInDate: { lt: reqCheckOut },
-              checkOutDate: { gt: reqCheckIn },
-              OR: [
-                { status: { in: ["CONFIRMED", "COMPLETED"] } },
-                {
-                  status: "PENDING",
+            if (overlappingBlock) {
+              throw new AppError(
+                "One or more selected rooms are blocked for maintenance during requested dates",
+                409,
+                "ROOM_NOT_AVAILABLE"
+              );
+            }
+
+            const overlappingBooking = await tx.bookingRoom.findFirst({
+              where: {
+                roomId: { in: sortedRoomIds },
+                booking: {
+                  checkInDate: { lt: reqCheckOut },
+                  checkOutDate: { gt: reqCheckIn },
                   OR: [
-                    { expiresAt: null },
-                    { expiresAt: { gt: now } },
+                    { status: { in: ["CONFIRMED", "COMPLETED"] } },
+                    {
+                      status: "PENDING",
+                      OR: [
+                        { expiresAt: null },
+                        { expiresAt: { gt: now } },
+                      ],
+                    },
                   ],
                 },
-              ],
-            },
-          },
-        });
+              },
+            });
 
-        if (overlappingBooking) {
+            if (overlappingBooking) {
+              throw new AppError(
+                "One or more selected rooms are no longer available for the requested dates",
+                409,
+                "ROOM_NOT_AVAILABLE"
+              );
+            }
+
+            let subtotalDecimal = new Prisma.Decimal(0);
+            const bookingRoomsData = [];
+
+            for (const room of rooms) {
+              const roomPrice = new Prisma.Decimal(room.pricePerNight.toString());
+              const roomSubtotal = roomPrice.mul(nights);
+              subtotalDecimal = subtotalDecimal.add(roomSubtotal);
+
+              bookingRoomsData.push({
+                roomId: room.id,
+                pricePerNight: roomPrice,
+                adults: Math.min(guestCount, room.maxAdults),
+                children: 0,
+              });
+            }
+
+            const bookingNumber = `BK-${Date.now().toString(36).toUpperCase()}-${Math.random()
+              .toString(36)
+              .substring(2, 6)
+              .toUpperCase()}`;
+
+            const createdBooking = await tx.booking.create({
+              data: {
+                bookingNumber,
+                userId,
+                contactName: finalContactName,
+                contactPhone: finalContactPhone,
+                contactEmail: finalContactEmail,
+                checkInDate: reqCheckIn,
+                checkOutDate: reqCheckOut,
+                status: "PENDING",
+                subtotal: subtotalDecimal,
+                totalAmount: subtotalDecimal,
+                specialRequest: specialRequest ? specialRequest.trim() : null,
+                expiresAt,
+              },
+            });
+
+            await tx.bookingRoom.createMany({
+              data: bookingRoomsData.map((br) => ({
+                ...br,
+                bookingId: createdBooking.id,
+              })),
+            });
+
+            const responseData = {
+              id: createdBooking.id,
+              bookingNumber: createdBooking.bookingNumber,
+              userId: createdBooking.userId,
+              status: createdBooking.status,
+              contactName: createdBooking.contactName,
+              contactPhone: createdBooking.contactPhone,
+              contactEmail: createdBooking.contactEmail,
+              checkIn: checkIn,
+              checkOut: checkOut,
+              nights,
+              guestCount,
+              subtotal: Number(subtotalDecimal.toFixed(2)),
+              totalAmount: Number(subtotalDecimal.toFixed(2)),
+              expiresAt: createdBooking.expiresAt.toISOString(),
+              specialRequest: createdBooking.specialRequest,
+              rooms: rooms.map((room) => ({
+                id: room.id,
+                roomNumber: room.roomNumber,
+                name: room.name,
+                pricePerNight: Number(room.pricePerNight),
+                roomType: room.roomType,
+              })),
+            };
+
+            if (idempotencyKey) {
+              const keyExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+              await tx.idempotencyKey.create({
+                data: {
+                  userId,
+                  key: idempotencyKey,
+                  requestHash,
+                  responseBody: JSON.stringify(responseData),
+                  statusCode: 201,
+                  expiresAt: keyExpiresAt,
+                },
+              });
+            }
+
+            return responseData;
+          },
+          {
+            isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
+            timeout: 10000,
+          }
+        );
+        break; // Success
+      } catch (err) {
+        if (err instanceof AppError) throw err;
+        if (isRetryableTransactionError(err) && attempt < MAX_RETRIES) {
+          logger.warn(
+            { event: "booking.transaction.retry", attempt, userId, error: err.message },
+            `Deadlock / transient conflict detected on attempt ${attempt}. Retrying booking transaction.`
+          );
+          await new Promise((resolve) =>
+            setTimeout(resolve, 50 * attempt + Math.floor(Math.random() * 25))
+          );
+          continue;
+        }
+
+        if (
+          err?.code === "P2002" ||
+          err?.code === "P2028" ||
+          (err?.message && (err.message.includes("lock") || err.message.includes("Lock")))
+        ) {
           throw new AppError(
             "One or more selected rooms are no longer available for the requested dates",
             409,
             "ROOM_NOT_AVAILABLE"
           );
         }
-
-        let subtotalDecimal = new Prisma.Decimal(0);
-        const bookingRoomsData = [];
-
-        for (const room of rooms) {
-          const roomPrice = new Prisma.Decimal(room.pricePerNight.toString());
-          const roomSubtotal = roomPrice.mul(nights);
-          subtotalDecimal = subtotalDecimal.add(roomSubtotal);
-
-          bookingRoomsData.push({
-            roomId: room.id,
-            pricePerNight: roomPrice,
-            adults: Math.min(guestCount, room.maxAdults),
-            children: 0,
-          });
-        }
-
-        const bookingNumber = `BK-${Date.now().toString(36).toUpperCase()}-${Math.random()
-          .toString(36)
-          .substring(2, 6)
-          .toUpperCase()}`;
-
-        const createdBooking = await tx.booking.create({
-          data: {
-            bookingNumber,
-            userId,
-            contactName: finalContactName,
-            contactPhone: finalContactPhone,
-            contactEmail: finalContactEmail,
-            checkInDate: reqCheckIn,
-            checkOutDate: reqCheckOut,
-            status: "PENDING",
-            subtotal: subtotalDecimal,
-            totalAmount: subtotalDecimal,
-            specialRequest: specialRequest ? specialRequest.trim() : null,
-            expiresAt,
-          },
-        });
-
-        await tx.bookingRoom.createMany({
-          data: bookingRoomsData.map((br) => ({
-            ...br,
-            bookingId: createdBooking.id,
-          })),
-        });
-
-        const responseData = {
-          id: createdBooking.id,
-          bookingNumber: createdBooking.bookingNumber,
-          userId: createdBooking.userId,
-          status: createdBooking.status,
-          contactName: createdBooking.contactName,
-          contactPhone: createdBooking.contactPhone,
-          contactEmail: createdBooking.contactEmail,
-          checkIn: checkIn,
-          checkOut: checkOut,
-          nights,
-          guestCount,
-          subtotal: Number(subtotalDecimal.toFixed(2)),
-          totalAmount: Number(subtotalDecimal.toFixed(2)),
-          expiresAt: createdBooking.expiresAt.toISOString(),
-          specialRequest: createdBooking.specialRequest,
-          rooms: rooms.map((room) => ({
-            id: room.id,
-            roomNumber: room.roomNumber,
-            name: room.name,
-            pricePerNight: Number(room.pricePerNight),
-            roomType: room.roomType,
-          })),
-        };
-
-        if (idempotencyKey) {
-          const keyExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-          await tx.idempotencyKey.create({
-            data: {
-              userId,
-              key: idempotencyKey,
-              requestHash,
-              responseBody: JSON.stringify(responseData),
-              statusCode: 201,
-              expiresAt: keyExpiresAt,
-            },
-          });
-        }
-
-        return responseData;
-      },
-      {
-        isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
-        timeout: 10000,
+        throw err;
       }
-    );
-    } catch (err) {
-      if (err instanceof AppError) throw err;
-      if (
-        err?.code === "P2002" ||
-        err?.code === "P2028" ||
-        (err?.message && (err.message.includes("lock") || err.message.includes("Lock")))
-      ) {
-        throw new AppError(
-          "One or more selected rooms are no longer available for the requested dates",
-          409,
-          "ROOM_NOT_AVAILABLE"
-        );
-      }
-      throw err;
     }
 
     logger.info(
@@ -453,7 +486,7 @@ export class BookingService {
         where,
         skip,
         take: currentLimit,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
           bookingRooms: {
             include: {
@@ -564,7 +597,7 @@ export class BookingService {
         where,
         skip,
         take: currentLimit,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
           user: {
             select: { id: true, name: true, email: true, phone: true },

@@ -25,4 +25,19 @@ async function startServer() {
   }
 }
 
+async function gracefulShutdown(signal) {
+  logger.info({ signal }, "Received shutdown signal, disconnecting database...");
+  try {
+    await prisma.$disconnect();
+    logger.info("Database connection closed cleanly.");
+    process.exit(0);
+  } catch (err) {
+    logger.error({ err }, "Error during database disconnection");
+    process.exit(1);
+  }
+}
+0
+process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
 startServer();

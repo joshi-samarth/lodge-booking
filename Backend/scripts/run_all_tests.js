@@ -17,6 +17,7 @@ const testFiles = [
   "tests/b13_admin_analytics.test.js",
   "tests/b14_reporting_csv_exports.test.js",
   "tests/b15_security_hardening.test.js",
+  "tests/b16_database_optimization.test.js",
 ];
 
 const results = [];

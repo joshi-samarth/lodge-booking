@@ -382,11 +382,16 @@ model Booking {
   review       Review?
 
   @@index([userId, createdAt])
+  @@index([userId, status, createdAt])
   @@index([status])
+  @@index([status, checkInDate, checkOutDate])
   @@index([stayStatus])
+  @@index([stayStatus, createdAt])
   @@index([status, expiresAt])
   @@index([checkInDate, checkOutDate])
   @@index([confirmedAt])
+  @@index([createdAt])
+  @@index([cancelledAt])
 }
 
 // ======================================================
@@ -446,6 +451,7 @@ model Payment {
   refunds Refund[]
 
   @@index([bookingId, status])
+  @@index([status, capturedAt])
   @@index([createdAt])
   @@index([capturedAt])
 }
@@ -495,6 +501,7 @@ model Refund {
 
   @@index([paymentId])
   @@index([status])
+  @@index([status, completedAt])
   @@index([completedAt])
 }
 
@@ -587,4 +594,5 @@ model NotificationOutbox {
   @@index([status, nextAttemptAt])
   @@index([aggregateType, aggregateId])
   @@index([eventType])
+  @@index([eventType, createdAt])
 }

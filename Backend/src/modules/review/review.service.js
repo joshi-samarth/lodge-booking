@@ -192,7 +192,7 @@ export class ReviewService {
         where,
         skip,
         take: currentLimit,
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         include: {
           user: {
             select: {
