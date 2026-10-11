@@ -415,6 +415,32 @@ export class BookingService {
         );
         break; // Success
       } catch (err) {
+        if (idempotencyKey) {
+          try {
+            const committedKey = await prisma.idempotencyKey.findUnique({
+              where: {
+                userId_key: {
+                  userId,
+                  key: idempotencyKey,
+                },
+              },
+            });
+            if (committedKey && committedKey.requestHash === requestHash) {
+              logger.info(
+                { event: "booking.idempotency.concurrent_hit", userId, idempotencyKey },
+                "Returning committed booking response for concurrent idempotent request"
+              );
+              return {
+                statusCode: committedKey.statusCode,
+                data: JSON.parse(committedKey.responseBody),
+                isIdempotentResponse: true,
+              };
+            }
+          } catch {
+            // Ignore DB lookup error and proceed to normal error handling
+          }
+        }
+
         if (err instanceof AppError) throw err;
         if (isRetryableTransactionError(err) && attempt < MAX_RETRIES) {
           logger.warn(
@@ -1418,6 +1444,54 @@ export class BookingService {
         timeout: 10000,
       }
     );
+  }
+
+  /**
+   * Identifies and transitions expired PENDING booking holds to CANCELLED.
+   * Idempotent and concurrency-safe.
+   * @param {Date} [referenceTime=new Date()]
+   */
+  async expirePendingHolds(referenceTime = new Date()) {
+    const expiredPendingBookings = await prisma.booking.findMany({
+      where: {
+        status: "PENDING",
+        expiresAt: { lt: referenceTime },
+      },
+      select: { id: true, bookingNumber: true },
+    });
+
+    if (expiredPendingBookings.length === 0) {
+      return { expiredCount: 0, expiredBookingIds: [] };
+    }
+
+    const expiredBookingIds = expiredPendingBookings.map((b) => b.id);
+
+    // Atomically transition status to CANCELLED and record expiration metadata
+    const updateResult = await prisma.booking.updateMany({
+      where: {
+        id: { in: expiredBookingIds },
+        status: "PENDING",
+      },
+      data: {
+        status: "CANCELLED",
+        cancelledAt: referenceTime,
+        cancellationReason: "Reservation hold expired automatically due to payment timeout",
+      },
+    });
+
+    logger.info(
+      {
+        event: "booking.holds.expired",
+        count: updateResult.count,
+        bookingIds: expiredBookingIds,
+      },
+      `Expired ${updateResult.count} unconfirmed booking holds`
+    );
+
+    return {
+      expiredCount: updateResult.count,
+      expiredBookingIds,
+    };
   }
 }
 

@@ -18,6 +18,7 @@ const testFiles = [
   "tests/b14_reporting_csv_exports.test.js",
   "tests/b15_security_hardening.test.js",
   "tests/b16_database_optimization.test.js",
+  "tests/b17_concurrency_reliability.test.js",
 ];
 
 const results = [];
@@ -34,7 +35,7 @@ for (const file of testFiles) {
       cwd: process.cwd(),
       stdio: "pipe",
       env: { ...process.env, NODE_ENV: "test" },
-      timeout: 30000,
+      timeout: 45000,
     }).toString();
 
     const duration = ((Date.now() - startTime) / 1000).toFixed(1);

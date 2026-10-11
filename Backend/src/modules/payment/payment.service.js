@@ -799,14 +799,22 @@ export class PaymentService {
     }
 
     // Save WebhookEvent record for idempotency
-    await prisma.webhookEvent.create({
-      data: {
-        eventId,
-        eventType,
-        payload: payloadText,
-        status: "PROCESSED",
-      },
-    });
+    try {
+      await prisma.webhookEvent.create({
+        data: {
+          eventId,
+          eventType,
+          payload: payloadText,
+          status: "PROCESSED",
+        },
+      });
+    } catch (err) {
+      if (err.code === "P2002") {
+        logger.info({ event: "webhook.concurrent_duplicate_caught", eventId }, "Concurrent duplicate webhook caught by unique constraint");
+        return { success: true, duplicate: true, eventId, eventType };
+      }
+      throw err;
+    }
 
     return { success: true, eventId, eventType };
   }
@@ -872,17 +880,30 @@ export class PaymentService {
 
     const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
 
-    // Persist Refund record in DB
-    const createdRefund = await prisma.refund.create({
-      data: {
-        paymentId: payment.id,
-        amount: new Prisma.Decimal(targetRefundAmount.toString()),
-        refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
-        status: isProcessed ? "SUCCESS" : "PENDING",
-        completedAt: isProcessed ? new Date() : null,
-        providerRefundId: razorpayRefund.id,
-        reason: refundReasonText,
-      },
+    // Persist Refund record atomically inside transaction with row-level payment locking
+    const createdRefund = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT id FROM Payment WHERE id = ${payment.id} FOR UPDATE`;
+
+      const currentRefunds = await tx.refund.findMany({
+        where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
+      });
+
+      const currentTotalRefunded = currentRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+      if (currentTotalRefunded + targetRefundAmount > totalCaptured) {
+        throw new AppError("Concurrent refund conflict: total refunds would exceed captured payment", 409);
+      }
+
+      return await tx.refund.create({
+        data: {
+          paymentId: payment.id,
+          amount: new Prisma.Decimal(targetRefundAmount.toString()),
+          refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
+          status: isProcessed ? "SUCCESS" : "PENDING",
+          completedAt: isProcessed ? new Date() : null,
+          providerRefundId: razorpayRefund.id,
+          reason: refundReasonText,
+        },
+      });
     });
 
     // Enqueue REFUND_INITIATED event
