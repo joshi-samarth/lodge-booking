@@ -9,17 +9,21 @@ import { config } from "../config/index.js";
  */
 export const generateAccessToken = (payload) => {
   return jwt.sign(payload, config.jwt.accessSecret, {
+    algorithm: "HS256",
     expiresIn: config.jwt.accessExpiresIn,
   });
 };
 
 /**
  * Verifies a JWT access token.
+ * Explicitly pins allowed algorithm to HS256 to prevent algorithm confusion attacks.
  * @param {string} token
  * @returns {Object} Decoded payload
  */
 export const verifyAccessToken = (token) => {
-  return jwt.verify(token, config.jwt.accessSecret);
+  return jwt.verify(token, config.jwt.accessSecret, {
+    algorithms: ["HS256"],
+  });
 };
 
 /**
@@ -44,12 +48,15 @@ export const hashRefreshToken = (token) => {
 
 /**
  * Returns configuration options for the HttpOnly refresh token cookie.
+ * In production HTTPS with cross-site frontend/backend, SameSite=None and Secure=true are enforced.
+ * In development, SameSite=Lax and Secure=false allow standard localhost interactions.
+ * The cookie path is strictly narrowed to /auth to prevent transmission on unrelated API requests.
  * @returns {Object} Cookie options object
  */
 export const getRefreshCookieOptions = () => ({
   httpOnly: true,
   secure: config.nodeEnv === "production",
-  sameSite: "lax",
-  path: "/",
+  sameSite: config.nodeEnv === "production" ? "none" : "lax",
+  path: "/auth",
   maxAge: config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000,
 });

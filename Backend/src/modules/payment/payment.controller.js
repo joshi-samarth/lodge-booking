@@ -55,11 +55,13 @@ export class PaymentController {
     try {
       const signature = req.headers["x-razorpay-signature"];
       const rawBody = req.rawBody || Buffer.from(JSON.stringify(req.body));
+      const webhookEventId = req.headers["x-razorpay-event-id"];
 
       const result = await paymentService.processRazorpayWebhook({
         rawBody,
         signature,
         payload: req.body,
+        webhookEventId,
       });
 
       return res.status(200).json({

@@ -20,8 +20,8 @@ export class ReviewService {
       throw new AppError("Booking not found", 404);
     }
 
-    // 2. Ownership check
-    if (booking.userId !== user.id && user.role !== "ADMIN") {
+    // 2. Ownership check: Only the verified guest who booked may write a review
+    if (booking.userId !== user.id) {
       throw new AppError("You are not authorized to review this booking", 403);
     }
 
@@ -67,7 +67,8 @@ export class ReviewService {
       throw new AppError("Review not found", 404);
     }
 
-    if (existing.userId !== user.id && user.role !== "ADMIN") {
+    // Only the authoring customer may edit their review content
+    if (existing.userId !== user.id) {
       throw new AppError("You are not authorized to edit this review", 403);
     }
 

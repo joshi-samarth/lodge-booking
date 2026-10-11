@@ -3,6 +3,7 @@ import { bookingController } from "./booking.controller.js";
 import { paymentController } from "../payment/payment.controller.js";
 import { authenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
+import { bookingLimiter, paymentLimiter } from "../../middlewares/rateLimiter.middleware.js";
 import {
   createBookingSchema,
   getUserBookingsSchema,
@@ -26,6 +27,7 @@ export const adminBookingRouter = Router();
 router.post(
   "/",
   authenticate,
+  bookingLimiter,
   validateRequest(createBookingSchema),
   bookingController.createBooking
 );
@@ -153,6 +155,7 @@ router.get(
 router.post(
   "/:bookingId/payment-order",
   authenticate,
+  paymentLimiter,
   validateRequest(createPaymentOrderSchema),
   paymentController.createPaymentOrder
 );

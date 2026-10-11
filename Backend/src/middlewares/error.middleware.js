@@ -6,8 +6,12 @@ export const notFoundHandler = (req, _res, next) => {
 };
 
 export const errorHandler = (err, req, res, _next) => {
-  const statusCode = err instanceof AppError ? err.statusCode : 500;
-  const message = err.message || "Internal Server Error";
+  const isProd = process.env.NODE_ENV === "production";
+  const statusCode = err instanceof AppError ? err.statusCode : (err.status || 500);
+  // In production, mask unexpected internal 500 error messages to prevent DB/system disclosure
+  const message = err instanceof AppError
+    ? err.message
+    : (isProd && statusCode === 500 ? "Internal Server Error" : (err.message || "Internal Server Error"));
   const errors = err instanceof AppError ? err.errors : undefined;
 
   logger.error({
@@ -15,11 +19,11 @@ export const errorHandler = (err, req, res, _next) => {
     method: req.method,
     url: req.originalUrl,
     statusCode,
-    message,
+    message: err.message,
     err: {
       name: err.name,
       message: err.message,
-      stack: process.env.NODE_ENV === "development" ? err.stack : undefined,
+      stack: !isProd ? err.stack : undefined,
     },
   });
 

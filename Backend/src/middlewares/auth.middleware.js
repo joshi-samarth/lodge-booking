@@ -18,7 +18,15 @@ export const authenticate = (req, _res, next) => {
   try {
     const payload = verifyAccessToken(token);
 
-    if (!payload || !payload.sub || !payload.role) {
+    if (
+      !payload ||
+      typeof payload !== "object" ||
+      !payload.sub ||
+      typeof payload.sub !== "string" ||
+      !payload.role ||
+      typeof payload.role !== "string" ||
+      !["CUSTOMER", "ADMIN"].includes(payload.role)
+    ) {
       return next(new AppError("Invalid access token payload", 401));
     }
 
@@ -49,7 +57,13 @@ export const optionalAuthenticate = (req, _res, next) => {
   try {
     const payload = verifyAccessToken(token);
 
-    if (payload && payload.sub && payload.role) {
+    if (
+      payload &&
+      typeof payload === "object" &&
+      typeof payload.sub === "string" &&
+      typeof payload.role === "string" &&
+      ["CUSTOMER", "ADMIN"].includes(payload.role)
+    ) {
       req.user = {
         id: payload.sub,
         role: payload.role,

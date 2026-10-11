@@ -15,12 +15,14 @@ const testFiles = [
   "tests/b11_notification_outbox.test.js",
   "tests/b12_review_management.test.js",
   "tests/b13_admin_analytics.test.js",
+  "tests/b14_reporting_csv_exports.test.js",
+  "tests/b15_security_hardening.test.js",
 ];
 
 const results = [];
 
 console.log("==============================================================");
-console.log("🧪 RUNNING COMPREHENSIVE AUTOMATED TEST SUITE (DAYS 1-4)");
+console.log("🧪 RUNNING COMPREHENSIVE AUTOMATED TEST SUITE (DAYS 1-6)");
 console.log("==============================================================\n");
 
 for (const file of testFiles) {

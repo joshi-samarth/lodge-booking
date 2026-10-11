@@ -2,6 +2,7 @@ import { Router } from "express";
 import { paymentController } from "./payment.controller.js";
 import { authenticate, authorizeRoles } from "../../middlewares/auth.middleware.js";
 import { validateRequest } from "../../middlewares/validate.middleware.js";
+import { paymentLimiter } from "../../middlewares/rateLimiter.middleware.js";
 import {
   verifyPaymentSchema,
   webhookSchema,
@@ -21,6 +22,7 @@ const adminPaymentRouter = Router();
 paymentRouter.post(
   "/verify",
   authenticate,
+  paymentLimiter,
   validateRequest(verifyPaymentSchema),
   paymentController.verifyPayment
 );

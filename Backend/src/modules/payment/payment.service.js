@@ -669,7 +669,7 @@ export class PaymentService {
   /**
    * Process incoming Razorpay Webhooks idempotently
    */
-  async processRazorpayWebhook({ rawBody, signature, payload }) {
+  async processRazorpayWebhook({ rawBody, signature, payload, webhookEventId }) {
     // 1. Verify webhook signature
     const isValid = razorpayClient.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
@@ -679,7 +679,14 @@ export class PaymentService {
 
     const body = payload || {};
     const eventType = body.event;
-    const eventId = body.payload?.payment?.entity?.id || body.payload?.refund?.entity?.id || `${eventType}_${Date.now()}`;
+    const eventId =
+      webhookEventId ||
+      body.event_id ||
+      body.id ||
+      body.payload?.payment?.entity?.id ||
+      body.payload?.refund?.entity?.id ||
+      body.payload?.order?.entity?.id ||
+      `${eventType}_${body.created_at || "event"}`;
     const payloadText = JSON.stringify(body);
 
     // 2. Check Idempotency via WebhookEvent table

@@ -55,6 +55,24 @@ export function validateConfig() {
   if (!process.env.JWT_ACCESS_SECRET) missingVars.push("JWT_ACCESS_SECRET");
   if (!config.googleClientId) missingVars.push("GOOGLE_CLIENT_ID");
 
+  if (config.nodeEnv === "production") {
+    const prodMissing = [];
+    if (!process.env.DATABASE_URL) prodMissing.push("DATABASE_URL");
+    if (!process.env.OTP_SECRET || config.otpSecret === "default_otp_secret_key_change_in_production") {
+      prodMissing.push("OTP_SECRET (default development secret prohibited)");
+    }
+    if (!process.env.JWT_ACCESS_SECRET || config.jwt.accessSecret === "default_jwt_access_secret_change_in_production") {
+      prodMissing.push("JWT_ACCESS_SECRET (default development secret prohibited)");
+    }
+    if (!config.googleClientId) prodMissing.push("GOOGLE_CLIENT_ID");
+
+    if (prodMissing.length > 0) {
+      const errMessage = `FATAL: Production configuration validation failed. Insecure or missing secrets: ${prodMissing.join(", ")}`;
+      logger.error({ event: "config.production_validation_failed", prodMissing }, errMessage);
+      throw new Error(errMessage);
+    }
+  }
+
   const { cloudName, apiKey, apiSecret } = config.cloudinary;
   if (!cloudName || !apiKey || !apiSecret) {
     logger.warn(

@@ -19,24 +19,40 @@ import reviewRoutes, { adminReviewRouter } from "./modules/review/review.routes.
 import analyticsRouter from "./modules/analytics/analytics.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
+import helmet from "helmet";
+import { AppError } from "./utils/appError.js";
+import { apiLimiter } from "./middlewares/rateLimiter.middleware.js";
+
 const app = express();
 
+app.disable("x-powered-by");
+app.set("trust proxy", 1);
+
 app.use(httpLogger);
+
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+    contentSecurityPolicy: false,
+  })
+);
+
+app.use(apiLimiter);
 
 const allowedOrigins = [
   config.frontendUrl,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "http://localhost:3000",
-];
+].filter(Boolean);
 
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin) || config.nodeEnv === "development") {
+      if (!origin || allowedOrigins.includes(origin)) {
         callback(null, true);
       } else {
-        callback(new Error("CORS policy violation"), false);
+        callback(new AppError("CORS policy violation: Origin not allowed", 403), false);
       }
     },
     credentials: true,
@@ -45,11 +61,13 @@ app.use(
 
 app.use(
   express.json({
+    limit: "1mb",
     verify: (req, _res, buf) => {
       req.rawBody = buf;
     },
   })
 );
+app.use(express.urlencoded({ extended: true, limit: "1mb" }));
 app.use(cookieParser());
 
 // Health endpoint

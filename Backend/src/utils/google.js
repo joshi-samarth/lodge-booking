@@ -24,8 +24,11 @@ export const verifyGoogleToken = async (credentialToken) => {
     "Verifying Google ID token credential..."
   );
 
-  // Support mock tokens for deterministic offline testing
+  // Support mock tokens for deterministic offline testing only
   if (rawToken && rawToken.startsWith("mock_google_token_")) {
+    if (config.nodeEnv === "production") {
+      throw new Error("Mock Google tokens are strictly prohibited in production environment");
+    }
     logger.info(
       { event: "auth.google.verification.success", mode: "mock" },
       "Google ID token verified (mock mode)."

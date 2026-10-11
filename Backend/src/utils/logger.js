@@ -25,6 +25,12 @@ const redactPaths = [
   "headers.cookie",
   "req.headers.authorization",
   "req.headers.cookie",
+  "razorpay_signature",
+  "razorpaySignature",
+  "signature",
+  "keySecret",
+  "webhookSecret",
+  "apiSecret",
   "*.password",
   "*.confirmPassword",
   "*.newPassword",
@@ -37,6 +43,12 @@ const redactPaths = [
   "*.idToken",
   "*.pass",
   "*.emailPass",
+  "*.razorpay_signature",
+  "*.razorpaySignature",
+  "*.signature",
+  "*.keySecret",
+  "*.webhookSecret",
+  "*.apiSecret",
 ];
 
 export const logger = pino({
