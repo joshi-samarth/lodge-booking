@@ -362,6 +362,8 @@ model Booking {
   cancelledAt        DateTime?
   cancellationReason String?   @db.Text
 
+  confirmedAt DateTime?
+
   checkedInAt  DateTime?
   checkedOutAt DateTime?
   noShowAt     DateTime?
@@ -384,6 +386,7 @@ model Booking {
   @@index([stayStatus])
   @@index([status, expiresAt])
   @@index([checkInDate, checkOutDate])
+  @@index([confirmedAt])
 }
 
 // ======================================================
@@ -434,6 +437,8 @@ model Payment {
   providerOrderId   String? @unique
   providerPaymentId String? @unique
 
+  capturedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -442,6 +447,7 @@ model Payment {
 
   @@index([bookingId, status])
   @@index([createdAt])
+  @@index([capturedAt])
 }
 
 // ======================================================
@@ -480,6 +486,8 @@ model Refund {
   providerRefundId String? @unique
   reason           String? @db.Text
 
+  completedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -487,6 +495,7 @@ model Refund {
 
   @@index([paymentId])
   @@index([status])
+  @@index([completedAt])
 }
 
 // ======================================================

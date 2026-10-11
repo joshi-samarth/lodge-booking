@@ -22,6 +22,8 @@ import ProfilePage from './pages/user/ProfilePage.jsx';
 import MyBookingsPage from './pages/user/MyBookingsPage.jsx';
 import BookingDetailsPage from './pages/user/BookingDetailsPage.jsx';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage.jsx';
+import AdminAnalyticsDashboardPage from './pages/admin/AdminAnalyticsDashboardPage.jsx';
+import AdminReportsPage from './pages/admin/AdminReportsPage.jsx';
 import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx';
 import AdminStayOperationsPage from './pages/admin/AdminStayOperationsPage.jsx';
 import AdminBookingDetailsPage from './pages/admin/AdminBookingDetailsPage.jsx';
@@ -97,6 +99,8 @@ export default function App() {
               <Route element={<AdminRoute />}>
                 <Route element={<AdminLayout />}>
                   <Route path="/admin" element={<AdminDashboardPage />} />
+                  <Route path="/admin/analytics" element={<AdminAnalyticsDashboardPage />} />
+                  <Route path="/admin/reports" element={<AdminReportsPage />} />
                   <Route path="/admin/stays" element={<AdminStayOperationsPage />} />
                   <Route path="/admin/bookings" element={<AdminBookingsPage />} />
                   <Route path="/admin/bookings/:bookingId" element={<AdminBookingDetailsPage />} />

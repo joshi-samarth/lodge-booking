@@ -40,15 +40,8 @@ export default function AdminLodgePage() {
     enabled: Boolean(lodgeId),
   });
 
-  // Populate amenity selections when fetched
-  useEffect(() => {
-    if (lodgeAmenitiesData?.data && userSelectedAmenityIds === null) {
-      const fetchedIds = lodgeAmenitiesData.data.map((a) => a.id);
-      setUserSelectedAmenityIds(fetchedIds);
-    }
-  }, [lodgeAmenitiesData, userSelectedAmenityIds]);
-
-  const selectedAmenityIds = userSelectedAmenityIds ?? [];
+  const selectedAmenityIds =
+    userSelectedAmenityIds ?? (lodgeAmenitiesData?.data?.map((a) => a.id) ?? []);
 
   const {
     register,

@@ -15,6 +15,8 @@ export default [
         clearTimeout: "readonly",
         setInterval: "readonly",
         clearInterval: "readonly",
+        setImmediate: "readonly",
+        clearImmediate: "readonly",
         fetch: "readonly",
         URL: "readonly",
         Error: "readonly",

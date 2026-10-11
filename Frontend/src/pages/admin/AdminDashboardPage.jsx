@@ -90,14 +90,24 @@ export default function AdminDashboardPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-serif font-bold text-forest-950">Reservation Status Overview</h2>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate('/admin/bookings')}
-            className="text-xs py-1.5 px-3 border-sand"
-          >
-            View All Reservations &rarr;
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => navigate('/admin/analytics')}
+              className="text-xs py-1.5 px-3 bg-forest text-ivory hover:bg-[#19342C]"
+            >
+              📊 View Analytics & Trends &rarr;
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/admin/bookings')}
+              className="text-xs py-1.5 px-3 border-sand"
+            >
+              View All Reservations &rarr;
+            </Button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

@@ -14,6 +14,7 @@ const testFiles = [
   "tests/b10_stay_management.test.js",
   "tests/b11_notification_outbox.test.js",
   "tests/b12_review_management.test.js",
+  "tests/b13_admin_analytics.test.js",
 ];
 
 const results = [];

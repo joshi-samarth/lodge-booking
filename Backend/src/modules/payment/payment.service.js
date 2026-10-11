@@ -468,6 +468,7 @@ export class PaymentService {
             data: {
               status: "SUCCESS",
               providerPaymentId,
+              capturedAt: now,
             },
           });
 
@@ -494,6 +495,7 @@ export class PaymentService {
             data: {
               status: "SUCCESS",
               providerPaymentId,
+              capturedAt: now,
             },
           });
 
@@ -528,7 +530,7 @@ export class PaymentService {
         if (overlappingBlock) {
           await tx.payment.updateMany({
             where: { id: paymentId },
-            data: { status: "SUCCESS", providerPaymentId },
+            data: { status: "SUCCESS", providerPaymentId, capturedAt: now },
           });
 
           await tx.refund.create({
@@ -566,7 +568,7 @@ export class PaymentService {
         if (overlappingBooking) {
           await tx.payment.updateMany({
             where: { id: paymentId },
-            data: { status: "SUCCESS", providerPaymentId },
+            data: { status: "SUCCESS", providerPaymentId, capturedAt: now },
           });
 
           await tx.refund.create({
@@ -591,7 +593,7 @@ export class PaymentService {
         // All checks pass: Atomically confirm booking and update Payment status to SUCCESS
         await tx.booking.update({
           where: { id: bookingId },
-          data: { status: "CONFIRMED" },
+          data: { status: "CONFIRMED", confirmedAt: now },
         });
 
         await tx.payment.updateMany({
@@ -599,6 +601,7 @@ export class PaymentService {
           data: {
             status: "SUCCESS",
             providerPaymentId,
+            capturedAt: now,
           },
         });
 
@@ -731,7 +734,7 @@ export class PaymentService {
 
         await prisma.refund.updateMany({
           where: { providerRefundId },
-          data: { status: "SUCCESS" },
+          data: { status: "SUCCESS", completedAt: new Date() },
         });
 
         for (const ref of refundsToUpdate) {
@@ -860,13 +863,16 @@ export class PaymentService {
 
     const refundPercentage = Number(((targetRefundAmount / totalCaptured) * 100).toFixed(2));
 
+    const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
+
     // Persist Refund record in DB
     const createdRefund = await prisma.refund.create({
       data: {
         paymentId: payment.id,
         amount: new Prisma.Decimal(targetRefundAmount.toString()),
         refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
-        status: razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed" ? "SUCCESS" : "PENDING",
+        status: isProcessed ? "SUCCESS" : "PENDING",
+        completedAt: isProcessed ? new Date() : null,
         providerRefundId: razorpayRefund.id,
         reason: refundReasonText,
       },

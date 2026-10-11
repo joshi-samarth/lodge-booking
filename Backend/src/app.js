@@ -16,6 +16,7 @@ import bookingRoutes, { adminBookingRouter } from "./modules/booking/booking.rou
 import { paymentRouter, webhookRouter, adminPaymentRouter } from "./modules/payment/payment.routes.js";
 import { notificationAdminRouter } from "./modules/notification/notification.routes.js";
 import reviewRoutes, { adminReviewRouter } from "./modules/review/review.routes.js";
+import analyticsRouter from "./modules/analytics/analytics.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -77,6 +78,7 @@ app.use("/admin", adminPaymentRouter);
 app.use("/admin", adminBookingRouter);
 app.use("/admin", notificationAdminRouter);
 app.use("/admin", adminReviewRouter);
+app.use("/admin/analytics", analyticsRouter);
 app.use("/reviews", reviewRoutes);
 
 app.use(notFoundHandler);
