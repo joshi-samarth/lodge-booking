@@ -9,6 +9,7 @@ import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
+import { Search, Lock, AlertTriangle, CheckCircle2, XCircle, Clock, AlertCircle } from 'lucide-react';
 
 const DEV_EMAIL_SIMULATED = import.meta.env.DEV && (import.meta.env.VITE_EMAIL_PROVIDER === 'console' || !import.meta.env.VITE_EMAIL_PROVIDER);
 
@@ -63,7 +64,15 @@ export default function BookingConfirmationPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
         <EmptyState
-          icon={is404 ? '🔍' : is401 ? '🔒' : '⚠️'}
+          icon={
+            is404 ? (
+              <Search className="w-8 h-8 text-[#B78A50]" />
+            ) : is401 ? (
+              <Lock className="w-8 h-8 text-[#B78A50]" />
+            ) : (
+              <AlertTriangle className="w-8 h-8 text-amber-600" />
+            )
+          }
           title={is404 ? 'Booking Not Found' : is401 ? 'Session Expired' : 'Unable to Load Booking'}
           description={
             errMsg ||
@@ -120,11 +129,9 @@ export default function BookingConfirmationPage() {
       return (
         <Card className="p-8 text-center space-y-4 border-emerald-200 bg-gradient-to-br from-emerald-50 to-[#FAF8F4] shadow-xl">
           <div
-            role="img"
-            aria-label="Booking confirmed"
-            className="w-20 h-20 rounded-full bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto text-3xl font-bold shadow-xl shadow-[#23473D]/25 select-none"
+            className="w-20 h-20 rounded-full bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto shadow-xl shadow-[#23473D]/25 select-none"
           >
-            ✓
+            <CheckCircle2 className="w-10 h-10 text-[#FAF8F4]" />
           </div>
           <div>
             <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest block">
@@ -194,8 +201,8 @@ export default function BookingConfirmationPage() {
     if (isCancelled) {
       return (
         <Card className="p-8 text-center space-y-4 border-rose-200 bg-rose-50/50 shadow-md">
-          <div role="img" aria-label="Booking cancelled" className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-3xl">
-            🚫
+          <div className="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+            <XCircle className="w-8 h-8 text-rose-600" />
           </div>
           <div>
             <BookingStatusBadge status="CANCELLED" type="booking" />
@@ -221,8 +228,8 @@ export default function BookingConfirmationPage() {
     if (isExpired) {
       return (
         <Card className="p-8 text-center space-y-4 border-slate-200 bg-slate-50 shadow-md">
-          <div role="img" aria-label="Booking expired" className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto text-3xl">
-            ⌛
+          <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto">
+            <Clock className="w-8 h-8 text-slate-500" />
           </div>
           <div>
             <Badge variant="neutral">Hold Expired</Badge>
@@ -243,8 +250,8 @@ export default function BookingConfirmationPage() {
     // Catch-all for any other status
     return (
       <Card className="p-8 text-center space-y-4 border-slate-200 bg-slate-50/50 shadow-md">
-        <div role="img" aria-label="Booking status unknown" className="w-16 h-16 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto text-2xl font-bold">
-          ⚠️
+        <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+          <AlertCircle className="w-8 h-8 text-slate-600" />
         </div>
         <div>
           <BookingStatusBadge status={booking.status} type="booking" />
@@ -372,6 +379,37 @@ export default function BookingConfirmationPage() {
             <span className="text-xl font-black">{formatCurrency(booking.totalAmount)}</span>
           </div>
         </div>
+
+        {/* Cancellation Policy Snapshot Terms */}
+        {booking.cancellationPolicy && (
+          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-[#EDE6DB]/60 pb-2">
+              <span className="font-bold text-[#23473D] uppercase text-[11px] tracking-wider">
+                Cancellation &amp; Refund Terms
+              </span>
+              <span className="text-[10px] text-[#717A74]">
+                {booking.cancellationPolicy.isConfigured ? 'Policy Sealed' : 'Standard Terms'}
+              </span>
+            </div>
+            {booking.cancellationPolicy.rules?.length > 0 ? (
+              <div className="space-y-1.5">
+                {booking.cancellationPolicy.rules.map((rule, idx) => (
+                  <div key={idx} className="flex justify-between items-center text-[#252A27]">
+                    <span>Cancel at least {rule.minHoursBeforeCheckIn} hours before check-in:</span>
+                    <span className="font-bold text-[#23473D]">{rule.refundPercentage}% Refund</span>
+                  </div>
+                ))}
+                <p className="text-[11px] text-[#717A74] pt-1 italic">
+                  Check-in time is calculated in lodge local timezone (Asia/Kolkata).
+                </p>
+              </div>
+            ) : (
+              <p className="text-[#717A74] italic">
+                Reservations are non-refundable once confirmed unless an authorized exception is approved.
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Quick Actions */}
         <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center sm:justify-end">

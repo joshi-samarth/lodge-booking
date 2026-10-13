@@ -8,6 +8,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import { RefreshCw, Key, DoorOpen, AlertTriangle, RotateCcw, XCircle, DollarSign, AlertCircle } from 'lucide-react';
 
 export default function AdminBookingDetailsPage() {
   const { bookingId } = useParams();
@@ -180,7 +181,7 @@ export default function AdminBookingDetailsPage() {
   // Flatten refunds from payments or direct booking refunds if available
   const existingRefunds = payments.flatMap((p) => p.refunds || []);
   const totalRefunded = existingRefunds
-    .filter((r) => r.status === 'PROCESSED' || r.status === 'PENDING')
+    .filter((r) => r.status === 'PROCESSED' || r.status === 'SUCCESS' || r.status === 'PENDING')
     .reduce((sum, r) => sum + Number(r.amount), 0);
 
   const maxRefundable = Math.max(0, capturedAmount - totalRefunded);
@@ -252,9 +253,9 @@ export default function AdminBookingDetailsPage() {
               type="button"
               variant="outline"
               onClick={() => refetchBooking()}
-              className="text-xs py-1.5 px-3 border-sand"
+              className="text-xs py-1.5 px-3 border-sand inline-flex items-center gap-1.5"
             >
-              🔄 Refresh Details
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh Details
             </Button>
           </div>
         </div>
@@ -337,9 +338,9 @@ export default function AdminBookingDetailsPage() {
                 variant="primary"
                 onClick={() => checkInMutation.mutate({})}
                 disabled={checkInMutation.isLoading}
-                className="text-xs py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white"
+                className="text-xs py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-1.5"
               >
-                {checkInMutation.isLoading ? 'Checking In...' : '🔑 Check In Guest'}
+                <Key className="w-3.5 h-3.5" /> {checkInMutation.isLoading ? 'Checking In...' : 'Check In Guest'}
               </Button>
             )}
 
@@ -349,9 +350,9 @@ export default function AdminBookingDetailsPage() {
                 variant="primary"
                 onClick={() => checkOutMutation.mutate({})}
                 disabled={checkOutMutation.isLoading}
-                className="text-xs py-1.5 px-3 bg-forest-900 hover:bg-forest-950 text-white"
+                className="text-xs py-1.5 px-3 bg-forest-900 hover:bg-forest-950 text-white inline-flex items-center gap-1.5"
               >
-                {checkOutMutation.isLoading ? 'Checking Out...' : '🚪 Check Out Guest'}
+                <DoorOpen className="w-3.5 h-3.5" /> {checkOutMutation.isLoading ? 'Checking Out...' : 'Check Out Guest'}
               </Button>
             )}
 
@@ -361,9 +362,9 @@ export default function AdminBookingDetailsPage() {
                 variant="outline"
                 onClick={() => noShowMutation.mutate({ reason: 'Admin marked no-show from booking details' })}
                 disabled={noShowMutation.isLoading}
-                className="text-xs py-1.5 px-3 border-amber-300 text-amber-900 hover:bg-amber-50"
+                className="text-xs py-1.5 px-3 border-amber-300 text-amber-900 hover:bg-amber-50 inline-flex items-center gap-1.5"
               >
-                {noShowMutation.isLoading ? 'Marking...' : '⚠️ Mark No-Show'}
+                <AlertTriangle className="w-3.5 h-3.5" /> {noShowMutation.isLoading ? 'Marking...' : 'Mark No-Show'}
               </Button>
             )}
           </div>
@@ -483,9 +484,10 @@ export default function AdminBookingDetailsPage() {
               variant="outline"
               onClick={() => reconcileMutation.mutate()}
               disabled={reconcileMutation.isLoading}
-              className="text-xs py-1.5 px-3 border-sand"
+              className="text-xs py-1.5 px-3 border-sand inline-flex items-center gap-1.5"
             >
-              {reconcileMutation.isLoading ? 'Verifying...' : '⚡ Check / Reconcile Status'}
+              <RotateCcw className="w-3.5 h-3.5" />
+              {reconcileMutation.isLoading ? 'Verifying...' : 'Check / Reconcile Status'}
             </Button>
           </div>
         </div>
@@ -552,9 +554,9 @@ export default function AdminBookingDetailsPage() {
               type="button"
               variant="secondary"
               onClick={() => setShowCancelModal(true)}
-              className="text-xs py-1.5 px-3 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+              className="text-xs py-1.5 px-3 bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 inline-flex items-center gap-1.5"
             >
-              🚫 Cancel Reservation
+              <XCircle className="w-3.5 h-3.5" /> Cancel Reservation
             </Button>
           )}
         </div>
@@ -588,9 +590,9 @@ export default function AdminBookingDetailsPage() {
             variant="primary"
             onClick={handleOpenRefundModal}
             disabled={maxRefundable <= 0}
-            className="text-xs py-1.5 px-3"
+            className="text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
           >
-            💸 Initiate Authorized Refund
+            <DollarSign className="w-3.5 h-3.5" /> Initiate Authorized Refund
           </Button>
         </div>
 
@@ -640,17 +642,24 @@ export default function AdminBookingDetailsPage() {
                         {rf.providerRefundId || rf.id}
                       </td>
                       <td className="py-2.5 px-3">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                            rf.status === 'PROCESSED'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : rf.status === 'FAILED'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-amber-100 text-amber-800'
-                          }`}
-                        >
-                          {rf.status === 'PROCESSED' ? 'PROCESSED' : rf.status === 'PENDING' ? 'PROCESSING' : rf.status}
-                        </span>
+                        <div className="flex flex-col gap-1 items-start">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                              rf.status === 'PROCESSED' || rf.status === 'SUCCESS'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : rf.status === 'FAILED'
+                                ? 'bg-rose-100 text-rose-800'
+                                : 'bg-amber-100 text-amber-800'
+                            }`}
+                          >
+                            {rf.status === 'PROCESSED' || rf.status === 'SUCCESS' ? 'SUCCESS' : rf.status === 'PENDING' ? 'PENDING' : rf.status}
+                          </span>
+                          {rf.status === 'PENDING' && !rf.providerRefundId && (
+                            <span className="text-[9px] font-semibold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 inline-flex items-center gap-1">
+                              <AlertCircle className="w-2.5 h-2.5 text-amber-700" /> Pending Dispatch
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="py-2.5 px-3 text-right font-serif font-bold text-forest-950">
                         ₹{Number(rf.amount).toLocaleString('en-IN')}

@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import { ArrowDownRight, ArrowUpRight, Hotel, AlertTriangle, RefreshCw, Key, X } from 'lucide-react';
 
 export default function AdminStayOperationsPage() {
   const navigate = useNavigate();
@@ -137,10 +138,10 @@ export default function AdminStayOperationsPage() {
   };
 
   const tabs = [
-    { id: 'todayArrivals', label: "Today's Arrivals", icon: '🛬' },
-    { id: 'currentlyCheckedIn', label: 'Currently Checked In', icon: '🏨' },
-    { id: 'todayDepartures', label: "Today's Departures", icon: '🛫' },
-    { id: 'noShows', label: 'No-Shows', icon: '⚠️' },
+    { id: 'todayArrivals', label: "Today's Arrivals", Icon: ArrowDownRight },
+    { id: 'currentlyCheckedIn', label: 'Currently Checked In', Icon: Hotel },
+    { id: 'todayDepartures', label: "Today's Departures", Icon: ArrowUpRight },
+    { id: 'noShows', label: 'No-Shows', Icon: AlertTriangle },
   ];
 
   return (
@@ -159,9 +160,10 @@ export default function AdminStayOperationsPage() {
             variant="outline"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="text-xs py-2 px-3 border-sand"
+            className="text-xs py-2 px-3 border-sand inline-flex items-center gap-1.5"
           >
-            {isFetching ? 'Refreshing...' : '🔄 Refresh Stays'}
+            <RefreshCw className="w-3.5 h-3.5" />
+            {isFetching ? 'Refreshing...' : 'Refresh Stays'}
           </Button>
         </div>
       </div>
@@ -181,7 +183,7 @@ export default function AdminStayOperationsPage() {
                 : 'bg-white text-charcoal/80 hover:bg-sand/30 border border-sand'
             }`}
           >
-            <span>{tab.icon}</span>
+            <tab.Icon className="w-3.5 h-3.5" />
             <span>{tab.label}</span>
           </button>
         ))}
@@ -241,8 +243,8 @@ export default function AdminStayOperationsPage() {
           </div>
         ) : bookings.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="w-12 h-12 rounded-full bg-sand/30 text-charcoal/40 flex items-center justify-center mx-auto mb-3 text-xl">
-              🏡
+            <div className="w-12 h-12 rounded-full bg-sand/30 text-charcoal/40 flex items-center justify-center mx-auto mb-3">
+              <Hotel className="w-6 h-6 text-forest-800" />
             </div>
             <h3 className="font-serif font-bold text-forest-950 text-base mb-1">No Guest Stays Found</h3>
             <p className="text-xs text-muted max-w-md mx-auto">
@@ -318,9 +320,9 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="forest"
                             onClick={() => handleOpenCheckIn(b)}
-                            className="text-[11px] py-1 px-2.5"
+                            className="text-[11px] py-1 px-2.5 inline-flex items-center gap-1"
                           >
-                            🏨 Check In
+                            <Hotel className="w-3 h-3" /> Check In
                           </Button>
                         )}
 
@@ -330,9 +332,9 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="secondary"
                             onClick={() => handleOpenCheckOut(b)}
-                            className="text-[11px] py-1 px-2.5 bg-forest-800 text-ivory hover:bg-forest-900"
+                            className="text-[11px] py-1 px-2.5 bg-forest-800 text-ivory hover:bg-forest-900 inline-flex items-center gap-1"
                           >
-                            🔑 Check Out
+                            <Key className="w-3 h-3" /> Check Out
                           </Button>
                         )}
 
@@ -342,9 +344,9 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="outline"
                             onClick={() => handleOpenNoShow(b)}
-                            className="text-[11px] py-1 px-2 border-danger-300 text-danger-700 hover:bg-danger-50"
+                            className="text-[11px] py-1 px-2 border-danger-300 text-danger-700 hover:bg-danger-50 inline-flex items-center gap-1"
                           >
-                            ⚠️ No-Show
+                            <AlertTriangle className="w-3 h-3" /> No-Show
                           </Button>
                         )}
 
@@ -408,9 +410,9 @@ export default function AdminStayOperationsPage() {
               <button
                 type="button"
                 onClick={() => setCheckInModal(null)}
-                className="text-muted hover:text-charcoal text-base"
+                className="text-muted hover:text-charcoal p-1 rounded-md"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -499,9 +501,9 @@ export default function AdminStayOperationsPage() {
               <button
                 type="button"
                 onClick={() => setCheckOutModal(null)}
-                className="text-muted hover:text-charcoal text-base"
+                className="text-muted hover:text-charcoal p-1 rounded-md"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 
@@ -585,9 +587,9 @@ export default function AdminStayOperationsPage() {
               <button
                 type="button"
                 onClick={() => setNoShowModal(null)}
-                className="text-muted hover:text-charcoal text-base"
+                className="text-muted hover:text-charcoal p-1 rounded-md"
               >
-                ✕
+                <X className="w-4 h-4" />
               </button>
             </div>
 

@@ -15,6 +15,7 @@ import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
+import { DoorOpen, CheckCircle2, AlertCircle, Clock, Sparkles, Building, Check, ArrowLeft } from 'lucide-react';
 
 export default function PublicRoomDetailsPage() {
   const { roomId } = useParams();
@@ -135,7 +136,7 @@ export default function PublicRoomDetailsPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon="🚪"
+          icon={<DoorOpen className="w-8 h-8 text-[#B78A50]" />}
           title="Physical Room Not Found"
           description="The room you are looking for is unavailable or has been unlisted."
           actionLabel="Back to Rooms Listing"
@@ -151,8 +152,8 @@ export default function PublicRoomDetailsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-bold text-[#B78A50]">
-            <Link to={`/rooms${currentQueryString ? `?${currentQueryString}` : ''}`} className="hover:underline">
-              ← Browse All Rooms
+            <Link to={`/rooms${currentQueryString ? `?${currentQueryString}` : ''}`} className="hover:underline inline-flex items-center gap-1">
+              <ArrowLeft className="w-3.5 h-3.5" /> Browse All Rooms
             </Link>
             <span>/</span>
             <span className="text-[#717A74]">Room {room.roomNumber}</span>
@@ -190,7 +191,13 @@ export default function PublicRoomDetailsPage() {
             }
             className="py-2.5 px-5 text-xs shadow-md shadow-[#B78A50]/20 font-bold"
           >
-            {isSelected ? '✓ Selected' : hasValidDates && isRoomAvailableForDates === false ? 'Unavailable for Dates' : '+ Select Room'}
+            {isSelected ? (
+              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> Selected</span>
+            ) : hasValidDates && isRoomAvailableForDates === false ? (
+              'Unavailable for Dates'
+            ) : (
+              '+ Select Room'
+            )}
           </Button>
         </div>
       </div>
@@ -218,8 +225,14 @@ export default function PublicRoomDetailsPage() {
           }`}
         >
           <div className="flex items-center gap-3">
-            <span className="text-lg">
-              {isCheckingAvailability ? '⏳' : isRoomAvailableForDates ? '✅' : '❌'}
+            <span className="p-2 rounded-xl bg-white/80 shadow-xs">
+              {isCheckingAvailability ? (
+                <Clock className="w-5 h-5 text-amber-600 animate-spin" />
+              ) : isRoomAvailableForDates ? (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              ) : (
+                <AlertCircle className="w-5 h-5 text-rose-600" />
+              )}
             </span>
             <div>
               <p className="font-bold text-sm">
@@ -250,7 +263,11 @@ export default function PublicRoomDetailsPage() {
               }
               className="text-xs py-2 px-4 flex-shrink-0"
             >
-              {isSelected ? '✓ In Selection' : 'Select Room'}
+              {isSelected ? (
+                <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> In Selection</span>
+              ) : (
+                'Select Room'
+              )}
             </Button>
           )}
         </div>
@@ -328,23 +345,52 @@ export default function PublicRoomDetailsPage() {
             </div>
           </Card>
 
-          {/* Amenities */}
-          {roomAmenities.length > 0 && (
-            <Card className="space-y-3">
-              <h3 className="text-base font-bold text-[#252A27] font-serif">In-Room Amenities</h3>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {roomAmenities.map((amenity) => (
-                  <div
-                    key={amenity.id || amenity.amenityId}
-                    className="flex items-center gap-2 p-2 rounded-lg bg-[#23473D]/5 text-[#23473D] font-bold"
-                  >
-                    <span>✨</span>
-                    <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
+          {/* Amenities Sections */}
+          <div className="space-y-4">
+            {/* In-Room Amenities */}
+            {roomAmenities.length > 0 && (
+              <Card className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[#B78A50]" />
+                  <h3 className="text-base font-bold text-[#252A27] font-serif">In-Room Amenities</h3>
+                </div>
+                <p className="text-[11px] text-[#717A74]">Dedicated facilities inside this physical room</p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {roomAmenities.map((amenity) => (
+                    <div
+                      key={amenity.id || amenity.amenityId}
+                      className="flex items-center gap-2 p-2 rounded-lg bg-[#23473D]/5 text-[#23473D] font-semibold"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#23473D] flex-shrink-0" />
+                      <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+
+            {/* Common Lodge Amenities */}
+            {room?.lodgeAmenities && room.lodgeAmenities.length > 0 && (
+              <Card className="space-y-3 bg-[#FAF8F4] border-[#EDE6DB]">
+                <div className="flex items-center gap-2">
+                  <Building className="w-4 h-4 text-[#23473D]" />
+                  <h3 className="text-base font-bold text-[#252A27] font-serif">Common Property Amenities</h3>
+                </div>
+                <p className="text-[11px] text-[#717A74]">Shared property-wide facilities available to all lodge guests</p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  {room.lodgeAmenities.map((amenity) => (
+                    <div
+                      key={amenity.id || amenity.amenityId}
+                      className="flex items-center gap-2 p-2 rounded-lg bg-white border border-[#EDE6DB] text-[#252A27] font-medium"
+                    >
+                      <Check className="w-3.5 h-3.5 text-[#B78A50] flex-shrink-0" />
+                      <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            )}
+          </div>
 
           {/* Selected Reservation Summary */}
           {selectedRooms.length > 0 && (

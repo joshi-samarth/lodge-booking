@@ -16,6 +16,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
 import BookingTimeline from '../../components/booking/BookingTimeline.jsx';
 import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
+import { Hotel, CheckCircle2, AlertTriangle, CalendarDays, CreditCard, XCircle, Clock, FileText, AlertCircle, DollarSign, Pencil, Search, Lock, Star } from 'lucide-react';
 
 // Development email simulation flag — never shown in production
 const DEV_EMAIL_SIMULATED =
@@ -31,7 +32,7 @@ function StayContextBanner({ booking }) {
       <div className="relative overflow-hidden rounded-2xl border border-[#23473D]/30 bg-gradient-to-r from-[#23473D] to-[#2d5c50] p-5 text-white shadow-lg">
         <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, #B78A50 0%, transparent 60%)' }} />
         <div className="relative flex items-center gap-4">
-          <span className="text-4xl" aria-hidden="true">🏨</span>
+          <Hotel className="w-10 h-10 text-white" />
           <div>
             <p className="font-black text-lg">Currently Staying</p>
             <p className="text-sm opacity-80 mt-0.5">Guest is checked in. Enjoy your stay!</p>
@@ -45,7 +46,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="relative overflow-hidden rounded-2xl border border-[#B78A50]/30 bg-gradient-to-r from-[#FAF8F4] to-[#EDE6DB] p-5 shadow-sm">
         <div className="flex items-center gap-4">
-          <span className="text-4xl" aria-hidden="true">🌟</span>
+          <CheckCircle2 className="w-10 h-10 text-[#23473D]" />
           <div>
             <p className="font-black text-[#252A27] text-lg">Stay Completed</p>
             <p className="text-sm text-[#717A74] mt-0.5">
@@ -66,7 +67,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
         <div className="flex items-center gap-4">
-          <span className="text-4xl" aria-hidden="true">⚠️</span>
+          <AlertTriangle className="w-10 h-10 text-amber-700" />
           <div>
             <p className="font-black text-amber-900 text-base">Marked as No-Show</p>
             <p className="text-sm text-amber-700 mt-0.5">
@@ -82,7 +83,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-2xl border border-[#23473D]/20 bg-[#23473D]/5 p-4">
         <div className="flex items-center gap-3">
-          <span className="text-3xl" aria-hidden="true">📅</span>
+          <CalendarDays className="w-8 h-8 text-[#23473D]" />
           <div>
             <p className="font-bold text-[#23473D] text-sm">Reservation Confirmed</p>
             <p className="text-xs text-[#717A74] mt-0.5">
@@ -103,7 +104,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
         <div className="flex items-center gap-3">
-          <span className="text-3xl" aria-hidden="true">💳</span>
+          <CreditCard className="w-8 h-8 text-amber-700" />
           <div>
             <p className="font-bold text-amber-900 text-sm">Payment Required</p>
             <p className="text-xs text-amber-700 mt-0.5">
@@ -119,7 +120,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
         <div className="flex items-center gap-3">
-          <span className="text-3xl" aria-hidden="true">🚫</span>
+          <XCircle className="w-8 h-8 text-rose-600" />
           <div>
             <p className="font-bold text-rose-800 text-sm">Reservation Cancelled</p>
             {booking.cancellationReason && (
@@ -145,18 +146,20 @@ function RefundStatusSection({ booking }) {
   if (!rs || rs === 'NOT_APPLICABLE') return null;
 
   const statusConfig = {
-    REQUESTED:  { label: 'Refund Requested',   color: 'bg-amber-50 border-amber-200 text-amber-900',     icon: '📋' },
-    PROCESSING: { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  icon: '⏳' },
-    COMPLETED:  { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', icon: '✅' },
-    FAILED:     { label: 'Refund Failed',       color: 'bg-rose-50 border-rose-200 text-rose-900',        icon: '❌' },
+    SUCCESS:    { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
+    COMPLETED:  { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
+    PENDING:    { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  Icon: Clock },
+    PROCESSING: { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  Icon: Clock },
+    REQUESTED:  { label: 'Refund Requested',    color: 'bg-amber-50 border-amber-200 text-amber-900',     Icon: FileText },
+    FAILED:     { label: 'Refund Failed',       color: 'bg-rose-50 border-rose-200 text-rose-900',        Icon: AlertCircle },
   };
 
-  const cfg = statusConfig[rs] || { label: rs, color: 'bg-slate-50 border-slate-200 text-slate-800', icon: '💰' };
+  const cfg = statusConfig[rs] || { label: rs, color: 'bg-slate-50 border-slate-200 text-slate-800', Icon: DollarSign };
 
   return (
     <div className={`p-4 rounded-2xl border ${cfg.color} space-y-2 text-xs`} role="status" aria-label={`Refund status: ${cfg.label}`}>
       <div className="flex items-center gap-2">
-        <span aria-hidden="true">{cfg.icon}</span>
+        <cfg.Icon className="w-4 h-4 flex-shrink-0" />
         <span className="font-bold text-sm">{cfg.label}</span>
       </div>
 
@@ -181,7 +184,7 @@ function RefundStatusSection({ booking }) {
         </div>
       )}
 
-      {rs === 'PROCESSING' && (
+      {(rs === 'PROCESSING' || rs === 'PENDING') && (
         <p className="text-[11px] opacity-75 italic">
           Refunds typically appear in your account within 5–7 business days depending on your bank.
         </p>
@@ -208,11 +211,11 @@ function StarRating({ value, onChange }) {
           aria-checked={value === star}
           aria-label={`${star} star${star !== 1 ? 's' : ''}`}
           onClick={() => onChange(star)}
-          className={`text-2xl leading-none focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 rounded transition-transform hover:scale-110 ${
+          className={`focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 rounded transition-transform hover:scale-110 p-0.5 ${
             star <= value ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
           }`}
         >
-          ★
+          <Star className="w-5 h-5 fill-current" />
         </button>
       ))}
     </div>
@@ -306,9 +309,17 @@ function ReviewSection({ booking, queryClient }) {
       ) : existingReview ? (
         <div className="space-y-3">
           <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs">
-            <div className="flex items-center gap-1 text-[#B78A50] text-xl">
-              {'★'.repeat(existingReview.rating)}
-              <span className="text-[#EDE6DB]">{'★'.repeat(5 - existingReview.rating)}</span>
+            <div className="flex items-center gap-1 text-[#B78A50]">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <Star
+                  key={s}
+                  className={`w-4 h-4 ${
+                    s <= existingReview.rating
+                      ? 'fill-current text-[#B78A50]'
+                      : 'text-[#EDE6DB]'
+                  }`}
+                />
+              ))}
             </div>
             {existingReview.title && (
               <p className="font-bold text-[#252A27] text-sm">{existingReview.title}</p>
@@ -326,8 +337,8 @@ function ReviewSection({ booking, queryClient }) {
           {formError && <Alert type="error" message={formError} />}
 
           <div className="flex gap-3">
-            <Button type="button" variant="outline" onClick={openEditForm} className="text-xs py-2 px-4 font-bold">
-              ✏️ Edit Review
+            <Button type="button" variant="outline" onClick={openEditForm} className="text-xs py-2 px-4 font-bold inline-flex items-center gap-1.5">
+              <Pencil className="w-3.5 h-3.5" /> Edit Review
             </Button>
             <Button
               type="button"
@@ -445,12 +456,12 @@ function ReviewSection({ booking, queryClient }) {
                   key={star}
                   type="button"
                   onClick={() => setEditRating(star)}
-                  className={`text-2xl leading-none focus:outline-none transition-transform hover:scale-110 ${
+                  className={`focus:outline-none transition-transform hover:scale-110 p-0.5 ${
                     star <= editRating ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
                   }`}
                   aria-label={`${star} star${star !== 1 ? 's' : ''}`}
                 >
-                  ★
+                  <Star className="w-5 h-5 fill-current" />
                 </button>
               ))}
             </div>
@@ -574,7 +585,15 @@ export default function BookingDetailsPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
         <EmptyState
-          icon={is404 ? '🔍' : is401 || is403 ? '🔒' : '❓'}
+          icon={
+            is404 ? (
+              <Search className="w-8 h-8 text-[#B78A50]" />
+            ) : is401 || is403 ? (
+              <Lock className="w-8 h-8 text-[#B78A50]" />
+            ) : (
+              <AlertTriangle className="w-8 h-8 text-amber-600" />
+            )
+          }
           title={
             is404 ? 'Booking Not Found'
             : is401 || is403 ? 'Access Denied'

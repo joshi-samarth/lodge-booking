@@ -11,6 +11,7 @@ import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
+import { FileText, Pencil, Trash2, Calculator } from 'lucide-react';
 
 export default function AdminCancellationRulesPage() {
   const queryClient = useQueryClient();
@@ -221,8 +222,8 @@ export default function AdminCancellationRulesPage() {
         </Card>
       ) : sortedRules.length === 0 ? (
         <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto text-xl">
-            📜
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
+            <FileText className="w-6 h-6 text-gold-700" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-forest-950">No Cancellation Rules Configured</h3>
@@ -271,7 +272,7 @@ export default function AdminCancellationRulesPage() {
                         className="p-1.5 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
                         title="Edit Rule"
                       >
-                        ✏️
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
@@ -279,7 +280,7 @@ export default function AdminCancellationRulesPage() {
                         className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                         title="Delete Rule"
                       >
-                        🗑️
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -294,7 +295,7 @@ export default function AdminCancellationRulesPage() {
       <Card className="bg-[#142822] text-ivory p-6 border-[#23473D] space-y-4">
         <div>
           <h2 className="font-serif text-base font-bold text-ivory flex items-center gap-2">
-            <span className="text-gold-400">⚡</span> Interactive Refund Calculator
+            <Calculator className="w-4 h-4 text-gold-400" /> Interactive Refund Calculator
           </h2>
           <p className="text-xs text-sand/80 mt-0.5">
             Test how check-in date and cancellation timestamps calculate refundable percentages under your configured rules.

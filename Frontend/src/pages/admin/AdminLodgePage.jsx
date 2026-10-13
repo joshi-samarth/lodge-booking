@@ -12,6 +12,7 @@ import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
+import { Check, ArrowLeft, Camera } from 'lucide-react';
 
 export default function AdminLodgePage() {
   const queryClient = useQueryClient();
@@ -142,32 +143,34 @@ export default function AdminLodgePage() {
   const allAmenities = allAmenitiesData?.data || [];
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
+    <div className="max-w-4xl mx-auto space-y-8 font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950">Lodge Information</h1>
-          <p className="text-xs text-muted mt-1">
-            {primaryLodge
-              ? 'View and update property details, contact info, check-in/out times, and property amenities.'
-              : 'Initialize property details for your lodge.'}
-          </p>
+      <div>
+        <Link
+          to="/admin/lodges"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-forest-950 transition-colors mb-3"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Lodges Overview
+        </Link>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-2xl font-bold text-forest-950">Lodge Information</h1>
+            <p className="text-xs text-muted mt-1">
+              {primaryLodge
+                ? 'View and update property details, contact info, check-in/out times, and property amenities.'
+                : 'Initialize property details for your lodge.'}
+            </p>
+          </div>
+          {primaryLodge && (
+            <Link to="/admin/lodge/images">
+              <Button type="button" variant="outline" className="sm:self-start inline-flex items-center">
+                <Camera className="w-4 h-4 mr-2" />
+                Manage Property Photos
+              </Button>
+            </Link>
+          )}
         </div>
-        {primaryLodge && (
-          <Link to="/admin/lodge/images">
-            <Button type="button" variant="outline" className="sm:self-start">
-              <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-                />
-              </svg>
-              Manage Property Photos
-            </Button>
-          </Link>
-        )}
       </div>
 
       {feedback && (
@@ -339,7 +342,7 @@ export default function AdminLodgePage() {
                           : 'bg-white border-sand'
                       }`}
                     >
-                      {isSelected && '✓'}
+                      {isSelected && <Check className="w-3.5 h-3.5" />}
                     </div>
                     <span className="truncate">{amenity.name}</span>
                   </button>

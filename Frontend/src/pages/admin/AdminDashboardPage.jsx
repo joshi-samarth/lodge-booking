@@ -9,6 +9,7 @@ import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import { BarChart3, CalendarDays, Clock, BedDouble, CheckCircle2, AlertTriangle, Building, Wrench, Tag, Key, Hotel, FolderTree, DoorOpen, Sparkles } from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
@@ -95,9 +96,9 @@ export default function AdminDashboardPage() {
               type="button"
               variant="secondary"
               onClick={() => navigate('/admin/analytics')}
-              className="text-xs py-1.5 px-3 bg-forest text-ivory hover:bg-[#19342C]"
+              className="text-xs py-1.5 px-3 bg-forest text-ivory hover:bg-[#19342C] inline-flex items-center gap-1.5"
             >
-              📊 View Analytics & Trends &rarr;
+              <BarChart3 className="w-3.5 h-3.5" /> View Analytics & Trends &rarr;
             </Button>
             <Button
               type="button"
@@ -115,7 +116,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Confirmed</span>
               <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                📅
+                <CalendarDays className="w-4 h-4 text-emerald-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-emerald-800">
@@ -128,7 +129,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Pending Holds</span>
               <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
-                ⏳
+                <Clock className="w-4 h-4 text-amber-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-amber-700">
@@ -141,7 +142,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Today's Check-ins</span>
               <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm">
-                🧳
+                <BedDouble className="w-4 h-4 text-blue-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-blue-800">
@@ -154,7 +155,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Today's Check-outs</span>
               <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm">
-                👋
+                <CheckCircle2 className="w-4 h-4 text-purple-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-purple-800">
@@ -167,7 +168,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Needs Attention</span>
               <div className="w-8 h-8 rounded-md bg-rose-50 text-rose-700 flex items-center justify-center font-bold text-sm">
-                ⚠️
+                <AlertTriangle className="w-4 h-4 text-rose-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-rose-700">
@@ -187,7 +188,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Total Rooms</span>
               <div className="w-8 h-8 rounded-md bg-forest-50 text-forest-800 flex items-center justify-center font-bold text-sm">
-                🏢
+                <Building className="w-4 h-4 text-forest-800" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-forest-950">
@@ -201,7 +202,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Active Rooms</span>
               <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                ✅
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-emerald-700">
@@ -215,7 +216,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Maintenance</span>
               <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
-                🛠️
+                <Wrench className="w-4 h-4 text-amber-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-amber-700">
@@ -229,7 +230,7 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Room Categories</span>
               <div className="w-8 h-8 rounded-md bg-gold-50 text-gold-700 flex items-center justify-center font-bold text-sm">
-                🏷️
+                <Tag className="w-4 h-4 text-gold-700" />
               </div>
             </div>
             <div className="text-3xl font-serif font-bold text-gold-700">
@@ -248,7 +249,7 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
-                🔑
+                <Key className="w-5 h-5 text-emerald-800" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Guest Stays</h3>
               <p className="text-xs text-muted leading-relaxed">
@@ -269,7 +270,7 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-gold-50 text-gold-700 flex items-center justify-center font-bold">
-                📅
+                <CalendarDays className="w-5 h-5 text-gold-700" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Reservations</h3>
               <p className="text-xs text-muted leading-relaxed">
@@ -290,12 +291,11 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-gold-50 text-gold-700 flex items-center justify-center font-bold">
-                🏨
+                <Hotel className="w-5 h-5 text-gold-700" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Lodge Info</h3>
               <p className="text-xs text-muted leading-relaxed">
                 Update lodge details, contact info, check-in/out times, and map link.
-
               </p>
             </div>
             <Button
@@ -312,7 +312,7 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-forest-50 text-forest-800 flex items-center justify-center font-bold">
-                📂
+                <FolderTree className="w-5 h-5 text-forest-800" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Room Categories</h3>
               <p className="text-xs text-muted leading-relaxed">
@@ -333,7 +333,7 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
-                🚪
+                <DoorOpen className="w-5 h-5 text-emerald-800" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Physical Rooms</h3>
               <p className="text-xs text-muted leading-relaxed">
@@ -354,7 +354,7 @@ export default function AdminDashboardPage() {
           <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
             <div className="space-y-2">
               <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center font-bold">
-                ✨
+                <Sparkles className="w-5 h-5 text-amber-800" />
               </div>
               <h3 className="font-serif font-bold text-forest-950 text-base">Amenities</h3>
               <p className="text-xs text-muted leading-relaxed">

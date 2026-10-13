@@ -9,6 +9,7 @@ import Input from '../../components/ui/Input.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
+import { Sparkles, Pencil, Trash2 } from 'lucide-react';
 
 export default function AdminAmenitiesPage() {
   const queryClient = useQueryClient();
@@ -173,8 +174,8 @@ export default function AdminAmenitiesPage() {
         </Card>
       ) : amenities.length === 0 ? (
         <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto text-xl">
-            ✨
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
+            <Sparkles className="w-6 h-6 text-gold-700" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-forest-950">No Amenities Added Yet</h3>
@@ -198,7 +199,7 @@ export default function AdminAmenitiesPage() {
                   {amenity.icon ? (
                     <span className="text-xs font-mono">{amenity.icon.substring(0, 3)}</span>
                   ) : (
-                    <span>✨</span>
+                    <Sparkles className="w-4 h-4 text-gold-700" />
                   )}
                 </div>
                 <div>
@@ -213,7 +214,7 @@ export default function AdminAmenitiesPage() {
                   className="p-2 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
                   title="Edit Amenity"
                 >
-                  ✏️
+                  <Pencil className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
@@ -221,7 +222,7 @@ export default function AdminAmenitiesPage() {
                   className="p-2 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                   title="Delete Amenity"
                 >
-                  🗑️
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </Card>

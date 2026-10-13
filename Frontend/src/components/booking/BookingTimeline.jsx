@@ -1,3 +1,16 @@
+import {
+  ClipboardList,
+  CreditCard,
+  Clock,
+  XCircle,
+  CheckCircle2,
+  Hotel,
+  AlertTriangle,
+  CalendarDays,
+  Key,
+  Check,
+} from 'lucide-react';
+
 /**
  * BookingTimeline — Visual progress timeline for a booking lifecycle.
  * Uses only backend-authoritative status fields; no date inference.
@@ -12,7 +25,7 @@ export default function BookingTimeline({ booking }) {
   // Step 1: Reservation Created
   steps.push({
     key: 'created',
-    icon: '📋',
+    icon: <ClipboardList className="w-4 h-4" />,
     label: 'Reservation Created',
     sublabel: createdAt
       ? new Date(createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -22,13 +35,13 @@ export default function BookingTimeline({ booking }) {
 
   // Step 2: Payment
   if (status === 'PENDING') {
-    steps.push({ key: 'payment', icon: '💳', label: 'Awaiting Payment', sublabel: 'Complete payment to confirm your stay', state: 'active' });
+    steps.push({ key: 'payment', icon: <CreditCard className="w-4 h-4" />, label: 'Awaiting Payment', sublabel: 'Complete payment to confirm your stay', state: 'active' });
   } else if (status === 'EXPIRED') {
-    steps.push({ key: 'payment', icon: '⌛', label: 'Hold Expired', sublabel: 'Payment not completed in time', state: 'error' });
+    steps.push({ key: 'payment', icon: <Clock className="w-4 h-4" />, label: 'Hold Expired', sublabel: 'Payment not completed in time', state: 'error' });
   } else if (status === 'CANCELLED' && paymentState !== 'PAID') {
     steps.push({
       key: 'payment',
-      icon: '🚫',
+      icon: <XCircle className="w-4 h-4" />,
       label: 'Cancelled (Unpaid Hold)',
       sublabel: cancelledAt
         ? new Date(cancelledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
@@ -36,7 +49,7 @@ export default function BookingTimeline({ booking }) {
       state: 'error',
     });
   } else {
-    steps.push({ key: 'payment', icon: '✅', label: 'Payment Confirmed', sublabel: 'Razorpay payment verified', state: 'done' });
+    steps.push({ key: 'payment', icon: <CheckCircle2 className="w-4 h-4" />, label: 'Payment Confirmed', sublabel: 'Razorpay payment verified', state: 'done' });
   }
 
   // Step 3: Check-In
@@ -44,7 +57,7 @@ export default function BookingTimeline({ booking }) {
     const ss = stayStatus;
     if (ss === 'CHECKED_IN') {
       steps.push({
-        key: 'checkin', icon: '🏨', label: 'Checked In',
+        key: 'checkin', icon: <Hotel className="w-4 h-4" />, label: 'Checked In',
         sublabel: booking.checkedInAt
           ? new Date(booking.checkedInAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
           : `Expected: ${checkIn}`,
@@ -52,7 +65,7 @@ export default function BookingTimeline({ booking }) {
       });
     } else if (ss === 'NO_SHOW') {
       steps.push({
-        key: 'checkin', icon: '⚠️', label: 'Marked No-Show',
+        key: 'checkin', icon: <AlertTriangle className="w-4 h-4" />, label: 'Marked No-Show',
         sublabel: noShowAt
           ? new Date(noShowAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
           : null,
@@ -60,7 +73,7 @@ export default function BookingTimeline({ booking }) {
       });
     } else if (ss === 'CHECKED_OUT' || status === 'COMPLETED') {
       steps.push({
-        key: 'checkin', icon: '🏨', label: 'Checked In',
+        key: 'checkin', icon: <Hotel className="w-4 h-4" />, label: 'Checked In',
         sublabel: booking.checkedInAt
           ? new Date(booking.checkedInAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
           : checkIn,
@@ -68,14 +81,14 @@ export default function BookingTimeline({ booking }) {
       });
     } else if (status === 'CANCELLED') {
       steps.push({
-        key: 'checkin', icon: '🚫', label: 'Cancelled Before Check-In',
+        key: 'checkin', icon: <XCircle className="w-4 h-4" />, label: 'Cancelled Before Check-In',
         sublabel: cancelledAt
           ? new Date(cancelledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
           : null,
         state: 'error',
       });
     } else {
-      steps.push({ key: 'checkin', icon: '📅', label: 'Check-In Scheduled', sublabel: `Expected: ${checkIn}`, state: 'upcoming' });
+      steps.push({ key: 'checkin', icon: <CalendarDays className="w-4 h-4" />, label: 'Check-In Scheduled', sublabel: `Expected: ${checkIn}`, state: 'upcoming' });
     }
   }
 
@@ -83,15 +96,15 @@ export default function BookingTimeline({ booking }) {
   const ss = stayStatus;
   if (ss === 'CHECKED_OUT' || status === 'COMPLETED') {
     steps.push({
-      key: 'checkout', icon: '🔑', label: 'Checked Out',
+      key: 'checkout', icon: <Key className="w-4 h-4" />, label: 'Checked Out',
       sublabel: booking.checkedOutAt
         ? new Date(booking.checkedOutAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
         : checkOut,
       state: 'done',
     });
-    steps.push({ key: 'complete', icon: '🌟', label: 'Stay Completed', sublabel: 'Thank you for staying with us!', state: 'done' });
+    steps.push({ key: 'complete', icon: <Check className="w-4 h-4" />, label: 'Stay Completed', sublabel: 'Thank you for staying with us!', state: 'done' });
   } else if (ss === 'CHECKED_IN') {
-    steps.push({ key: 'checkout', icon: '🔑', label: 'Check-Out Scheduled', sublabel: `Expected: ${checkOut}`, state: 'upcoming' });
+    steps.push({ key: 'checkout', icon: <Key className="w-4 h-4" />, label: 'Check-Out Scheduled', sublabel: `Expected: ${checkOut}`, state: 'upcoming' });
   }
 
   const stateConfig = {

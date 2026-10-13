@@ -19,6 +19,7 @@ import Textarea from '../../components/ui/Textarea.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
+import { BedDouble, Lock } from 'lucide-react';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ export default function CheckoutPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon="🧳"
+          icon={<BedDouble className="w-8 h-8 text-[#B78A50]" />}
           title="No Physical Rooms Selected for Checkout"
           description="Please select one or more available physical rooms and stay dates before proceeding to checkout."
           actionLabel="Browse Available Rooms"
@@ -106,8 +107,8 @@ export default function CheckoutPage() {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
         <Card className="p-8 space-y-4 max-w-xl mx-auto border-[#B78A50]/40 bg-[#FAF8F4] shadow-lg">
-          <div className="w-16 h-16 rounded-3xl bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto text-2xl font-bold shadow-md">
-            🔒
+          <div className="w-16 h-16 rounded-3xl bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto shadow-md">
+            <Lock className="w-8 h-8 text-[#FAF8F4]" />
           </div>
           <h2 className="text-2xl font-bold font-serif text-[#252A27]">
             Guest Authentication Required

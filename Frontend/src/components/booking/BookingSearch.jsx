@@ -12,6 +12,7 @@ import {
 import Button from '../ui/Button.jsx';
 import Select from '../ui/Select.jsx';
 import Alert from '../ui/Alert.jsx';
+import { ShieldCheck, CalendarDays, Moon } from 'lucide-react';
 
 export default function BookingSearch({
   initialCheckIn = '',
@@ -155,7 +156,7 @@ export default function BookingSearch({
     >
       <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#EDE6DB]">
         <div className="flex items-center gap-2">
-          <span className="text-xl">📅</span>
+          <CalendarDays className="w-5 h-5 text-[#23473D] flex-shrink-0" />
           <div>
             <h3 className="font-serif font-bold text-[#252A27] text-base sm:text-lg">
               Check Date Availability &amp; Rates
@@ -168,7 +169,7 @@ export default function BookingSearch({
 
         {nights > 0 && (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#23473D] text-[#FAF8F4] shadow-xs">
-            <span>🌙</span>
+            <Moon className="w-3.5 h-3.5 text-[#B78A50]" />
             <span>{nights} {nights === 1 ? 'Night' : 'Nights'}</span>
           </span>
         )}
@@ -290,7 +291,7 @@ export default function BookingSearch({
 
         <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#EDE6DB]/60">
           <div className="text-xs text-[#717A74] flex items-center gap-2">
-            <span>🛡️</span>
+            <ShieldCheck className="w-4 h-4 text-[#23473D] flex-shrink-0" />
             <span>Real-time date check excludes maintenance blocks &amp; existing bookings</span>
           </div>
 

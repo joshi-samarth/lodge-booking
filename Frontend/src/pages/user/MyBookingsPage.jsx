@@ -10,6 +10,7 @@ import PageHeader from '../../components/ui/PageHeader.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
+import { Hotel, CheckCircle2, Clock, Award, AlertTriangle, RefreshCw, BedDouble, Building } from 'lucide-react';
 
 const FILTER_TABS = [
   { key: 'ALL',       label: 'All Stays',       backendStatus: undefined },
@@ -57,10 +58,10 @@ function SummaryBar({ bookings }) {
   if (!bookings?.length) return null;
 
   const items = [
-    { label: 'Currently Staying', value: counts.staying, icon: '🏨', color: 'text-[#23473D] bg-[#23473D]/10', show: counts.staying > 0 },
-    { label: 'Confirmed',         value: counts.confirmed, icon: '✓',  color: 'text-[#23473D] bg-[#23473D]/5' },
-    { label: 'Awaiting Payment',  value: counts.pending,  icon: '⏳',  color: 'text-[#B78A50] bg-[#EDE6DB]' },
-    { label: 'Completed Stays',   value: counts.completed, icon: '🌟', color: 'text-indigo-700 bg-indigo-50' },
+    { label: 'Currently Staying', value: counts.staying, Icon: Hotel, color: 'text-[#23473D] bg-[#23473D]/10', show: counts.staying > 0 },
+    { label: 'Confirmed',         value: counts.confirmed, Icon: CheckCircle2,  color: 'text-[#23473D] bg-[#23473D]/5' },
+    { label: 'Awaiting Payment',  value: counts.pending,  Icon: Clock,  color: 'text-[#B78A50] bg-[#EDE6DB]' },
+    { label: 'Completed Stays',   value: counts.completed, Icon: Award, color: 'text-indigo-700 bg-indigo-50' },
   ].filter((item) => item.show !== false);
 
   return (
@@ -68,7 +69,10 @@ function SummaryBar({ bookings }) {
       {items.map((item) => (
         <div key={item.label} className={`rounded-2xl border border-[#EDE6DB] p-4 text-center ${item.color}`}>
           <p className="text-2xl font-black">{item.value}</p>
-          <p className="text-[11px] font-semibold mt-0.5 opacity-80">{item.icon} {item.label}</p>
+          <p className="text-[11px] font-semibold mt-0.5 opacity-80 inline-flex items-center justify-center gap-1.5 w-full">
+            <item.Icon className="w-3.5 h-3.5" />
+            <span>{item.label}</span>
+          </p>
         </div>
       ))}
     </div>
@@ -185,7 +189,7 @@ export default function MyBookingsPage() {
       ) : isError ? (
         <div className="space-y-3">
           <EmptyState
-            icon="⚠️"
+            icon={<AlertTriangle className="w-8 h-8 text-amber-600" />}
             title="Could Not Load Bookings"
             description={error?.response?.data?.message || 'Unable to retrieve your reservation history.'}
           />
@@ -193,15 +197,15 @@ export default function MyBookingsPage() {
             <button
               type="button"
               onClick={() => refetch()}
-              className="text-xs text-[#B78A50] hover:underline font-semibold"
+              className="text-xs text-[#B78A50] hover:underline font-semibold inline-flex items-center gap-1"
             >
-              ↺ Try Again
+              <RefreshCw className="w-3 h-3" /> Try Again
             </button>
           </div>
         </div>
       ) : filteredBookings.length === 0 ? (
         <EmptyState
-          icon="🧳"
+          icon={<BedDouble className="w-8 h-8 text-[#B78A50]" />}
           title={
             activeFilter === 'ALL'
               ? "You Haven't Made Any Reservations Yet"
@@ -244,7 +248,7 @@ export default function MyBookingsPage() {
                 {/* Currently Staying Banner */}
                 {isStaying && (
                   <div className="flex items-center gap-2.5 px-5 py-3 bg-gradient-to-r from-[#23473D] to-[#2d5c50] text-white">
-                    <span className="text-lg" aria-hidden="true">🏨</span>
+                    <Hotel className="w-4 h-4 text-white" />
                     <span className="text-xs font-extrabold tracking-wide">CURRENTLY STAYING</span>
                     <span className="ml-auto text-[10px] opacity-75 font-medium">Guest checked in</span>
                   </div>
@@ -253,7 +257,7 @@ export default function MyBookingsPage() {
                 {/* Awaiting Payment Banner */}
                 {isPendingB && (
                   <div className="flex items-center gap-2.5 px-5 py-2.5 bg-amber-50 border-b border-amber-200">
-                    <span className="text-base" aria-hidden="true">⏳</span>
+                    <Clock className="w-4 h-4 text-amber-700" />
                     <span className="text-xs font-bold text-amber-800">
                       Awaiting Payment — hold expires soon
                     </span>
@@ -269,7 +273,7 @@ export default function MyBookingsPage() {
                   {/* Header Row */}
                   <div className="flex flex-wrap items-start justify-between border-b border-[#EDE6DB]/60 pb-3 gap-2">
                     <div className="flex items-center gap-3">
-                      <span className="text-base" aria-hidden="true">🏡</span>
+                      <Building className="w-4 h-4 text-[#23473D]" />
                       <div>
                         <h3 className="font-bold text-[#252A27] text-base font-serif">
                           {lodgeName} —{' '}
@@ -294,6 +298,23 @@ export default function MyBookingsPage() {
                       )}
                       {booking.stayStatus && booking.stayStatus !== 'NOT_CHECKED_IN' && (
                         <BookingStatusBadge status={booking.stayStatus} type="stay" />
+                      )}
+                      {booking.status === 'CANCELLED' && booking.refundStatus && (
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded ${
+                            booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : booking.refundStatus === 'FAILED'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-indigo-100 text-indigo-800'
+                          }`}
+                        >
+                          {booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
+                            ? `Refunded ${booking.refundAmount ? `₹${booking.refundAmount}` : ''}`
+                            : booking.refundStatus === 'FAILED'
+                            ? 'Refund Failed'
+                            : 'Refund Processing'}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -354,7 +375,7 @@ export default function MyBookingsPage() {
                         className="text-xs py-2 px-5 font-bold"
                         aria-label={`View details for booking ${booking.bookingNumber}`}
                       >
-                        {isStaying ? '🏨 View Stay Details →' : 'View Reservation Details →'}
+                        {isStaying ? 'View Stay Details →' : 'View Reservation Details →'}
                       </Button>
                     </Link>
                   </div>

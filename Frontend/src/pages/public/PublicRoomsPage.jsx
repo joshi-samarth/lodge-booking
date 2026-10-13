@@ -16,6 +16,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
+import { AlertTriangle, DoorOpen, CheckCircle2, Sparkles, X, Check } from 'lucide-react';
 
 export default function PublicRoomsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -170,7 +171,7 @@ export default function PublicRoomsPage() {
       {hasValidDates && (
         <div className="p-4 bg-[#23473D]/5 border border-[#23473D]/15 rounded-2xl flex flex-wrap items-center justify-between gap-4 text-xs font-semibold text-[#23473D]">
           <div className="flex items-center gap-3">
-            <span className="text-base">✨</span>
+            <Sparkles className="w-5 h-5 text-[#B78A50] flex-shrink-0" />
             <div>
               <p className="font-bold text-[#252A27] text-sm">
                 Stay Filter Active: {checkInParam} → {checkOutParam} ({nights} {nights === 1 ? 'Night' : 'Nights'})
@@ -184,9 +185,9 @@ export default function PublicRoomsPage() {
           <button
             type="button"
             onClick={handleClearDates}
-            className="px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-[#EDE6DB] text-[#252A27] rounded-xl font-bold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-[#EDE6DB] text-[#252A27] rounded-xl font-bold shadow-xs transition-colors"
           >
-            Clear Date Search ✕
+            Clear Date Search <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -201,13 +202,13 @@ export default function PublicRoomsPage() {
             </div>
           ) : isError ? (
             <EmptyState
-              icon="⚠️"
+              icon={<AlertTriangle className="w-8 h-8 text-amber-600" />}
               title="Could Not Fetch Availability"
               description={error?.response?.data?.message || error?.message || 'Unable to retrieve physical room listings.'}
             />
           ) : roomsList.length === 0 ? (
             <EmptyState
-              icon="🚪"
+              icon={<DoorOpen className="w-8 h-8 text-[#23473D]" />}
               title={hasValidDates ? 'No Rooms Available For Selected Dates' : 'No Rooms Found'}
               description={
                 hasValidDates
@@ -275,7 +276,7 @@ export default function PublicRoomsPage() {
                       {/* Selection Checked Badge */}
                       {isSelected && (
                         <div className="absolute top-3 right-3 bg-[#B78A50] text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
-                          <span>✓</span> Selected
+                          <Check className="w-3.5 h-3.5" /> Selected
                         </div>
                       )}
                     </div>
@@ -409,8 +410,8 @@ export default function PublicRoomsPage() {
         title="Ready for Guest Booking Creation"
       >
         <div className="space-y-4 text-center py-2">
-          <div className="w-14 h-14 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto text-2xl font-bold">
-            ✅
+          <div className="w-14 h-14 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
           </div>
           <div>
             <h3 className="text-base font-bold text-[#252A27]">Physical Room Selection Complete</h3>

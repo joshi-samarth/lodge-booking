@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { X, UploadCloud, AlertCircle } from 'lucide-react';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const MAX_BATCH_FILES = 5;
@@ -160,11 +161,10 @@ export default function ImageUploader({ onUpload, isUploading = false }) {
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onClick={() => fileInputRef.current?.click()}
-        className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${
-          dragOver
+        className={`border-2 border-dashed rounded-2xl p-6 text-center cursor-pointer transition-all ${dragOver
             ? 'border-purple-500 bg-purple-50/50 scale-[0.99]'
             : 'border-slate-300 hover:border-purple-400 bg-slate-50/50 hover:bg-slate-100/50'
-        }`}
+          }`}
       >
         <input
           ref={fileInputRef}
@@ -200,9 +200,9 @@ export default function ImageUploader({ onUpload, isUploading = false }) {
           <button
             type="button"
             onClick={() => setValidationError('')}
-            className="text-slate-400 hover:text-slate-600 text-xs"
+            className="text-slate-400 hover:text-slate-600 p-1 rounded-md"
           >
-            ✕
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
@@ -228,10 +228,10 @@ export default function ImageUploader({ onUpload, isUploading = false }) {
                   type="button"
                   onClick={() => removeFile(item.id)}
                   disabled={isUploading}
-                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center text-xs transition-colors shadow-md disabled:opacity-50"
+                  className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-slate-900/80 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-md disabled:opacity-50"
                   title="Remove from upload batch"
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" />
                 </button>
                 <div className="absolute bottom-0 inset-x-0 bg-slate-900/80 p-1 text-[10px] text-slate-200 truncate px-2 font-mono">
                   {(item.file.size / (1024 * 1024)).toFixed(2)} MB

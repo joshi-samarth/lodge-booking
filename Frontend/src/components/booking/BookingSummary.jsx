@@ -2,6 +2,7 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
 import Button from '../ui/Button.jsx';
 import Badge from '../ui/Badge.jsx';
 import Card from '../ui/Card.jsx';
+import { BedDouble } from 'lucide-react';
 
 export default function BookingSummary({
   selectedRooms = [],
@@ -19,8 +20,8 @@ export default function BookingSummary({
   if (selectedRooms.length === 0) {
     return (
       <Card className={`p-6 bg-[#FAF8F4] border border-[#EDE6DB] text-center space-y-3 ${className}`}>
-        <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto text-xl font-bold">
-          🧳
+        <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto">
+          <BedDouble className="w-6 h-6 text-[#23473D]" />
         </div>
         <h4 className="font-bold text-[#252A27] text-sm font-serif">No Rooms Selected</h4>
         <p className="text-xs text-[#717A74] max-w-xs mx-auto">

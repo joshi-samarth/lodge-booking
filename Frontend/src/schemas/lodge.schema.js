@@ -52,4 +52,5 @@ export const lodgeFormSchema = z.object({
   checkInTime: z.string().trim().min(1, 'Check-in time is required'),
   checkOutTime: z.string().trim().min(1, 'Check-out time is required'),
   houseRules: z.string().trim().optional().nullable(),
+  amenityIds: z.array(z.string()).optional().default([]),
 });

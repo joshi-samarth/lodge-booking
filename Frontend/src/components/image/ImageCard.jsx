@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import PrimaryImageBadge from './PrimaryImageBadge.jsx';
 import ImageOrderControls from './ImageOrderControls.jsx';
+import { Star } from 'lucide-react';
 
 export default function ImageCard({
   image,
@@ -78,8 +79,8 @@ export default function ImageCard({
             Make Primary
           </button>
         ) : (
-          <span className="flex-1 text-center text-xs font-semibold text-purple-400 py-1.5">
-            ★ Main Cover Image
+          <span className="flex-1 inline-flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-purple-400 py-1.5">
+            <Star className="w-3.5 h-3.5 fill-current text-purple-400" /> Main Cover Image
           </span>
         )}
 

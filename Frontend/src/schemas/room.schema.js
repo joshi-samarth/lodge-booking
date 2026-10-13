@@ -36,4 +36,8 @@ export const roomFormSchema = z
   .refine((data) => data.maxOccupancy >= data.maxAdults, {
     message: 'Max occupancy must be greater than or equal to max adults',
     path: ['maxOccupancy'],
+  })
+  .refine((data) => data.maxOccupancy === data.maxAdults + data.maxChildren, {
+    message: 'Total max guests must equal adult capacity plus child capacity (Adults + Children)',
+    path: ['maxOccupancy'],
   });

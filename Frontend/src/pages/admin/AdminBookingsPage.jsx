@@ -7,6 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import { RefreshCw, X } from 'lucide-react';
 
 export default function AdminBookingsPage() {
   const navigate = useNavigate();
@@ -78,9 +79,9 @@ export default function AdminBookingsPage() {
             type="button"
             variant="outline"
             onClick={() => refetch()}
-            className="text-xs py-2 px-3 border-sand"
+            className="text-xs py-2 px-3 border-sand inline-flex items-center gap-1.5"
           >
-            🔄 Refresh List
+            <RefreshCw className="w-3.5 h-3.5" /> Refresh List
           </Button>
         </div>
       </div>
@@ -109,9 +110,9 @@ export default function AdminBookingsPage() {
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-charcoal text-xs font-bold"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-charcoal text-xs font-bold p-1"
               >
-                ✕
+                <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
@@ -145,7 +146,7 @@ export default function AdminBookingsPage() {
       )}
 
       {/* Desktop Table View */}
-      <div className="hidden md:block bg-white rounded-xl border border-sand shadow-xs overflow-hidden">
+      <div className="hidden md:block bg-white rounded-xl border border-sand shadow-xs overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
             <tr className="bg-forest-950 text-ivory text-[11px] font-bold uppercase tracking-wider">

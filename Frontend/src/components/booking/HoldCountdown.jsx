@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import Badge from '../ui/Badge.jsx';
+import { AlertTriangle, Clock } from 'lucide-react';
 
 export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying = false }) {
   const [timeLeftMs, setTimeLeftMs] = useState(0);
@@ -37,7 +38,7 @@ export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying 
     return (
       <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-800 flex items-center justify-between gap-2">
         <span className="flex items-center gap-1.5">
-          <span>⚠️</span>
+          <AlertTriangle className="w-4 h-4 text-red-600" />
           <span>Reservation hold expired ({formattedTime})</span>
         </span>
         <Badge variant="danger">Expired</Badge>
@@ -56,7 +57,7 @@ export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying 
       }`}
     >
       <div className="flex items-center gap-2">
-        <span className="text-base">⏰</span>
+        <Clock className="w-4 h-4 flex-shrink-0" />
         <div>
           <p className="font-bold text-xs">
             {isUrgent ? 'Hold expiring soon!' : 'Temporary Reservation Hold Active'}

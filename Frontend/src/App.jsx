@@ -28,13 +28,16 @@ import AdminBookingsPage from './pages/admin/AdminBookingsPage.jsx';
 import AdminStayOperationsPage from './pages/admin/AdminStayOperationsPage.jsx';
 import AdminBookingDetailsPage from './pages/admin/AdminBookingDetailsPage.jsx';
 import AdminLodgePage from './pages/admin/AdminLodgePage.jsx';
+import AdminLodgesOverviewPage from './pages/admin/AdminLodgesOverviewPage.jsx';
+import AdminLodgeCreatePage from './pages/admin/AdminLodgeCreatePage.jsx';
 import AdminLodgeImagesPage from './pages/admin/AdminLodgeImagesPage.jsx';
 import AdminRoomTypesPage from './pages/admin/AdminRoomTypesPage.jsx';
 import AdminRoomsPage from './pages/admin/AdminRoomsPage.jsx';
+import AdminRoomCreatePage from './pages/admin/AdminRoomCreatePage.jsx';
 import AdminRoomImagesPage from './pages/admin/AdminRoomImagesPage.jsx';
+import AdminRoomMaintenancePage from './pages/admin/AdminRoomMaintenancePage.jsx';
 import AdminAmenitiesPage from './pages/admin/AdminAmenitiesPage.jsx';
 import AdminMaintenancePage from './pages/admin/AdminMaintenancePage.jsx';
-import AdminRoomMaintenancePage from './pages/admin/AdminRoomMaintenancePage.jsx';
 import AdminCancellationRulesPage from './pages/admin/AdminCancellationRulesPage.jsx';
 
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
@@ -104,10 +107,13 @@ export default function App() {
                   <Route path="/admin/stays" element={<AdminStayOperationsPage />} />
                   <Route path="/admin/bookings" element={<AdminBookingsPage />} />
                   <Route path="/admin/bookings/:bookingId" element={<AdminBookingDetailsPage />} />
+                  <Route path="/admin/lodges" element={<AdminLodgesOverviewPage />} />
+                  <Route path="/admin/lodges/new" element={<AdminLodgeCreatePage />} />
                   <Route path="/admin/lodge" element={<AdminLodgePage />} />
                   <Route path="/admin/lodge/images" element={<AdminLodgeImagesPage />} />
                   <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
                   <Route path="/admin/rooms" element={<AdminRoomsPage />} />
+                  <Route path="/admin/rooms/new" element={<AdminRoomCreatePage />} />
                   <Route path="/admin/rooms/:roomId/images" element={<AdminRoomImagesPage />} />
                   <Route path="/admin/rooms/:roomId/maintenance" element={<AdminRoomMaintenancePage />} />
                   <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />

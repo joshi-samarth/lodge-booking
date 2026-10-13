@@ -12,6 +12,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
+import { Tag } from 'lucide-react';
 
 export default function AdminRoomTypesPage() {
   const queryClient = useQueryClient();
@@ -135,8 +136,8 @@ export default function AdminRoomTypesPage() {
         <AuthLoadingSpinner />
       ) : roomTypes.length === 0 ? (
         <Card className="p-12 border-sand text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center text-xl mx-auto font-serif">
-            🏷️
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
+            <Tag className="w-6 h-6 text-gold-700" />
           </div>
           <h3 className="font-serif font-bold text-forest-950 text-base">No room categories added yet</h3>
           <p className="text-xs text-muted max-w-sm mx-auto">

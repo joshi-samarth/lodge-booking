@@ -11,6 +11,7 @@ import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
+import { Hotel, Clock, FileText, DoorOpen, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react';
 
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 
@@ -81,7 +82,7 @@ export default function HomePage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon="🏡"
+          icon={<Hotel className="w-8 h-8 text-[#23473D]" />}
           title="Welcome to Lodge Booking"
           description="No lodge property information has been configured yet. Admins can initialize property details in the Admin Portal."
           actionLabel="Browse Available Rooms"
@@ -130,7 +131,7 @@ export default function HomePage() {
           {/* Location & Address */}
           <Card className="space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              📍
+              <MapPin className="w-6 h-6 text-[#23473D]" />
             </div>
             <h3 className="font-bold text-[#252A27] text-lg font-serif">Location &amp; Address</h3>
             <p className="text-xs text-[#717A74] leading-relaxed">
@@ -141,8 +142,8 @@ export default function HomePage() {
             </p>
             {(lodge.phone || lodge.email) && (
               <div className="pt-3 border-t border-[#EDE6DB]/60 text-xs text-[#717A74] space-y-1.5">
-                {lodge.phone && <p className="flex items-center gap-2"><span>📞</span> {lodge.phone}</p>}
-                {lodge.email && <p className="flex items-center gap-2"><span>✉️</span> {lodge.email}</p>}
+                {lodge.phone && <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#23473D]" /> {lodge.phone}</p>}
+                {lodge.email && <p className="flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-[#23473D]" /> {lodge.email}</p>}
               </div>
             )}
             {lodge.googleMapsUrl && (
@@ -166,7 +167,7 @@ export default function HomePage() {
           {/* Timings */}
           <Card className="space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              ⏰
+              <Clock className="w-6 h-6 text-[#23473D]" />
             </div>
             <h3 className="font-bold text-[#252A27] text-lg font-serif">Check-In &amp; Check-Out</h3>
             <div className="text-xs text-[#717A74] space-y-3 pt-1">
@@ -188,7 +189,7 @@ export default function HomePage() {
           {/* House Rules */}
           <Card className="space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              📜
+              <FileText className="w-6 h-6 text-[#23473D]" />
             </div>
             <h3 className="font-bold text-[#252A27] text-lg font-serif">House Rules</h3>
             <p className="text-xs text-[#717A74] leading-relaxed">
@@ -217,7 +218,7 @@ export default function HomePage() {
             </div>
           ) : featuredRooms.length === 0 ? (
             <EmptyState
-              icon="🚪"
+              icon={<DoorOpen className="w-8 h-8 text-[#23473D]" />}
               title="No Rooms Available Currently"
               description="Check back soon as room inventory is being configured."
             />
@@ -287,7 +288,7 @@ export default function HomePage() {
                   key={amenity.id}
                   className="flex items-center gap-3 p-3.5 rounded-xl bg-[#FAF8F4] border border-[#EDE6DB] text-[#23473D] text-xs font-bold"
                 >
-                  <span className="text-base">✨</span>
+                  <CheckCircle2 className="w-4 h-4 text-[#B78A50] flex-shrink-0" />
                   <span>{amenity.name}</span>
                 </div>
               ))}

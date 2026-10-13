@@ -13,6 +13,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
+import { CalendarDays, Wrench, Pencil, Trash2 } from 'lucide-react';
 
 export default function AdminMaintenancePage() {
   const queryClient = useQueryClient();
@@ -233,7 +234,8 @@ export default function AdminMaintenancePage() {
       {/* Maintenance Info Banner */}
       <Card className="bg-gold-50/60 border-gold-200/80 p-4 text-xs text-gold-950 space-y-1">
         <div className="flex items-center gap-2 font-bold text-gold-950 font-serif">
-          <span>📅 Date Range & Maintenance Rules</span>
+          <CalendarDays className="w-4 h-4 text-gold-900 flex-shrink-0" />
+          <span>Date Range &amp; Maintenance Rules</span>
         </div>
         <p className="text-gold-900">
           • Blocks use half-open intervals <code className="font-mono bg-gold-100 px-1 rounded">[startDate, endDate)</code>.
@@ -254,8 +256,8 @@ export default function AdminMaintenancePage() {
         </Card>
       ) : sortedBlocks.length === 0 ? (
         <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto text-xl">
-            🛠️
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
+            <Wrench className="w-6 h-6 text-gold-700" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-forest-950">No Maintenance Blocks Scheduled</h3>
@@ -297,7 +299,7 @@ export default function AdminMaintenancePage() {
                           className="p-1.5 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
                           title="Edit Block Dates"
                         >
-                          ✏️
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
@@ -305,7 +307,7 @@ export default function AdminMaintenancePage() {
                           className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                           title="Delete Block"
                         >
-                          🗑️
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>

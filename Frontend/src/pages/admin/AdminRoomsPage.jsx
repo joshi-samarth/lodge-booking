@@ -15,9 +15,11 @@ import Badge from '../../components/ui/Badge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { DoorOpen, Camera, Wrench, Pencil, Trash2, Plus } from 'lucide-react';
 
 export default function AdminRoomsPage() {
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
@@ -303,10 +305,8 @@ export default function AdminRoomsPage() {
             Manage physical rooms, operational status, nightly pricing, and assigned amenities.
           </p>
         </div>
-        <Button type="button" variant="primary" onClick={openCreateModal} className="sm:self-start">
-          <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
+        <Button type="button" variant="primary" onClick={() => navigate('/admin/rooms/new')} className="sm:self-start inline-flex items-center gap-1.5">
+          <Plus className="w-4 h-4" />
           Add Physical Room
         </Button>
       </div>
@@ -314,11 +314,10 @@ export default function AdminRoomsPage() {
       {/* Feedback Messages */}
       {feedback.message && (
         <div
-          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
-            feedback.type === 'success'
+          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${feedback.type === 'success'
               ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
               : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
+            }`}
         >
           <span>{feedback.message}</span>
           <button
@@ -395,8 +394,8 @@ export default function AdminRoomsPage() {
         </Card>
       ) : filteredRooms.length === 0 ? (
         <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-forest-950 flex items-center justify-center mx-auto font-serif font-bold text-xl">
-            🚪
+          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-forest-950 flex items-center justify-center mx-auto">
+            <DoorOpen className="w-6 h-6 text-forest-950" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-forest-950">
@@ -409,7 +408,7 @@ export default function AdminRoomsPage() {
             </p>
           </div>
           {rooms.length === 0 && (
-            <Button type="button" variant="primary" onClick={openCreateModal}>
+            <Button type="button" variant="primary" onClick={() => navigate('/admin/rooms/new')}>
               Add First Room
             </Button>
           )}
@@ -464,8 +463,8 @@ export default function AdminRoomsPage() {
                               room.status === 'ACTIVE'
                                 ? 'success'
                                 : room.status === 'MAINTENANCE'
-                                ? 'warning'
-                                : 'neutral'
+                                  ? 'warning'
+                                  : 'neutral'
                             }
                           >
                             {room.status}
@@ -490,14 +489,14 @@ export default function AdminRoomsPage() {
                           className="inline-block p-1.5 text-muted hover:text-gold-700 hover:bg-gold-50 rounded transition-colors"
                           title="Manage Room Photos"
                         >
-                          📷
+                          <Camera className="w-3.5 h-3.5" />
                         </Link>
                         <Link
                           to={`/admin/rooms/${room.id}/maintenance`}
                           className="inline-block p-1.5 text-muted hover:text-amber-700 hover:bg-amber-50 rounded transition-colors"
                           title="Manage Room Maintenance"
                         >
-                          🛠️
+                          <Wrench className="w-3.5 h-3.5" />
                         </Link>
                         <button
                           type="button"
@@ -505,7 +504,7 @@ export default function AdminRoomsPage() {
                           className="p-1.5 text-muted hover:text-forest-900 hover:bg-forest-50 rounded transition-colors"
                           title="Edit Details & Amenities"
                         >
-                          ✏️
+                          <Pencil className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
@@ -513,7 +512,7 @@ export default function AdminRoomsPage() {
                           className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                           title="Delete Room"
                         >
-                          🗑️
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </td>
                     </tr>
@@ -651,11 +650,10 @@ export default function AdminRoomsPage() {
                     return (
                       <label
                         key={amenity.id}
-                        className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
-                          isChecked
+                        className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${isChecked
                             ? 'bg-gold-50 text-gold-950 border border-gold-200'
                             : 'hover:bg-sand/30 text-charcoal'
-                        }`}
+                          }`}
                       >
                         <input
                           type="checkbox"
