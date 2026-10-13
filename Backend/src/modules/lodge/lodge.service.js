@@ -10,13 +10,20 @@ export class LodgeService {
     const lodges = await prisma.lodge.findMany({
       include: {
         roomTypes: true,
+        rooms: true,
+        _count: {
+          select: {
+            roomTypes: true,
+            rooms: true,
+          },
+        },
         amenities: {
           include: {
             amenity: true,
           },
         },
         images: {
-          orderBy: { sortOrder: "asc" },
+          orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
         },
       },
       orderBy: { createdAt: "asc" },
@@ -71,24 +78,38 @@ export class LodgeService {
       );
     }
 
-    const lodge = await prisma.lodge.create({
-      data: {
-        name: input.name,
-        description: input.description,
-        phone: input.phone,
-        email: input.email,
-        addressLine: input.addressLine,
-        city: input.city,
-        state: input.state,
-        country: input.country,
-        pincode: input.pincode,
-        latitude: input.latitude !== undefined && input.latitude !== null ? String(input.latitude) : null,
-        longitude: input.longitude !== undefined && input.longitude !== null ? String(input.longitude) : null,
-        googleMapsUrl: input.googleMapsUrl || null,
-        checkInTime: input.checkInTime,
-        checkOutTime: input.checkOutTime,
-        houseRules: input.houseRules || null,
-      },
+    const lodge = await prisma.$transaction(async (tx) => {
+      const created = await tx.lodge.create({
+        data: {
+          name: input.name,
+          description: input.description,
+          phone: input.phone,
+          email: input.email,
+          addressLine: input.addressLine,
+          city: input.city,
+          state: input.state,
+          country: input.country,
+          pincode: input.pincode,
+          latitude: input.latitude !== undefined && input.latitude !== null ? String(input.latitude) : null,
+          longitude: input.longitude !== undefined && input.longitude !== null ? String(input.longitude) : null,
+          googleMapsUrl: input.googleMapsUrl || null,
+          checkInTime: input.checkInTime,
+          checkOutTime: input.checkOutTime,
+          houseRules: input.houseRules || null,
+        },
+      });
+
+      if (input.amenityIds && Array.isArray(input.amenityIds) && input.amenityIds.length > 0) {
+        const uniqueIds = Array.from(new Set(input.amenityIds));
+        await tx.lodgeAmenity.createMany({
+          data: uniqueIds.map((amenityId) => ({
+            lodgeId: created.id,
+            amenityId,
+          })),
+        });
+      }
+
+      return created;
     });
 
     logger.info({ event: "lodge.created", lodgeId: lodge.id }, "Lodge record created successfully.");
@@ -131,6 +152,23 @@ export class LodgeService {
       where: { id },
       data: updateData,
     });
+
+    if (input.amenityIds !== undefined && Array.isArray(input.amenityIds)) {
+      const uniqueIds = Array.from(new Set(input.amenityIds));
+      await prisma.$transaction(async (tx) => {
+        await tx.lodgeAmenity.deleteMany({
+          where: { lodgeId: id },
+        });
+        if (uniqueIds.length > 0) {
+          await tx.lodgeAmenity.createMany({
+            data: uniqueIds.map((amenityId) => ({
+              lodgeId: id,
+              amenityId,
+            })),
+          });
+        }
+      });
+    }
 
     logger.info({ event: "lodge.updated", lodgeId: id }, "Lodge record updated successfully.");
 

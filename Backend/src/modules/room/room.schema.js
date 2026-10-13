@@ -106,7 +106,10 @@ export const createRoomSchema = z.object({
       pricePerNight: pricePerNightSchema,
       maxAdults: nonNegativeIntegerSchema("Max adults", 1),
       maxChildren: nonNegativeIntegerSchema("Max children", 0),
-      maxOccupancy: nonNegativeIntegerSchema("Max occupancy", 1),
+      maxOccupancy: z
+        .union([z.number(), z.string()])
+        .optional()
+        .transform((val) => (val !== undefined && val !== null && val !== "" ? Number(val) : undefined)),
       bedConfiguration: z.string().trim().nullable().optional(),
       floor: z
         .union([z.number(), z.string()])
@@ -115,10 +118,18 @@ export const createRoomSchema = z.object({
         .transform((val) => (val !== undefined && val !== null && val !== "" ? Number(val) : null)),
       status: roomStatusEnum.optional().default("ACTIVE"),
     })
-    .refine((data) => data.maxOccupancy >= data.maxAdults, {
-      message: "maxOccupancy must be greater than or equal to maxAdults",
-      path: ["maxOccupancy"],
-    }),
+    .refine(
+      (data) => {
+        if (data.maxOccupancy !== undefined) {
+          return data.maxOccupancy === data.maxAdults + data.maxChildren;
+        }
+        return true;
+      },
+      {
+        message: "Total max occupancy must equal max adults plus max children",
+        path: ["maxOccupancy"],
+      }
+    ),
 });
 
 export const updateRoomSchema = z.object({

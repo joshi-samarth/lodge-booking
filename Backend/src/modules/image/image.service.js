@@ -22,6 +22,18 @@ export class ImageService {
       throw new AppError("No image files provided", 400);
     }
 
+    // 1. Enforce maximum 5 images limit for Lodge
+    const existingCount = await prisma.image.count({
+      where: { lodgeId },
+    });
+
+    if (existingCount + files.length > 5) {
+      throw new AppError(
+        `A lodge can have a maximum of 5 images. Existing: ${existingCount}, Attempted: ${files.length}`,
+        400
+      );
+    }
+
     logger.info(
       { event: "image.upload.started", ownerType: "LODGE", lodgeId, count: files.length },
       "Starting Cloudinary image upload for Lodge."
@@ -30,7 +42,7 @@ export class ImageService {
     const uploadedAssets = [];
 
     try {
-      // 1. Upload files to Cloudinary
+      // 2. Upload files to Cloudinary
       for (const file of files) {
         const result = await uploadToCloudinary(file.buffer, {
           folder: `lodge-booking/lodges/${lodgeId}`,
@@ -38,11 +50,7 @@ export class ImageService {
         uploadedAssets.push(result);
       }
 
-      // 2. Determine existing image count & highest sortOrder
-      const existingCount = await prisma.image.count({
-        where: { lodgeId },
-      });
-
+      // 3. Determine highest sortOrder
       const highestOrder = await prisma.image.findFirst({
         where: { lodgeId },
         orderBy: { sortOrder: "desc" },
@@ -109,6 +117,18 @@ export class ImageService {
       throw new AppError("No image files provided", 400);
     }
 
+    // 1. Enforce maximum 5 images limit for Room
+    const existingCount = await prisma.image.count({
+      where: { roomId },
+    });
+
+    if (existingCount + files.length > 5) {
+      throw new AppError(
+        `A room can have a maximum of 5 images. Existing: ${existingCount}, Attempted: ${files.length}`,
+        400
+      );
+    }
+
     logger.info(
       { event: "image.upload.started", ownerType: "ROOM", roomId, count: files.length },
       "Starting Cloudinary image upload for Room."
@@ -117,7 +137,7 @@ export class ImageService {
     const uploadedAssets = [];
 
     try {
-      // 1. Upload files to Cloudinary
+      // 2. Upload files to Cloudinary
       for (const file of files) {
         const result = await uploadToCloudinary(file.buffer, {
           folder: `lodge-booking/rooms/${roomId}`,
@@ -125,11 +145,7 @@ export class ImageService {
         uploadedAssets.push(result);
       }
 
-      // 2. Determine existing image count & highest sortOrder
-      const existingCount = await prisma.image.count({
-        where: { roomId },
-      });
-
+      // 3. Determine highest sortOrder
       const highestOrder = await prisma.image.findFirst({
         where: { roomId },
         orderBy: { sortOrder: "desc" },

@@ -453,6 +453,7 @@ export class PaymentService {
         }
 
         // Step 2: Lock Booking row for update
+        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
         const txBooking = await tx.booking.findUnique({
           where: { id: bookingId },
         });
@@ -590,10 +591,38 @@ export class PaymentService {
           };
         }
 
+        // Ensure policy snapshot is preserved or sealed upon confirmation
+        let policySnapshot = txBooking.cancellationPolicySnapshot;
+        if (!policySnapshot) {
+          const lodgeId = booking.bookingRooms[0]?.room?.lodgeId;
+          const lodge = lodgeId
+            ? await tx.lodge.findUnique({
+                where: { id: lodgeId },
+                include: { cancellationRules: { orderBy: { minHoursBeforeCheckIn: "desc" } } },
+              })
+            : null;
+          if (lodge) {
+            policySnapshot = {
+              lodgeId: lodge.id,
+              checkInTime: lodge.checkInTime || "14:00",
+              timezone: "Asia/Kolkata",
+              snapshottedAt: now.toISOString(),
+              rules: (lodge.cancellationRules || []).map((r) => ({
+                minHoursBeforeCheckIn: r.minHoursBeforeCheckIn,
+                refundPercentage: Number(r.refundPercentage),
+              })),
+            };
+          }
+        }
+
         // All checks pass: Atomically confirm booking and update Payment status to SUCCESS
         await tx.booking.update({
           where: { id: bookingId },
-          data: { status: "CONFIRMED", confirmedAt: now },
+          data: {
+            status: "CONFIRMED",
+            confirmedAt: now,
+            ...(policySnapshot ? { cancellationPolicySnapshot: policySnapshot } : {}),
+          },
         });
 
         await tx.payment.updateMany({
@@ -733,8 +762,11 @@ export class PaymentService {
     } else if (eventType === "refund.processed" || eventType === "refund.speed_processed") {
       const refundEntity = body.payload?.refund?.entity || {};
       const providerRefundId = refundEntity.id;
+      const paymentId = refundEntity.payment_id;
+
+      let refundsToUpdate = [];
       if (providerRefundId) {
-        const refundsToUpdate = await prisma.refund.findMany({
+        refundsToUpdate = await prisma.refund.findMany({
           where: { providerRefundId },
           include: { payment: { include: { booking: true } } },
         });
@@ -743,23 +775,81 @@ export class PaymentService {
           where: { providerRefundId },
           data: { status: "SUCCESS", completedAt: new Date() },
         });
+      }
 
-        for (const ref of refundsToUpdate) {
-          if (ref.payment?.booking?.contactEmail) {
-            await notificationOutboxService.enqueueEvent({
-              eventType: "REFUND_COMPLETED",
-              aggregateType: "REFUND",
-              aggregateId: ref.id,
-              recipientEmail: ref.payment.booking.contactEmail,
-              payload: {
-                bookingId: ref.payment.bookingId,
-                bookingNumber: ref.payment.booking.bookingNumber,
-                refundId: ref.id,
-                refundAmount: Number(ref.amount),
-                providerRefundId,
-              },
-              deduplicationKey: `REFUND_COMPLETED:${ref.id}`,
-            });
+      // Fallback matching if providerRefundId was not yet linked or was pending
+      if (refundsToUpdate.length === 0 && paymentId) {
+        const matchingPayment = await prisma.payment.findFirst({
+          where: { providerPaymentId: paymentId },
+          include: {
+            refunds: { where: { status: "PENDING" } },
+            booking: true,
+          },
+        });
+        if (matchingPayment && matchingPayment.refunds.length > 0) {
+          refundsToUpdate = matchingPayment.refunds.map((r) => ({ ...r, payment: matchingPayment }));
+          await prisma.refund.updateMany({
+            where: { id: { in: matchingPayment.refunds.map((r) => r.id) } },
+            data: {
+              ...(providerRefundId ? { providerRefundId } : {}),
+              status: "SUCCESS",
+              completedAt: new Date(),
+            },
+          });
+        }
+      }
+
+      for (const ref of refundsToUpdate) {
+        if (ref.payment?.booking?.contactEmail) {
+          await notificationOutboxService.enqueueEvent({
+            eventType: "REFUND_COMPLETED",
+            aggregateType: "REFUND",
+            aggregateId: ref.id,
+            recipientEmail: ref.payment.booking.contactEmail,
+            payload: {
+              bookingId: ref.payment.bookingId,
+              bookingNumber: ref.payment.booking.bookingNumber,
+              refundId: ref.id,
+              refundAmount: Number(ref.amount),
+              providerRefundId: providerRefundId || ref.providerRefundId,
+            },
+            deduplicationKey: `REFUND_COMPLETED:${ref.id}`,
+          });
+        }
+      }
+    } else if (eventType === "payment.refunded") {
+      const paymentEntity = body.payload?.payment?.entity || {};
+      const paymentId = paymentEntity.id;
+      if (paymentId) {
+        const matchingPayment = await prisma.payment.findFirst({
+          where: { providerPaymentId: paymentId },
+          include: {
+            refunds: { where: { status: "PENDING" } },
+            booking: true,
+          },
+        });
+        if (matchingPayment && matchingPayment.refunds.length > 0) {
+          await prisma.refund.updateMany({
+            where: { id: { in: matchingPayment.refunds.map((r) => r.id) } },
+            data: { status: "SUCCESS", completedAt: new Date() },
+          });
+          for (const ref of matchingPayment.refunds) {
+            if (matchingPayment.booking?.contactEmail) {
+              await notificationOutboxService.enqueueEvent({
+                eventType: "REFUND_COMPLETED",
+                aggregateType: "REFUND",
+                aggregateId: ref.id,
+                recipientEmail: matchingPayment.booking.contactEmail,
+                payload: {
+                  bookingId: matchingPayment.bookingId,
+                  bookingNumber: matchingPayment.booking.bookingNumber,
+                  refundId: ref.id,
+                  refundAmount: Number(ref.amount),
+                  providerRefundId: ref.providerRefundId,
+                },
+                deduplicationKey: `REFUND_COMPLETED:${ref.id}`,
+              });
+            }
           }
         }
       }
@@ -847,20 +937,31 @@ export class PaymentService {
       where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
     });
 
-    const totalRefunded = existingRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
-    const maxRefundable = totalCaptured - totalRefunded;
+    const completedRefunds = existingRefunds.filter((r) => r.status === "SUCCESS");
+    const completedTotal = completedRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+    const unfulfilledRefund = existingRefunds.find((r) => r.status === "PENDING" && !r.providerRefundId);
+    const otherPendingRefunds = existingRefunds.filter((r) => r.status === "PENDING" && r.providerRefundId);
+    const otherPendingTotal = otherPendingRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
 
-    if (maxRefundable <= 0) {
-      throw new AppError("Payment for this booking has already been fully refunded", 400);
-    }
+    let targetRefundRecord = null;
+    let targetRefundAmount = 0;
 
-    const targetRefundAmount = refundAmount !== undefined ? Number(refundAmount) : maxRefundable;
-
-    if (targetRefundAmount <= 0 || targetRefundAmount > maxRefundable) {
-      throw new AppError(
-        `Requested refund amount (${targetRefundAmount}) exceeds maximum refundable balance (${maxRefundable})`,
-        400
-      );
+    if (unfulfilledRefund) {
+      // Fulfill existing unexecuted pending refund obligation from customer cancellation
+      targetRefundRecord = unfulfilledRefund;
+      targetRefundAmount = refundAmount !== undefined ? Number(refundAmount) : Number(unfulfilledRefund.amount);
+    } else {
+      const maxRefundable = totalCaptured - completedTotal - otherPendingTotal;
+      if (maxRefundable <= 0) {
+        throw new AppError("Payment for this booking has already been fully refunded", 400);
+      }
+      targetRefundAmount = refundAmount !== undefined ? Number(refundAmount) : maxRefundable;
+      if (targetRefundAmount <= 0 || targetRefundAmount > maxRefundable) {
+        throw new AppError(
+          `Requested refund amount (${targetRefundAmount}) exceeds maximum refundable balance (${maxRefundable})`,
+          400
+        );
+      }
     }
 
     const refundPaise = Math.round(targetRefundAmount * 100);
@@ -877,83 +978,98 @@ export class PaymentService {
     });
 
     const refundPercentage = Number(((targetRefundAmount / totalCaptured) * 100).toFixed(2));
-
     const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
 
-    // Persist Refund record atomically inside transaction with row-level payment locking
-    const createdRefund = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT id FROM Payment WHERE id = ${payment.id} FOR UPDATE`;
-
-      const currentRefunds = await tx.refund.findMany({
-        where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
-      });
-
-      const currentTotalRefunded = currentRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
-      if (currentTotalRefunded + targetRefundAmount > totalCaptured) {
-        throw new AppError("Concurrent refund conflict: total refunds would exceed captured payment", 409);
-      }
-
-      return await tx.refund.create({
+    let refundRecord;
+    if (targetRefundRecord) {
+      refundRecord = await prisma.refund.update({
+        where: { id: targetRefundRecord.id },
         data: {
-          paymentId: payment.id,
-          amount: new Prisma.Decimal(targetRefundAmount.toString()),
-          refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
+          providerRefundId: razorpayRefund.id,
           status: isProcessed ? "SUCCESS" : "PENDING",
           completedAt: isProcessed ? new Date() : null,
-          providerRefundId: razorpayRefund.id,
           reason: refundReasonText,
         },
       });
-    });
+    } else {
+      // Persist Refund record atomically inside transaction with row-level payment locking
+      refundRecord = await prisma.$transaction(async (tx) => {
+        await tx.$executeRaw`SELECT id FROM Payment WHERE id = ${payment.id} FOR UPDATE`;
+
+        const currentRefunds = await tx.refund.findMany({
+          where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
+        });
+
+        const currentTotalRefunded = currentRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+        if (currentTotalRefunded + targetRefundAmount > totalCaptured) {
+          throw new AppError("Concurrent refund conflict: total refunds would exceed captured payment", 409);
+        }
+
+        return await tx.refund.create({
+          data: {
+            paymentId: payment.id,
+            amount: new Prisma.Decimal(targetRefundAmount.toString()),
+            refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
+            status: isProcessed ? "SUCCESS" : "PENDING",
+            completedAt: isProcessed ? new Date() : null,
+            providerRefundId: razorpayRefund.id,
+            reason: refundReasonText,
+          },
+        });
+      });
+    }
 
     // Enqueue REFUND_INITIATED event
     await notificationOutboxService.enqueueEvent({
       eventType: "REFUND_INITIATED",
       aggregateType: "REFUND",
-      aggregateId: createdRefund.id,
+      aggregateId: refundRecord.id,
       recipientEmail: booking.contactEmail,
       payload: {
         bookingId,
         bookingNumber: booking.bookingNumber,
-        refundId: createdRefund.id,
+        refundId: refundRecord.id,
         refundAmount: targetRefundAmount,
         status: "INITIATED",
-        providerRefundId: createdRefund.providerRefundId,
+        providerRefundId: refundRecord.providerRefundId,
       },
-      deduplicationKey: `REFUND_INITIATED:${createdRefund.id}`,
+      deduplicationKey: `REFUND_INITIATED:${refundRecord.id}`,
     });
 
     // If already verified as processed by provider, also enqueue REFUND_COMPLETED
-    if (createdRefund.status === "SUCCESS") {
+    if (refundRecord.status === "SUCCESS") {
       await notificationOutboxService.enqueueEvent({
         eventType: "REFUND_COMPLETED",
         aggregateType: "REFUND",
-        aggregateId: createdRefund.id,
+        aggregateId: refundRecord.id,
         recipientEmail: booking.contactEmail,
         payload: {
           bookingId,
           bookingNumber: booking.bookingNumber,
-          refundId: createdRefund.id,
+          refundId: refundRecord.id,
           refundAmount: targetRefundAmount,
-          providerRefundId: createdRefund.providerRefundId,
+          providerRefundId: refundRecord.providerRefundId,
         },
-        deduplicationKey: `REFUND_COMPLETED:${createdRefund.id}`,
+        deduplicationKey: `REFUND_COMPLETED:${refundRecord.id}`,
       });
     }
 
-    const isFullRefund = totalRefunded + targetRefundAmount >= totalCaptured;
-    await prisma.booking.update({
-      where: { id: booking.id },
-      data: {
-        status: isFullRefund ? "CANCELLED" : "CONFIRMED",
-      },
-    });
+    const totalNowRefunded = completedTotal + (unfulfilledRefund ? 0 : targetRefundAmount);
+    const isFullRefund = totalNowRefunded >= totalCaptured;
+    if (booking.status !== "CANCELLED" && isFullRefund) {
+      await prisma.booking.update({
+        where: { id: booking.id },
+        data: {
+          status: "CANCELLED",
+        },
+      });
+    }
 
     logger.info(
       {
         event: "admin.refund.executed",
         bookingId,
-        refundId: createdRefund.id,
+        refundId: refundRecord.id,
         providerRefundId: razorpayRefund.id,
         amount: targetRefundAmount,
       },
@@ -961,20 +1077,20 @@ export class PaymentService {
     );
 
     return {
-      refund: createdRefund,
-      refundId: createdRefund.id,
-      providerRefundId: createdRefund.providerRefundId,
+      refund: refundRecord,
+      refundId: refundRecord.id,
+      providerRefundId: refundRecord.providerRefundId,
       bookingId,
       bookingNumber: booking.bookingNumber,
       amount: targetRefundAmount,
       refundPercentage,
-      status: createdRefund.status,
-      reason: createdRefund.reason,
+      status: refundRecord.status,
+      reason: refundRecord.reason,
     };
   }
 
   /**
-   * Reconcile pending payments (ADMIN only)
+   * Reconcile pending payments and pending refunds (ADMIN only)
    */
   async reconcilePayments({ _adminId, bookingId } = {}) {
     const where = { status: { in: ["CREATED", "PENDING"] } };
@@ -992,6 +1108,7 @@ export class PaymentService {
       if (payment.providerOrderId) {
         reconciledCount++;
         details.push({
+          type: "PAYMENT",
           paymentId: payment.id,
           bookingId: payment.bookingId,
           bookingNumber: payment.booking.bookingNumber,
@@ -1000,7 +1117,71 @@ export class PaymentService {
       }
     }
 
-    logger.info({ event: "payments.reconciled", count: reconciledCount }, `Payment reconciliation completed (${reconciledCount} payments checked)`);
+    // Reconcile pending refunds
+    const pendingRefunds = await prisma.refund.findMany({
+      where: {
+        status: "PENDING",
+        ...(bookingId ? { payment: { bookingId } } : {}),
+      },
+      include: {
+        payment: { include: { booking: true } },
+      },
+    });
+
+    for (const refund of pendingRefunds) {
+      if (!refund.providerRefundId) {
+        try {
+          const razorpayRefund = await razorpayClient.createRefund(
+            refund.payment.providerPaymentId || refund.payment.providerOrderId || "pay_mock_123",
+            {
+              amount: Math.round(Number(refund.amount) * 100),
+              notes: {
+                refundId: refund.id,
+                bookingId: refund.payment.bookingId,
+                reason: refund.reason || "Reconciled refund",
+              },
+            }
+          );
+          const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
+          await prisma.refund.update({
+            where: { id: refund.id },
+            data: {
+              providerRefundId: razorpayRefund.id,
+              status: isProcessed ? "SUCCESS" : "PENDING",
+              completedAt: isProcessed ? new Date() : null,
+            },
+          });
+          reconciledCount++;
+          details.push({
+            type: "REFUND",
+            refundId: refund.id,
+            bookingId: refund.payment.bookingId,
+            status: isProcessed ? "SUCCESS" : "PENDING",
+            providerRefundId: razorpayRefund.id,
+          });
+        } catch (dispatchErr) {
+          logger.warn({ event: "refund.reconcile_dispatch_failed", refundId: refund.id, error: dispatchErr.message });
+        }
+      } else {
+        await prisma.refund.update({
+          where: { id: refund.id },
+          data: {
+            status: "SUCCESS",
+            completedAt: new Date(),
+          },
+        });
+        reconciledCount++;
+        details.push({
+          type: "REFUND",
+          refundId: refund.id,
+          bookingId: refund.payment.bookingId,
+          status: "SUCCESS",
+          providerRefundId: refund.providerRefundId,
+        });
+      }
+    }
+
+    logger.info({ event: "payments.reconciled", count: reconciledCount }, `Payment and refund reconciliation completed (${reconciledCount} items checked)`);
 
     return {
       reconciledCount,

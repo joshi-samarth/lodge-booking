@@ -5,6 +5,7 @@ import { AppError } from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
 import { getTodayDateString } from "../availability/availability.schema.js";
 import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
+import { razorpayClient } from "../payment/payment.service.js";
 
 const HOLD_DURATION_MINUTES = process.env.BOOKING_HOLD_DURATION_MINUTES
   ? parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10)
@@ -42,14 +43,39 @@ export function isRetryableTransactionError(err) {
 
 /**
  * Evaluates cancellation policy for a booking based on lodge check-in date/time and rules.
+ * Uses booking.cancellationPolicySnapshot when available (persisted terms), otherwise falls back
+ * to the lodge's active cancellation rules for legacy bookings.
  *
  * @param {Object} booking - Booking object with checkInDate, totalAmount, status, etc.
- * @param {Object} lodge - Lodge object with checkInTime (e.g. "14:00")
- * @param {Array} cancellationRules - Array of CancellationRule objects for lodge
- * @param {Object} [payment] - Successful payment object if exists
+ * @param {Object} [lodge] - Lodge object with checkInTime (e.g. "14:00")
+ * @param {Array} [cancellationRules=[]] - Array of CancellationRule objects for lodge
+ * @param {Object} [payment=null] - Successful payment object if exists
  * @param {Date} [now=new Date()] - Reference date
  */
-export function evaluateCancellationPolicy(booking, lodge, cancellationRules, payment = null, now = new Date()) {
+export function evaluateCancellationPolicy(bookingOrOpts, lodge = null, cancellationRules = [], payment = null, now = new Date()) {
+  let booking = bookingOrOpts || {};
+  let effectiveLodge = lodge;
+  let effectiveRules = cancellationRules;
+  let effectivePayment = payment;
+  let effectiveNow = now;
+
+  // Support single options object: { checkInDate, checkInTime, cancellationTime, rules, totalAmount, payment }
+  if (bookingOrOpts && (bookingOrOpts.cancellationTime || (bookingOrOpts.rules && !bookingOrOpts.id))) {
+    effectiveNow = bookingOrOpts.cancellationTime || now;
+    effectiveRules = bookingOrOpts.rules || cancellationRules;
+    if (bookingOrOpts.checkInTime) {
+      effectiveLodge = { checkInTime: bookingOrOpts.checkInTime };
+    }
+    effectivePayment = bookingOrOpts.payment || payment;
+    booking = {
+      status: bookingOrOpts.status || "CONFIRMED",
+      stayStatus: bookingOrOpts.stayStatus || "NOT_CHECKED_IN",
+      checkInDate: bookingOrOpts.checkInDate,
+      totalAmount: bookingOrOpts.totalAmount !== undefined ? bookingOrOpts.totalAmount : 0,
+      cancellationPolicySnapshot: bookingOrOpts.cancellationPolicySnapshot || (bookingOrOpts.rules ? { rules: bookingOrOpts.rules, checkInTime: bookingOrOpts.checkInTime || "14:00", timezone: "Asia/Kolkata" } : null),
+    };
+  }
+
   if (booking.status === "PENDING") {
     return {
       isCancellable: true,
@@ -59,6 +85,7 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
       refundPercentage: 0,
       estimatedRefundAmount: 0,
       policyMessage: "Unpaid reservation hold will be released immediately.",
+      policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
     };
   }
 
@@ -71,6 +98,7 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
       refundPercentage: 0,
       estimatedRefundAmount: 0,
       policyMessage: "This booking has already been cancelled.",
+      policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
     };
   }
 
@@ -83,6 +111,7 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
       refundPercentage: 0,
       estimatedRefundAmount: 0,
       policyMessage: "Completed stays cannot be cancelled.",
+      policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
     };
   }
 
@@ -95,15 +124,34 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
       refundPercentage: 0,
       estimatedRefundAmount: 0,
       policyMessage: `Stays that are ${booking.stayStatus.toLowerCase().replace(/_/g, " ")} cannot be cancelled.`,
+      policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
     };
   }
 
-  // Calculate check-in DateTime in lodge timezone (Asia/Kolkata)
-  const checkInDateStr = new Date(booking.checkInDate).toISOString().split("T")[0];
-  const checkInTimeStr = (lodge && lodge.checkInTime) || "14:00";
-  const checkInDateTime = new Date(`${checkInDateStr}T${checkInTimeStr}:00+05:30`);
+  // Determine effective rules and check-in time (prioritize snapshot if present, else fallback to live lodge config)
+  const snapshot = booking.cancellationPolicySnapshot;
+  const rawRules = (snapshot && Array.isArray(snapshot.rules))
+    ? snapshot.rules
+    : (effectiveRules || []);
+  const checkInTimeStr = (snapshot && snapshot.checkInTime)
+    || (effectiveLodge && effectiveLodge.checkInTime)
+    || "14:00";
 
-  const diffMs = checkInDateTime.getTime() - now.getTime();
+  // Calculate check-in DateTime in lodge timezone (Asia/Kolkata)
+  let checkInDateStr;
+  if (typeof booking.checkInDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(booking.checkInDate.trim())) {
+    checkInDateStr = booking.checkInDate.trim();
+  } else {
+    const d = new Date(booking.checkInDate);
+    checkInDateStr = d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  }
+
+  const [hStr, mStr] = checkInTimeStr.split(":");
+  const hours = String(parseInt(hStr, 10) || 14).padStart(2, "0");
+  const minutes = String(parseInt(mStr, 10) || 0).padStart(2, "0");
+  const checkInDateTime = new Date(`${checkInDateStr}T${hours}:${minutes}:00+05:30`);
+
+  const diffMs = checkInDateTime.getTime() - effectiveNow.getTime();
   const hoursBeforeCheckIn = diffMs / (1000 * 60 * 60);
 
   if (hoursBeforeCheckIn < 0) {
@@ -115,24 +163,42 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
       refundPercentage: 0,
       estimatedRefundAmount: 0,
       policyMessage: "Cancellation window has closed (check-in time has passed).",
+      policySnapshotUsed: Boolean(snapshot),
     };
   }
 
-  const sortedRules = [...cancellationRules].sort(
-    (a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn
+  const sortedRules = [...rawRules].sort(
+    (a, b) => Number(b.minHoursBeforeCheckIn) - Number(a.minHoursBeforeCheckIn)
   );
 
   const matchedRule = sortedRules.find(
-    (rule) => hoursBeforeCheckIn >= rule.minHoursBeforeCheckIn
+    (rule) => hoursBeforeCheckIn >= Number(rule.minHoursBeforeCheckIn)
   );
 
   const refundPercentage = matchedRule ? Number(matchedRule.refundPercentage) : 0;
-  const paidAmount = payment ? Number(payment.amount) : Number(booking.totalAmount);
-  const estimatedRefundAmount = Number(((paidAmount * refundPercentage) / 100).toFixed(2));
+  const paidAmount = effectivePayment ? Number(effectivePayment.amount) : Number(booking.totalAmount);
 
-  let policyMessage = `Cancellation allowed. ${refundPercentage}% refund applicable.`;
-  if (matchedRule) {
+  // Take prior completed refunds into account
+  const priorRefundsTotal = effectivePayment && Array.isArray(effectivePayment.refunds)
+    ? effectivePayment.refunds
+        .filter((r) => r.status === "SUCCESS")
+        .reduce((sum, r) => sum + Number(r.amount), 0)
+    : 0;
+  const remainingCaptured = Math.max(0, paidAmount - priorRefundsTotal);
+
+  // Exact integer currency unit (paise) math to avoid floating point precision issues
+  const calculatedPaise = Math.round(paidAmount * (refundPercentage / 100) * 100);
+  const remainingPaise = Math.round(remainingCaptured * 100);
+  const eligiblePaise = Math.min(calculatedPaise, remainingPaise);
+  const estimatedRefundAmount = eligiblePaise / 100;
+
+  let policyMessage;
+  if (sortedRules.length === 0) {
+    policyMessage = "No cancellation refund policy is configured. Cancellations are non-refundable.";
+  } else if (matchedRule) {
     policyMessage = `Cancelled at least ${matchedRule.minHoursBeforeCheckIn} hours before check-in. ${refundPercentage}% refund applicable.`;
+  } else {
+    policyMessage = `Cancellation within ${sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn} hours of check-in. Non-refundable (0% refund).`;
   }
 
   return {
@@ -141,17 +207,25 @@ export function evaluateCancellationPolicy(booking, lodge, cancellationRules, pa
     hoursBeforeCheckIn: Number(hoursBeforeCheckIn.toFixed(2)),
     applicableRule: matchedRule
       ? {
-          minHoursBeforeCheckIn: matchedRule.minHoursBeforeCheckIn,
+          minHoursBeforeCheckIn: Number(matchedRule.minHoursBeforeCheckIn),
           refundPercentage: Number(matchedRule.refundPercentage),
         }
       : null,
     refundPercentage,
     estimatedRefundAmount,
     policyMessage,
+    policySnapshotUsed: Boolean(snapshot),
   };
 }
 
 export class BookingService {
+  /**
+   * Evaluate cancellation policy (delegates to evaluateCancellationPolicy)
+   */
+  evaluateCancellationPolicy(...args) {
+    return evaluateCancellationPolicy(...args);
+  }
+
   /**
    * Helper to hash idempotency payload
    */
@@ -343,6 +417,29 @@ export class BookingService {
               .substring(2, 6)
               .toUpperCase()}`;
 
+            const primaryLodgeId = rooms[0].lodgeId;
+            const lodge = await tx.lodge.findUnique({
+              where: { id: primaryLodgeId },
+              include: {
+                cancellationRules: {
+                  orderBy: { minHoursBeforeCheckIn: "desc" },
+                },
+              },
+            });
+
+            const policySnapshot = lodge
+              ? {
+                  lodgeId: lodge.id,
+                  checkInTime: lodge.checkInTime || "14:00",
+                  timezone: "Asia/Kolkata",
+                  snapshottedAt: now.toISOString(),
+                  rules: (lodge.cancellationRules || []).map((r) => ({
+                    minHoursBeforeCheckIn: r.minHoursBeforeCheckIn,
+                    refundPercentage: Number(r.refundPercentage),
+                  })),
+                }
+              : null;
+
             const createdBooking = await tx.booking.create({
               data: {
                 bookingNumber,
@@ -357,6 +454,7 @@ export class BookingService {
                 totalAmount: subtotalDecimal,
                 specialRequest: specialRequest ? specialRequest.trim() : null,
                 expiresAt,
+                cancellationPolicySnapshot: policySnapshot,
               },
             });
 
@@ -527,6 +625,13 @@ export class BookingService {
               },
             },
           },
+          payments: {
+            include: {
+              refunds: {
+                orderBy: { createdAt: "desc" },
+              },
+            },
+          },
         },
       }),
     ]);
@@ -535,6 +640,18 @@ export class BookingService {
       const inDate = new Date(b.checkInDate);
       const outDate = new Date(b.checkOutDate);
       const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
+
+      const allRefunds = (b.payments || []).flatMap((p) => p.refunds || []);
+      const latestRefund = allRefunds[0] || null;
+      let refundStatus = null;
+      if (latestRefund) {
+        refundStatus = latestRefund.status === "SUCCESS"
+          ? "COMPLETED"
+          : latestRefund.status === "PENDING"
+          ? "PROCESSING"
+          : latestRefund.status;
+      }
+      const refundAmount = latestRefund ? Number(latestRefund.amount) : null;
 
       return {
         id: b.id,
@@ -548,6 +665,9 @@ export class BookingService {
         expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
         cancelledAt: b.cancelledAt ? b.cancelledAt.toISOString() : null,
         cancellationReason: b.cancellationReason,
+        cancellationPolicySnapshot: b.cancellationPolicySnapshot,
+        refundStatus,
+        refundAmount,
         createdAt: b.createdAt.toISOString(),
         roomsSummary: b.bookingRooms.map((br) => ({
           roomId: br.roomId,
@@ -712,13 +832,20 @@ export class BookingService {
           include: {
             room: {
               include: {
-                roomType: { select: { id: true, name: true, slug: true } },
+                roomType: { select: { id: true, name: true, slug: true, lodgeId: true } },
                 images: { where: { isPrimary: true }, take: 1 },
               },
             },
           },
         },
-        payments: true,
+        payments: {
+          include: {
+            refunds: {
+              orderBy: { createdAt: "desc" },
+            },
+          },
+          orderBy: { createdAt: "asc" },
+        },
       },
     });
 
@@ -737,10 +864,33 @@ export class BookingService {
 
     const successfulPayment = booking.payments.find((p) => p.status === "SUCCESS") || null;
 
+    const allRefunds = booking.payments.flatMap((p) => p.refunds || []);
+    const latestRefund = allRefunds[0] || null;
+
+    let refundStatus = null;
+    if (latestRefund) {
+      refundStatus = latestRefund.status === "SUCCESS"
+        ? "COMPLETED"
+        : latestRefund.status === "PENDING"
+        ? "PROCESSING"
+        : latestRefund.status;
+    }
+
+    const lodgeId = booking.bookingRooms[0]?.room?.roomType?.lodgeId || booking.bookingRooms[0]?.room?.lodgeId;
+    const lodge = lodgeId
+      ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
+      : null;
+    const cancellationRules = lodgeId
+      ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
+      : [];
+
+    const policyEval = evaluateCancellationPolicy(booking, lodge, cancellationRules, successfulPayment);
+
     return {
       id: booking.id,
       bookingNumber: booking.bookingNumber,
       userId: booking.userId,
+      user: booking.user,
       status: booking.status,
       stayStatus: booking.stayStatus,
       checkedInAt: booking.checkedInAt ? booking.checkedInAt.toISOString() : null,
@@ -763,9 +913,50 @@ export class BookingService {
       expiresAt: booking.expiresAt ? booking.expiresAt.toISOString() : null,
       cancelledAt: booking.cancelledAt ? booking.cancelledAt.toISOString() : null,
       cancellationReason: booking.cancellationReason,
+      cancellationPolicySnapshot: booking.cancellationPolicySnapshot,
+      cancellationPolicy: policyEval,
       createdAt: booking.createdAt.toISOString(),
       updatedAt: booking.updatedAt.toISOString(),
       paymentState: successfulPayment ? "PAID" : booking.status === "PENDING" ? "UNPAID_HOLD" : "UNPAID",
+      razorpayPaymentId: successfulPayment ? (successfulPayment.providerPaymentId || null) : null,
+      refundStatus,
+      rawRefundStatus: latestRefund ? latestRefund.status : null,
+      refundAmount: latestRefund ? Number(latestRefund.amount) : null,
+      refundReference: latestRefund ? (latestRefund.providerRefundId || latestRefund.id) : null,
+      refundUpdatedAt: latestRefund ? latestRefund.updatedAt.toISOString() : null,
+      refunds: allRefunds.map((r) => ({
+        id: r.id,
+        paymentId: r.paymentId,
+        amount: Number(r.amount),
+        refundPercentage: Number(r.refundPercentage),
+        status: r.status,
+        providerRefundId: r.providerRefundId,
+        reason: r.reason,
+        completedAt: r.completedAt ? r.completedAt.toISOString() : null,
+        createdAt: r.createdAt.toISOString(),
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+      payments: booking.payments.map((p) => ({
+        id: p.id,
+        amount: Number(p.amount),
+        method: p.method,
+        status: p.status,
+        providerOrderId: p.providerOrderId,
+        providerPaymentId: p.providerPaymentId,
+        capturedAt: p.capturedAt ? p.capturedAt.toISOString() : null,
+        createdAt: p.createdAt.toISOString(),
+        refunds: (p.refunds || []).map((r) => ({
+          id: r.id,
+          paymentId: r.paymentId,
+          amount: Number(r.amount),
+          refundPercentage: Number(r.refundPercentage),
+          status: r.status,
+          providerRefundId: r.providerRefundId,
+          reason: r.reason,
+          completedAt: r.completedAt ? r.completedAt.toISOString() : null,
+          createdAt: r.createdAt.toISOString(),
+        })),
+      })),
       rooms: booking.bookingRooms.map((br) => ({
         id: br.room.id,
         roomNumber: br.room.roomNumber,
@@ -795,7 +986,11 @@ export class BookingService {
             room: { select: { lodgeId: true } },
           },
         },
-        payments: { where: { status: "SUCCESS" }, take: 1 },
+        payments: {
+          where: { status: "SUCCESS" },
+          take: 1,
+          include: { refunds: true },
+        },
       },
     });
 
@@ -813,7 +1008,7 @@ export class BookingService {
       : null;
 
     const cancellationRules = lodgeId
-      ? await prisma.cancellationRule.findMany({ where: { lodgeId } })
+      ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
       : [];
 
     const payment = booking.payments[0] || null;
@@ -836,7 +1031,7 @@ export class BookingService {
             room: { select: { id: true, lodgeId: true } },
           },
         },
-        payments: { where: { status: "SUCCESS" }, take: 1 },
+        payments: { where: { status: "SUCCESS" }, take: 1, include: { refunds: true } },
       },
     });
 
@@ -878,7 +1073,7 @@ export class BookingService {
       : null;
 
     const cancellationRules = lodgeId
-      ? await prisma.cancellationRule.findMany({ where: { lodgeId } })
+      ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
       : [];
 
     const payment = existingBooking.payments[0] || null;
@@ -900,6 +1095,7 @@ export class BookingService {
         }
 
         // Step 2: Lock booking row and re-verify status
+        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
         const txBooking = await tx.booking.findUnique({
           where: { id: bookingId },
         });
@@ -918,6 +1114,7 @@ export class BookingService {
             refundPercentage: policyEval.refundPercentage,
             estimatedRefundAmount: policyEval.estimatedRefundAmount,
             message: "Booking is already cancelled",
+            createdRefundId: null,
           };
         }
 
@@ -967,9 +1164,10 @@ export class BookingService {
           tx
         );
 
+        let createdRefund = null;
         // Step 4: If confirmed booking with payment had refund obligation, persist PENDING refund record
         if (payment && policyEval.estimatedRefundAmount > 0) {
-          const createdRefund = await tx.refund.create({
+          createdRefund = await tx.refund.create({
             data: {
               paymentId: payment.id,
               amount: new Prisma.Decimal(policyEval.estimatedRefundAmount.toString()),
@@ -1006,8 +1204,10 @@ export class BookingService {
           cancelledAt: updatedBooking.cancelledAt.toISOString(),
           cancellationReason: updatedBooking.cancellationReason,
           refundPercentage: policyEval.refundPercentage,
+          refundAmount: policyEval.estimatedRefundAmount,
           estimatedRefundAmount: policyEval.estimatedRefundAmount,
           policyMessage: policyEval.policyMessage,
+          createdRefundId: createdRefund ? createdRefund.id : null,
         };
       },
       {
@@ -1015,6 +1215,57 @@ export class BookingService {
         timeout: 10000,
       }
     );
+
+    // Step 5: Post-commit Razorpay refund dispatch if refund obligation exists
+    if (result.createdRefundId && payment && (payment.providerPaymentId || payment.providerOrderId)) {
+      try {
+        const refundPaise = Math.round(result.estimatedRefundAmount * 100);
+        const providerTargetId = payment.providerPaymentId || payment.providerOrderId;
+        const razorpayRefund = await razorpayClient.createRefund(providerTargetId, {
+          amount: refundPaise,
+          notes: {
+            bookingId: result.id,
+            bookingNumber: result.bookingNumber,
+            reason: result.cancellationReason,
+          },
+        });
+
+        const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
+        const finalStatus = isProcessed ? "SUCCESS" : "PENDING";
+        const completedAt = isProcessed ? new Date() : null;
+
+        await prisma.refund.update({
+          where: { id: result.createdRefundId },
+          data: {
+            providerRefundId: razorpayRefund.id,
+            status: finalStatus,
+            completedAt,
+          },
+        });
+
+        if (finalStatus === "SUCCESS") {
+          await notificationOutboxService.enqueueEvent({
+            eventType: "REFUND_COMPLETED",
+            aggregateType: "REFUND",
+            aggregateId: result.createdRefundId,
+            recipientEmail: existingBooking.contactEmail,
+            payload: {
+              bookingId: result.id,
+              bookingNumber: result.bookingNumber,
+              refundId: result.createdRefundId,
+              refundAmount: result.estimatedRefundAmount,
+              providerRefundId: razorpayRefund.id,
+            },
+            deduplicationKey: `REFUND_COMPLETED:${result.createdRefundId}`,
+          });
+        }
+      } catch (err) {
+        logger.warn(
+          { event: "razorpay.refund.dispatch_failed", refundId: result.createdRefundId, error: err.message },
+          "Automatic Razorpay refund dispatch failed during booking cancellation. Record preserved as PENDING for admin manual attention."
+        );
+      }
+    }
 
     logger.info(
       {
@@ -1045,6 +1296,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
+        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {
@@ -1199,6 +1451,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
+        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {
@@ -1337,6 +1590,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
+        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {

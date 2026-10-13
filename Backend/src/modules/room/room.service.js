@@ -60,6 +60,9 @@ export class RoomService {
         where,
         include: {
           roomType: true,
+          images: {
+            orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
+          },
           amenities: {
             include: {
               amenity: true,
@@ -111,11 +114,22 @@ export class RoomService {
       where: { id },
       include: {
         roomType: true,
-        lodge: true,
+        lodge: {
+          include: {
+            amenities: {
+              include: {
+                amenity: true,
+              },
+            },
+          },
+        },
         amenities: {
           include: {
             amenity: true,
           },
+        },
+        images: {
+          orderBy: [{ isPrimary: "desc" }, { sortOrder: "asc" }],
         },
       },
     });
@@ -129,7 +143,31 @@ export class RoomService {
       throw new AppError("Room not found", 404);
     }
 
-    return room;
+    // Derive effective room amenities: Lodge Amenities UNION Room Amenities
+    const lodgeAmenities = (room.lodge?.amenities || []).map((la) => ({
+      ...la.amenity,
+      scope: "LODGE",
+    }));
+
+    const roomAmenities = (room.amenities || []).map((ra) => ({
+      ...ra.amenity,
+      scope: "ROOM",
+    }));
+
+    const effectiveMap = new Map();
+    for (const a of lodgeAmenities) {
+      effectiveMap.set(a.id, a);
+    }
+    for (const a of roomAmenities) {
+      effectiveMap.set(a.id, a);
+    }
+
+    return {
+      ...room,
+      lodgeAmenities,
+      roomAmenities,
+      effectiveAmenities: Array.from(effectiveMap.values()),
+    };
   }
 
   /**
@@ -168,6 +206,11 @@ export class RoomService {
       throw new AppError("Room number already exists in this lodge", 400);
     }
 
+    const calculatedOccupancy = Number(input.maxAdults) + Number(input.maxChildren);
+    if (input.maxOccupancy !== undefined && Number(input.maxOccupancy) !== calculatedOccupancy) {
+      throw new AppError("Total max occupancy must equal max adults plus max children", 400);
+    }
+
     const room = await prisma.room.create({
       data: {
         lodgeId,
@@ -178,7 +221,7 @@ export class RoomService {
         pricePerNight: String(input.pricePerNight),
         maxAdults: input.maxAdults,
         maxChildren: input.maxChildren,
-        maxOccupancy: input.maxOccupancy,
+        maxOccupancy: calculatedOccupancy,
         bedConfiguration: input.bedConfiguration || null,
         floor: input.floor !== undefined && input.floor !== null ? Number(input.floor) : null,
         status: input.status || "ACTIVE",
@@ -235,10 +278,11 @@ export class RoomService {
     }
 
     const newMaxAdults = input.maxAdults !== undefined ? input.maxAdults : existing.maxAdults;
-    const newMaxOccupancy = input.maxOccupancy !== undefined ? input.maxOccupancy : existing.maxOccupancy;
+    const newMaxChildren = input.maxChildren !== undefined ? input.maxChildren : existing.maxChildren;
+    const calculatedOccupancy = newMaxAdults + newMaxChildren;
 
-    if (newMaxOccupancy < newMaxAdults) {
-      throw new AppError("maxOccupancy must be greater than or equal to maxAdults", 400);
+    if (input.maxOccupancy !== undefined && Number(input.maxOccupancy) !== calculatedOccupancy) {
+      throw new AppError("Total max occupancy must equal max adults plus max children", 400);
     }
 
     const updateData = {};
@@ -249,7 +293,9 @@ export class RoomService {
     if (input.pricePerNight !== undefined) updateData.pricePerNight = String(input.pricePerNight);
     if (input.maxAdults !== undefined) updateData.maxAdults = input.maxAdults;
     if (input.maxChildren !== undefined) updateData.maxChildren = input.maxChildren;
-    if (input.maxOccupancy !== undefined) updateData.maxOccupancy = input.maxOccupancy;
+    if (input.maxAdults !== undefined || input.maxChildren !== undefined || input.maxOccupancy !== undefined) {
+      updateData.maxOccupancy = calculatedOccupancy;
+    }
     if (input.bedConfiguration !== undefined) updateData.bedConfiguration = input.bedConfiguration;
     if (input.floor !== undefined) updateData.floor = input.floor !== null ? Number(input.floor) : null;
     if (input.status !== undefined) updateData.status = input.status;

@@ -23,11 +23,15 @@ describe("B2 Module Integration Tests — Room CRUD & Amenity Management", () =>
 
   before(async () => {
     // Fast DB cleanup
+    await prisma.review.deleteMany();
+    await prisma.refund.deleteMany();
+    await prisma.payment.deleteMany();
+    await prisma.bookingRoom.deleteMany();
+    await prisma.booking.deleteMany();
     await prisma.roomBlock.deleteMany();
     await prisma.roomAmenity.deleteMany();
     await prisma.lodgeAmenity.deleteMany();
     await prisma.image.deleteMany();
-    await prisma.bookingRoom.deleteMany();
     await prisma.room.deleteMany();
     await prisma.roomType.deleteMany();
     await prisma.cancellationRule.deleteMany();
@@ -123,6 +127,7 @@ describe("B2 Module Integration Tests — Room CRUD & Amenity Management", () =>
 
   after(async () => {
     await prisma.review.deleteMany();
+    await prisma.refund.deleteMany();
     await prisma.payment.deleteMany();
     await prisma.bookingRoom.deleteMany();
     await prisma.booking.deleteMany();

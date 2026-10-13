@@ -361,6 +361,7 @@ model Booking {
 
   cancelledAt        DateTime?
   cancellationReason String?   @db.Text
+  cancellationPolicySnapshot Json?
 
   confirmedAt DateTime?
 

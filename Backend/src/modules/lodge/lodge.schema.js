@@ -104,6 +104,7 @@ export const createLodgeSchema = z.object({
       .trim()
       .min(1, "Check-out time is required"),
     houseRules: z.string().trim().nullable().optional(),
+    amenityIds: z.array(z.string()).optional(),
   }),
 });
 
@@ -132,6 +133,7 @@ export const updateLodgeSchema = z.object({
     checkInTime: z.string().trim().min(1, "Check-in time is required").optional(),
     checkOutTime: z.string().trim().min(1, "Check-out time is required").optional(),
     houseRules: z.string().trim().nullable().optional(),
+    amenityIds: z.array(z.string()).optional(),
   }),
 });
 
