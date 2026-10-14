@@ -12,17 +12,17 @@ export default function Button({
 
   const variants = {
     primary:
-      'bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] focus:ring-[#23473D]/40 shadow-sm shadow-[#23473D]/20',
+      'bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b] focus:ring-[#23473D]/40 dark:focus:ring-[#6EAA8D]/40 shadow-sm shadow-[#23473D]/20',
     secondary:
-      'bg-[#EDE6DB] text-[#252A27] hover:bg-[#E2D8C9] focus:ring-[#EDE6DB]',
+      'bg-[#EDE6DB] text-[#252A27] hover:bg-[#E2D8C9] dark:bg-[#29362F] dark:text-[#F4F1EA] dark:hover:bg-[#34443b] focus:ring-[#EDE6DB] dark:focus:ring-[#29362F]',
     gold:
-      'bg-[#B78A50] text-white hover:bg-[#A0743B] focus:ring-[#B78A50]/40 shadow-sm shadow-[#B78A50]/20',
+      'bg-[#B78A50] text-white hover:bg-[#A0743B] dark:bg-[#D4AC73] dark:text-[#101A16] dark:hover:bg-[#c49a5e] focus:ring-[#B78A50]/40 shadow-sm shadow-[#B78A50]/20',
     outline:
-      'border border-[#EDE6DB] bg-white text-[#252A27] hover:bg-[#FAF8F4] hover:border-[#B78A50] focus:ring-[#B78A50]/30',
+      'border border-[#EDE6DB] dark:border-[#394940] bg-white dark:bg-[#202B26] text-[#252A27] dark:text-[#F4F1EA] hover:bg-[#FAF8F4] dark:hover:bg-[#29362F] hover:border-[#B78A50] dark:hover:border-[#D4AC73] focus:ring-[#B78A50]/30',
     ghost:
-      'bg-transparent text-[#252A27] hover:bg-[#EDE6DB]/50 focus:ring-[#EDE6DB]',
+      'bg-transparent text-[#252A27] dark:text-[#F4F1EA] hover:bg-[#EDE6DB]/50 dark:hover:bg-[#29362F]/50 focus:ring-[#EDE6DB]',
     danger:
-      'bg-rose-600 text-white hover:bg-rose-700 focus:ring-rose-500/30 shadow-sm shadow-rose-200',
+      'bg-rose-600 text-white hover:bg-rose-700 dark:bg-rose-700 dark:hover:bg-rose-600 focus:ring-rose-500/30 shadow-sm shadow-rose-200 dark:shadow-none',
   };
 
   return (

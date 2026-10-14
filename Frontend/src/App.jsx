@@ -45,6 +45,7 @@ import AdminRoute from './components/routes/AdminRoute.jsx';
 import GuestRoute from './components/routes/GuestRoute.jsx';
 
 import { BookingProvider } from './context/BookingContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,9 +62,10 @@ export default function App() {
   return (
     <GoogleOAuthProvider clientId={googleClientId}>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <BookingProvider>
-            <BrowserRouter>
+        <ThemeProvider>
+          <AuthProvider>
+            <BookingProvider>
+              <BrowserRouter>
               <Routes>
                 {/* Public Customer Website Routes */}
                 <Route element={<PublicLayout />}>
@@ -126,6 +128,7 @@ export default function App() {
           </BrowserRouter>
         </BookingProvider>
       </AuthProvider>
+      </ThemeProvider>
       </QueryClientProvider>
     </GoogleOAuthProvider>
   );

@@ -7,7 +7,7 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
-import { ArrowDownRight, ArrowUpRight, Hotel, AlertTriangle, RefreshCw, Key, X } from 'lucide-react';
+import { LogIn, BedDouble, LogOut, AlertTriangle, RefreshCw, Hotel, X, Key } from 'lucide-react';
 
 export default function AdminStayOperationsPage() {
   const navigate = useNavigate();
@@ -138,19 +138,34 @@ export default function AdminStayOperationsPage() {
   };
 
   const tabs = [
-    { id: 'todayArrivals', label: "Today's Arrivals", Icon: ArrowDownRight },
-    { id: 'currentlyCheckedIn', label: 'Currently Checked In', Icon: Hotel },
-    { id: 'todayDepartures', label: "Today's Departures", Icon: ArrowUpRight },
+    { id: 'todayArrivals', label: "Today's Arrivals", Icon: LogIn },
+    { id: 'currentlyCheckedIn', label: 'Currently Checked In', Icon: BedDouble },
+    { id: 'todayDepartures', label: "Today's Departures", Icon: LogOut },
     { id: 'noShows', label: 'No-Shows', Icon: AlertTriangle },
   ];
+
+  const getTabEmptyMessage = (tabId) => {
+    switch (tabId) {
+      case 'todayArrivals':
+        return 'No guest arrivals are scheduled for today.';
+      case 'currentlyCheckedIn':
+        return 'There are currently no guests checked into rooms.';
+      case 'todayDepartures':
+        return 'No guest departures are scheduled for today.';
+      case 'noShows':
+        return 'No reservations have been marked as no-show.';
+      default:
+        return 'There are currently no stay records matching this category.';
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950">Guest Stay Operations</h1>
-          <p className="text-xs text-muted">
+          <h1 className="font-serif text-2xl font-bold text-forest-950 dark:text-[#F4F1EA]">Guest Stay Operations</h1>
+          <p className="text-xs text-muted dark:text-[#B8C4BB] mt-1">
             Manage guest check-ins, physical room allocations, departures, and no-shows in real time.
           </p>
         </div>
@@ -160,7 +175,7 @@ export default function AdminStayOperationsPage() {
             variant="outline"
             onClick={() => refetch()}
             disabled={isFetching}
-            className="text-xs py-2 px-3 border-sand inline-flex items-center gap-1.5"
+            className="text-xs py-2 px-3 border-sand dark:border-[#394940] inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             {isFetching ? 'Refreshing...' : 'Refresh Stays'}
@@ -169,32 +184,46 @@ export default function AdminStayOperationsPage() {
       </div>
 
       {/* Tabs Navigation */}
-      <div className="flex overflow-x-auto gap-2 border-b border-sand pb-2">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => {
-              setSearchParams({ tab: tab.id, page: '1' });
-            }}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-xs whitespace-nowrap transition-all ${
-              activeTab === tab.id
-                ? 'bg-forest-900 text-ivory font-bold shadow-sm'
-                : 'bg-white text-charcoal/80 hover:bg-sand/30 border border-sand'
-            }`}
-          >
-            <tab.Icon className="w-3.5 h-3.5" />
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      <div
+        role="tablist"
+        aria-label="Guest Stay Status"
+        className="flex overflow-x-auto gap-2 border-b border-sand dark:border-[#394940] pb-2 scrollbar-none"
+      >
+        {tabs.map((tab) => {
+          const isSelected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={isSelected}
+              type="button"
+              onClick={() => {
+                setSearchParams({ tab: tab.id, page: '1' });
+              }}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-xs whitespace-nowrap transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-gold-500/50 ${
+                isSelected
+                  ? 'bg-[#23473D] text-white dark:bg-[#6EAA8D] dark:text-[#101A16] font-bold shadow-sm'
+                  : 'bg-white dark:bg-[#202B26] text-charcoal/80 dark:text-[#B8C4BB] hover:bg-sand/40 dark:hover:bg-[#29362F] hover:text-charcoal dark:hover:text-[#F4F1EA] border border-sand dark:border-[#394940]'
+              }`}
+            >
+              <tab.Icon
+                className={`w-4 h-4 shrink-0 ${
+                  isSelected ? 'text-white dark:text-[#101A16]' : 'text-muted dark:text-[#B8C4BB]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="font-semibold">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-4 border-sand bg-white shadow-xs">
+      <Card className="p-4 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] shadow-xs">
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
           <div className="relative flex-1">
             <svg
-              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted dark:text-[#B8C4BB]"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -206,7 +235,7 @@ export default function AdminStayOperationsPage() {
               placeholder="Search by guest name, email, phone, or booking reference..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs border border-sand rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-[#FAF8F4]/50"
+              className="w-full pl-9 pr-4 py-2 text-xs border border-sand dark:border-[#394940] rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500/50 bg-[#FAF8F4]/50 dark:bg-[#151D1A] text-charcoal dark:text-[#F4F1EA] placeholder-muted dark:placeholder-[#B8C4BB]/60"
             />
           </div>
           {searchInput && (
@@ -217,7 +246,7 @@ export default function AdminStayOperationsPage() {
                 setSearchInput('');
                 setDebouncedSearch('');
               }}
-              className="text-xs py-2 px-3 border-sand"
+              className="text-xs py-2 px-3 border-sand dark:border-[#394940]"
             >
               Clear Search
             </Button>
@@ -233,7 +262,7 @@ export default function AdminStayOperationsPage() {
       )}
 
       {/* Table Content */}
-      <Card className="border-sand bg-white shadow-xs overflow-hidden">
+      <Card className="border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] shadow-xs overflow-hidden">
         {isLoading ? (
           <div className="p-6 space-y-4">
             <Skeleton className="h-6 w-1/3" />
@@ -243,19 +272,21 @@ export default function AdminStayOperationsPage() {
           </div>
         ) : bookings.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="w-12 h-12 rounded-full bg-sand/30 text-charcoal/40 flex items-center justify-center mx-auto mb-3">
-              <Hotel className="w-6 h-6 text-forest-800" />
+            <div className="w-12 h-12 rounded-full bg-sand/30 dark:bg-[#29362F] text-charcoal/40 flex items-center justify-center mx-auto mb-3">
+              <Hotel className="w-6 h-6 text-forest-800 dark:text-[#6EAA8D]" />
             </div>
-            <h3 className="font-serif font-bold text-forest-950 text-base mb-1">No Guest Stays Found</h3>
-            <p className="text-xs text-muted max-w-md mx-auto">
-              There are currently no stay records matching the selected operational category ({activeTab}).
+            <h3 className="font-serif font-bold text-forest-950 dark:text-[#F4F1EA] text-base mb-1">
+              No {tabs.find((t) => t.id === activeTab)?.label || 'Guest Stays'} Found
+            </h3>
+            <p className="text-xs text-muted dark:text-[#B8C4BB] max-w-md mx-auto">
+              {getTabEmptyMessage(activeTab)}
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#FAF8F4] border-b border-sand text-muted font-medium">
+                <tr className="bg-[#FAF8F4] dark:bg-[#101A16] border-b border-sand dark:border-[#394940] text-muted dark:text-[#B8C4BB] font-medium">
                   <th className="py-3 px-4">Booking Ref</th>
                   <th className="py-3 px-4">Guest Info</th>
                   <th className="py-3 px-4">Allocated Room(s)</th>
@@ -264,32 +295,32 @@ export default function AdminStayOperationsPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sand/60">
+              <tbody className="divide-y divide-sand/60 dark:divide-[#394940]">
                 {bookings.map((b) => (
-                  <tr key={b.id} className="hover:bg-sand/10 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-forest-900">
+                  <tr key={b.id} className="hover:bg-sand/10 dark:hover:bg-[#29362F]/40 transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-forest-900 dark:text-[#6EAA8D]">
                       <button
                         type="button"
                         onClick={() => navigate(`/admin/bookings/${b.id}`)}
-                        className="hover:underline text-gold-700"
+                        className="hover:underline text-gold-700 dark:text-[#D4AC73]"
                       >
                         {b.bookingNumber}
                       </button>
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-charcoal">{b.customer?.name}</div>
-                      <div className="text-[11px] text-muted">{b.customer?.email}</div>
-                      <div className="text-[10px] text-muted">{b.customer?.phone}</div>
+                      <div className="font-semibold text-charcoal dark:text-[#F4F1EA]">{b.customer?.name}</div>
+                      <div className="text-[11px] text-muted dark:text-[#B8C4BB]">{b.customer?.email}</div>
+                      <div className="text-[10px] text-muted dark:text-[#B8C4BB]">{b.customer?.phone}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       {b.roomsSummary && b.roomsSummary.length > 0 ? (
                         <div className="space-y-1">
                           {b.roomsSummary.map((r) => (
                             <div key={r.roomId} className="flex items-center gap-1.5">
-                              <span className="font-bold text-forest-950 bg-forest-50 px-1.5 py-0.5 rounded border border-forest-200">
+                              <span className="font-bold text-forest-950 dark:text-[#F4F1EA] bg-forest-50 dark:bg-[#151D1A] px-1.5 py-0.5 rounded border border-forest-200 dark:border-[#394940]">
                                 Room {r.roomNumber}
                               </span>
-                              <span className="text-[11px] text-muted">({r.roomType})</span>
+                              <span className="text-[11px] text-muted dark:text-[#B8C4BB]">({r.roomType})</span>
                               {r.stayStatus && (
                                 <BookingStatusBadge status={r.stayStatus} type="stay" className="text-[9px] py-0 px-1" />
                               )}
@@ -297,14 +328,14 @@ export default function AdminStayOperationsPage() {
                           ))}
                         </div>
                       ) : (
-                        <span className="text-muted">Unassigned</span>
+                        <span className="text-muted dark:text-[#B8C4BB]">Unassigned</span>
                       )}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-medium text-charcoal">
+                      <div className="font-medium text-charcoal dark:text-[#F4F1EA]">
                         {b.checkIn} → {b.checkOut}
                       </div>
-                      <div className="text-[10px] text-muted">{b.nights} Night(s)</div>
+                      <div className="text-[10px] text-muted dark:text-[#B8C4BB]">{b.nights} Night(s)</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex flex-col gap-1 items-start">
@@ -320,7 +351,7 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="forest"
                             onClick={() => handleOpenCheckIn(b)}
-                            className="text-[11px] py-1 px-2.5 inline-flex items-center gap-1"
+                            className="text-[11px] py-1 px-2.5 inline-flex items-center gap-1 bg-[#23473D] hover:bg-[#1a362e] text-white dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]"
                           >
                             <Hotel className="w-3 h-3" /> Check In
                           </Button>
@@ -332,7 +363,7 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="secondary"
                             onClick={() => handleOpenCheckOut(b)}
-                            className="text-[11px] py-1 px-2.5 bg-forest-800 text-ivory hover:bg-forest-900 inline-flex items-center gap-1"
+                            className="text-[11px] py-1 px-2.5 bg-[#23473D] text-white hover:bg-[#1a362e] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b] inline-flex items-center gap-1"
                           >
                             <Key className="w-3 h-3" /> Check Out
                           </Button>
@@ -344,7 +375,7 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="outline"
                             onClick={() => handleOpenNoShow(b)}
-                            className="text-[11px] py-1 px-2 border-danger-300 text-danger-700 hover:bg-danger-50 inline-flex items-center gap-1"
+                            className="text-[11px] py-1 px-2 border-danger-300 dark:border-red-900/50 text-danger-700 dark:text-red-400 hover:bg-danger-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
                           >
                             <AlertTriangle className="w-3 h-3" /> No-Show
                           </Button>
@@ -355,7 +386,7 @@ export default function AdminStayOperationsPage() {
                           type="button"
                           variant="outline"
                           onClick={() => navigate(`/admin/bookings/${b.id}`)}
-                          className="text-[11px] py-1 px-2 border-sand"
+                          className="text-[11px] py-1 px-2 border-sand dark:border-[#394940] dark:text-[#F4F1EA] dark:hover:bg-[#29362F]"
                         >
                           View
                         </Button>
@@ -370,8 +401,8 @@ export default function AdminStayOperationsPage() {
 
         {/* Pagination Footer */}
         {pagination.totalPages > 1 && (
-          <div className="p-4 border-t border-sand bg-[#FAF8F4] flex items-center justify-between">
-            <span className="text-xs text-muted">
+          <div className="p-4 border-t border-sand dark:border-[#394940] bg-[#FAF8F4] dark:bg-[#101A16] flex items-center justify-between">
+            <span className="text-xs text-muted dark:text-[#B8C4BB]">
               Page {pagination.page} of {pagination.totalPages} ({pagination.totalItems} stays)
             </span>
             <div className="flex gap-2">
@@ -380,7 +411,7 @@ export default function AdminStayOperationsPage() {
                 variant="outline"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="text-xs py-1 px-3 border-sand"
+                className="text-xs py-1 px-3 border-sand dark:border-[#394940] dark:text-[#F4F1EA]"
               >
                 Previous
               </Button>
@@ -389,7 +420,7 @@ export default function AdminStayOperationsPage() {
                 variant="outline"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="text-xs py-1 px-3 border-sand"
+                className="text-xs py-1 px-3 border-sand dark:border-[#394940] dark:text-[#F4F1EA]"
               >
                 Next
               </Button>
@@ -400,17 +431,17 @@ export default function AdminStayOperationsPage() {
 
       {/* Check In Modal Dialog */}
       {checkInModal && (
-        <div className="fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="max-w-lg w-full bg-white p-6 space-y-4 shadow-xl border-sand">
-            <div className="flex justify-between items-start border-b border-sand pb-3">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="max-w-lg w-full bg-white dark:bg-[#202B26] p-6 space-y-4 shadow-xl border-sand dark:border-[#394940]">
+            <div className="flex justify-between items-start border-b border-sand dark:border-[#394940] pb-3">
               <div>
-                <h3 className="font-serif font-bold text-lg text-forest-950">Confirm Guest Check-in</h3>
-                <p className="text-xs text-muted">Booking Reference: {checkInModal.bookingNumber}</p>
+                <h3 className="font-serif font-bold text-lg text-forest-950 dark:text-[#F4F1EA]">Confirm Guest Check-in</h3>
+                <p className="text-xs text-muted dark:text-[#B8C4BB]">Booking Reference: {checkInModal.bookingNumber}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckInModal(null)}
-                className="text-muted hover:text-charcoal p-1 rounded-md"
+                className="text-muted dark:text-[#B8C4BB] hover:text-charcoal dark:hover:text-[#F4F1EA] p-1 rounded-md"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -422,14 +453,14 @@ export default function AdminStayOperationsPage() {
               </Alert>
             )}
 
-            <div className="space-y-3 text-xs text-charcoal">
-              <div className="bg-[#FAF8F4] p-3 rounded-lg border border-sand space-y-1">
+            <div className="space-y-3 text-xs text-charcoal dark:text-[#F4F1EA]">
+              <div className="bg-[#FAF8F4] dark:bg-[#151D1A] p-3 rounded-lg border border-sand dark:border-[#394940] space-y-1">
                 <div>
-                  <span className="font-semibold text-muted">Guest: </span>
+                  <span className="font-semibold text-muted dark:text-[#B8C4BB]">Guest: </span>
                   <span className="font-bold">{checkInModal.customer?.name}</span> ({checkInModal.customer?.email})
                 </div>
                 <div>
-                  <span className="font-semibold text-muted">Stay Dates: </span>
+                  <span className="font-semibold text-muted dark:text-[#B8C4BB]">Stay Dates: </span>
                   <span>
                     {checkInModal.checkIn} to {checkOutModal?.checkOut} ({checkInModal.nights} Nights)
                   </span>
@@ -437,20 +468,20 @@ export default function AdminStayOperationsPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-forest-950 mb-1">
+                <label className="block font-semibold text-forest-950 dark:text-[#F4F1EA] mb-1">
                   Select Physical Room(s) to Check-In:
                 </label>
-                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-sand rounded-lg bg-white">
+                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-sand dark:border-[#394940] rounded-lg bg-white dark:bg-[#151D1A]">
                   {(checkInModal.roomsSummary || []).map((r) => (
-                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-sand/20">
+                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-sand/20 dark:hover:bg-[#29362F]/40">
                       <input
                         type="checkbox"
                         checked={selectedRoomIds.includes(r.roomId)}
                         onChange={() => toggleRoomSelection(r.roomId)}
                         className="rounded text-forest-800 focus:ring-gold-500"
                       />
-                      <span className="font-bold text-forest-950">Room {r.roomNumber}</span>
-                      <span className="text-muted">({r.roomType})</span>
+                      <span className="font-bold text-forest-950 dark:text-[#F4F1EA]">Room {r.roomNumber}</span>
+                      <span className="text-muted dark:text-[#B8C4BB]">({r.roomType})</span>
                       {r.stayStatus && (
                         <BookingStatusBadge status={r.stayStatus} type="stay" className="text-[9px] py-0 px-1 ml-auto" />
                       )}
@@ -460,13 +491,13 @@ export default function AdminStayOperationsPage() {
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-sand">
+            <div className="flex justify-end gap-3 pt-3 border-t border-sand dark:border-[#394940]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setCheckInModal(null)}
                 disabled={checkInMutation.isLoading}
-                className="text-xs"
+                className="text-xs border-sand dark:border-[#394940] dark:text-[#F4F1EA]"
               >
                 Cancel
               </Button>
@@ -480,7 +511,7 @@ export default function AdminStayOperationsPage() {
                     roomIds: selectedRoomIds,
                   })
                 }
-                className="text-xs"
+                className="text-xs bg-[#23473D] hover:bg-[#1a362e] text-white dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]"
               >
                 {checkInMutation.isLoading ? 'Checking In...' : 'Confirm Check-In'}
               </Button>
@@ -491,17 +522,17 @@ export default function AdminStayOperationsPage() {
 
       {/* Check Out Modal Dialog */}
       {checkOutModal && (
-        <div className="fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="max-w-lg w-full bg-white p-6 space-y-4 shadow-xl border-sand">
-            <div className="flex justify-between items-start border-b border-sand pb-3">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="max-w-lg w-full bg-white dark:bg-[#202B26] p-6 space-y-4 shadow-xl border-sand dark:border-[#394940]">
+            <div className="flex justify-between items-start border-b border-sand dark:border-[#394940] pb-3">
               <div>
-                <h3 className="font-serif font-bold text-lg text-forest-950">Confirm Guest Check-Out</h3>
-                <p className="text-xs text-muted">Booking Reference: {checkOutModal.bookingNumber}</p>
+                <h3 className="font-serif font-bold text-lg text-forest-950 dark:text-[#F4F1EA]">Confirm Guest Check-Out</h3>
+                <p className="text-xs text-muted dark:text-[#B8C4BB]">Booking Reference: {checkOutModal.bookingNumber}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckOutModal(null)}
-                className="text-muted hover:text-charcoal p-1 rounded-md"
+                className="text-muted dark:text-[#B8C4BB] hover:text-charcoal dark:hover:text-[#F4F1EA] p-1 rounded-md"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -513,46 +544,46 @@ export default function AdminStayOperationsPage() {
               </Alert>
             )}
 
-            <div className="space-y-3 text-xs text-charcoal">
-              <div className="bg-[#FAF8F4] p-3 rounded-lg border border-sand space-y-1">
+            <div className="space-y-3 text-xs text-charcoal dark:text-[#F4F1EA]">
+              <div className="bg-[#FAF8F4] dark:bg-[#151D1A] p-3 rounded-lg border border-sand dark:border-[#394940] space-y-1">
                 <div>
-                  <span className="font-semibold text-muted">Guest: </span>
+                  <span className="font-semibold text-muted dark:text-[#B8C4BB]">Guest: </span>
                   <span className="font-bold">{checkOutModal.customer?.name}</span>
                 </div>
                 <div>
-                  <span className="font-semibold text-muted">Check-In Timestamp: </span>
+                  <span className="font-semibold text-muted dark:text-[#B8C4BB]">Check-In Timestamp: </span>
                   <span>{checkOutModal.checkedInAt ? new Date(checkOutModal.checkedInAt).toLocaleString() : 'N/A'}</span>
                 </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-forest-950 mb-1">
+                <label className="block font-semibold text-forest-950 dark:text-[#F4F1EA] mb-1">
                   Select Physical Room(s) to Check-Out:
                 </label>
-                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-sand rounded-lg bg-white">
+                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-sand dark:border-[#394940] rounded-lg bg-white dark:bg-[#151D1A]">
                   {(checkOutModal.roomsSummary || []).map((r) => (
-                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-sand/20">
+                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-sand/20 dark:hover:bg-[#29362F]/40">
                       <input
                         type="checkbox"
                         checked={selectedRoomIds.includes(r.roomId)}
                         onChange={() => toggleRoomSelection(r.roomId)}
                         className="rounded text-forest-800 focus:ring-gold-500"
                       />
-                      <span className="font-bold text-forest-950">Room {r.roomNumber}</span>
-                      <span className="text-muted">({r.roomType})</span>
+                      <span className="font-bold text-forest-950 dark:text-[#F4F1EA]">Room {r.roomNumber}</span>
+                      <span className="text-muted dark:text-[#B8C4BB]">({r.roomType})</span>
                     </label>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-sand">
+            <div className="flex justify-end gap-3 pt-3 border-t border-sand dark:border-[#394940]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setCheckOutModal(null)}
                 disabled={checkOutMutation.isLoading}
-                className="text-xs"
+                className="text-xs border-sand dark:border-[#394940] dark:text-[#F4F1EA]"
               >
                 Cancel
               </Button>
@@ -566,7 +597,7 @@ export default function AdminStayOperationsPage() {
                     roomIds: selectedRoomIds,
                   })
                 }
-                className="text-xs bg-forest-800 text-ivory hover:bg-forest-900"
+                className="text-xs bg-[#23473D] text-white hover:bg-[#1a362e] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]"
               >
                 {checkOutMutation.isLoading ? 'Checking Out...' : 'Confirm Check-Out'}
               </Button>
@@ -577,17 +608,17 @@ export default function AdminStayOperationsPage() {
 
       {/* No Show Modal Dialog */}
       {noShowModal && (
-        <div className="fixed inset-0 z-50 bg-charcoal/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <Card className="max-w-lg w-full bg-white p-6 space-y-4 shadow-xl border-sand">
-            <div className="flex justify-between items-start border-b border-sand pb-3">
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <Card className="max-w-lg w-full bg-white dark:bg-[#202B26] p-6 space-y-4 shadow-xl border-sand dark:border-[#394940]">
+            <div className="flex justify-between items-start border-b border-sand dark:border-[#394940] pb-3">
               <div>
-                <h3 className="font-serif font-bold text-lg text-danger-700">Mark Booking as No-Show</h3>
-                <p className="text-xs text-muted">Booking Reference: {noShowModal.bookingNumber}</p>
+                <h3 className="font-serif font-bold text-lg text-danger-700 dark:text-red-400">Mark Booking as No-Show</h3>
+                <p className="text-xs text-muted dark:text-[#B8C4BB]">Booking Reference: {noShowModal.bookingNumber}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setNoShowModal(null)}
-                className="text-muted hover:text-charcoal p-1 rounded-md"
+                className="text-muted dark:text-[#B8C4BB] hover:text-charcoal dark:hover:text-[#F4F1EA] p-1 rounded-md"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -599,13 +630,13 @@ export default function AdminStayOperationsPage() {
               </Alert>
             )}
 
-            <div className="space-y-3 text-xs text-charcoal">
-              <p className="text-muted">
+            <div className="space-y-3 text-xs text-charcoal dark:text-[#F4F1EA]">
+              <p className="text-muted dark:text-[#B8C4BB]">
                 Are you sure you want to mark this confirmed reservation as a <strong>No-Show</strong>? This indicates the guest failed to arrive for their scheduled stay.
               </p>
 
               <div>
-                <label className="block font-semibold text-forest-950 mb-1">
+                <label className="block font-semibold text-forest-950 dark:text-[#F4F1EA] mb-1">
                   Reason / Notes (Optional):
                 </label>
                 <textarea
@@ -613,18 +644,18 @@ export default function AdminStayOperationsPage() {
                   value={noShowReason}
                   onChange={(e) => setNoShowReason(e.target.value)}
                   placeholder="e.g. Guest did not arrive by midnight cutoff..."
-                  className="w-full p-2 border border-sand rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500 text-xs"
+                  className="w-full p-2 border border-sand dark:border-[#394940] rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500 text-xs bg-white dark:bg-[#151D1A] text-charcoal dark:text-[#F4F1EA] placeholder:text-muted dark:placeholder:text-[#B8C4BB]/60"
                 />
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-3 border-t border-sand">
+            <div className="flex justify-end gap-3 pt-3 border-t border-sand dark:border-[#394940]">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setNoShowModal(null)}
                 disabled={noShowMutation.isLoading}
-                className="text-xs"
+                className="text-xs border-sand dark:border-[#394940] dark:text-[#F4F1EA]"
               >
                 Cancel
               </Button>

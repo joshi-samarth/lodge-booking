@@ -187,7 +187,7 @@ export default function AdminLodgeCreatePage() {
     setPartialFailure(null);
     setUploadProgress(0);
 
-    let createdLodge = null;
+    let createdLodge;
 
     try {
       // Step 1: Create lodge with common amenities
@@ -252,10 +252,10 @@ export default function AdminLodgeCreatePage() {
   if (alreadyHasLodge) {
     return (
       <div className="max-w-2xl mx-auto py-12 font-sans">
-        <Card className="p-8 text-center border-sand">
-          <ShieldCheck className="w-12 h-12 text-forest-700 mx-auto mb-4" />
-          <h2 className="font-serif text-xl font-bold text-forest-950 mb-2">Primary Lodge Already Configured</h2>
-          <p className="text-muted text-xs leading-relaxed mb-6">
+        <Card className="p-8 text-center border-sand dark:border-[#394940] bg-white dark:bg-[#202B26]">
+          <ShieldCheck className="w-12 h-12 text-forest-700 dark:text-[#6EAA8D] mx-auto mb-4" />
+          <h2 className="font-serif text-xl font-bold text-forest-950 dark:text-[#F4F1EA] mb-2">Primary Lodge Already Configured</h2>
+          <p className="text-muted dark:text-[#B8C4BB] text-xs leading-relaxed mb-6">
             Your system operates on a single-property architecture, and <strong>{existingLodges[0].name}</strong> is currently active. You can manage or update existing property details directly.
           </p>
           <div className="flex justify-center gap-3">
@@ -281,15 +281,15 @@ export default function AdminLodgeCreatePage() {
       <div>
         <Link
           to="/admin/lodges"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-forest-950 transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted dark:text-[#B8C4BB] hover:text-forest-950 dark:hover:text-[#F4F1EA] transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Lodge Overview
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-forest-950">Add Property / Lodge</h1>
-            <p className="text-xs text-muted mt-1">
+            <h1 className="font-serif text-2xl font-bold text-forest-950 dark:text-[#F4F1EA]">Add Property / Lodge</h1>
+            <p className="text-xs text-muted dark:text-[#B8C4BB] mt-1">
               Initialize primary property details, location, check-in policies, common amenities, and photos.
             </p>
           </div>
@@ -333,12 +333,12 @@ export default function AdminLodgeCreatePage() {
       {/* Creation Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* Section 1: Property Identity & Contact */}
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand">
-            <Hotel className="w-5 h-5 text-forest-800" />
+        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
+            <Hotel className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950">Section 1 — Property Details & Contact</h2>
-              <p className="text-[11px] text-muted">Core identity and guest communication channels</p>
+              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 1 — Property Details & Contact</h2>
+              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Core identity and guest communication channels</p>
             </div>
           </div>
 
@@ -383,12 +383,12 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 2: Address & Location */}
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand">
-            <MapPin className="w-5 h-5 text-forest-800" />
+        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
+            <MapPin className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950">Section 2 — Physical Address</h2>
-              <p className="text-[11px] text-muted">Complete location for guest navigability</p>
+              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 2 — Physical Address</h2>
+              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Complete location for guest navigability</p>
             </div>
           </div>
 
@@ -431,12 +431,12 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 3: Operating Policies & Check-in Times */}
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand">
-            <Clock className="w-5 h-5 text-forest-800" />
+        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
+            <Clock className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950">Section 3 — Check-In Policies & House Rules</h2>
-              <p className="text-[11px] text-muted">Operating schedule and guidelines for guests</p>
+              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 3 — Check-In Policies & House Rules</h2>
+              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Operating schedule and guidelines for guests</p>
             </div>
           </div>
 
@@ -466,12 +466,12 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 4: Common Lodge Amenities (Part 6) */}
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand">
-            <Sparkles className="w-5 h-5 text-forest-800" />
+        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
+            <Sparkles className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950">Section 4 — Common Lodge Amenities</h2>
-              <p className="text-[11px] text-muted">
+              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 4 — Common Lodge Amenities</h2>
+              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">
                 Property-wide amenities available to every physical room (e.g. Wi-Fi, Parking, Reception, Security)
               </p>
             </div>
@@ -486,14 +486,14 @@ export default function AdminLodgeCreatePage() {
                   type="button"
                   onClick={() => handleAmenityToggle(amenity.id)}
                   className={`flex items-center gap-2 p-2.5 rounded-lg border text-left text-xs transition-all ${isSelected
-                      ? 'border-forest-800 bg-forest-950/5 text-forest-950 font-semibold shadow-xs'
-                      : 'border-sand hover:border-forest-700/40 text-charcoal bg-white'
+                      ? 'border-forest-800 dark:border-[#6EAA8D] bg-forest-950/5 dark:bg-[#151D1A] text-forest-950 dark:text-[#F4F1EA] font-semibold shadow-xs'
+                      : 'border-sand dark:border-[#394940] hover:border-forest-700/40 text-charcoal dark:text-[#B8C4BB] bg-white dark:bg-[#151D1A]'
                     }`}
                 >
                   <div
                     className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] ${isSelected
-                        ? 'border-forest-800 bg-forest-800 text-white'
-                        : 'border-sand bg-white'
+                        ? 'border-forest-800 dark:border-[#6EAA8D] bg-[#23473D] dark:bg-[#6EAA8D] text-white dark:text-[#101A16]'
+                        : 'border-sand dark:border-[#394940] bg-white dark:bg-[#202B26]'
                       }`}
                   >
                     {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -506,19 +506,19 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 5: Common Lodge Photos (Part 5) */}
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-sand">
+        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-sand dark:border-[#394940]">
             <div className="flex items-center gap-2.5">
-              <UploadCloud className="w-5 h-5 text-forest-800" />
+              <UploadCloud className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
               <div>
-                <h2 className="font-serif text-base font-bold text-forest-950">Section 5 — Property Gallery Photos</h2>
-                <p className="text-[11px] text-muted">Upload up to 5 photos (exterior, lobby, reception, grounds)</p>
+                <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 5 — Property Gallery Photos</h2>
+                <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Upload up to 5 photos (exterior, lobby, reception, grounds)</p>
               </div>
             </div>
             <span
               className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${selectedPhotos.length === MAX_PHOTOS
-                  ? 'bg-amber-50 text-amber-800 border-amber-200'
-                  : 'bg-forest-950/5 text-forest-800 border-sand'
+                  ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                  : 'bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] border-sand dark:border-[#394940]'
                 }`}
             >
               {selectedPhotos.length} / {MAX_PHOTOS} Photos Selected
@@ -543,10 +543,10 @@ export default function AdminLodgeCreatePage() {
               }
             }}
             className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${selectedPhotos.length >= MAX_PHOTOS
-                ? 'opacity-60 cursor-not-allowed border-sand bg-sand/10'
+                ? 'opacity-60 cursor-not-allowed border-sand dark:border-[#394940] bg-sand/10 dark:bg-[#151D1A]/50'
                 : dragOver
-                  ? 'border-forest-800 bg-forest-950/5 scale-[0.99]'
-                  : 'border-sand hover:border-forest-700/60 bg-white hover:bg-forest-950/[0.02]'
+                  ? 'border-forest-800 dark:border-[#6EAA8D] bg-forest-950/5 dark:bg-[#151D1A] scale-[0.99]'
+                  : 'border-sand dark:border-[#394940] hover:border-forest-700/60 bg-white dark:bg-[#151D1A] hover:bg-forest-950/[0.02]'
               }`}
           >
             <input
@@ -560,15 +560,15 @@ export default function AdminLodgeCreatePage() {
               className="hidden"
               disabled={selectedPhotos.length >= MAX_PHOTOS || isSubmitting}
             />
-            <div className="w-10 h-10 rounded-xl bg-forest-950/5 text-forest-800 flex items-center justify-center mx-auto mb-2.5">
+            <div className="w-10 h-10 rounded-xl bg-forest-950/5 dark:bg-[#202B26] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center mx-auto mb-2.5">
               <UploadCloud className="w-5 h-5" />
             </div>
-            <p className="text-xs font-bold text-charcoal">
+            <p className="text-xs font-bold text-charcoal dark:text-[#F4F1EA]">
               {selectedPhotos.length >= MAX_PHOTOS
                 ? 'Maximum 5 photos selected'
                 : 'Click to browse or drag and drop property photos'}
             </p>
-            <p className="text-[11px] text-muted mt-1">
+            <p className="text-[11px] text-muted dark:text-[#B8C4BB] mt-1">
               Supports JPEG, PNG, WebP up to 5 MB each
             </p>
           </div>

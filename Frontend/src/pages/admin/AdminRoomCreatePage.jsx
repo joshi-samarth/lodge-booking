@@ -223,7 +223,7 @@ export default function AdminRoomCreatePage() {
     // Ensure maxOccupancy matches computed total
     roomPayload.maxOccupancy = totalMaxGuests;
 
-    let createdRoom = null;
+    let createdRoom;
 
     try {
       // Step 1: Create room record in backend
