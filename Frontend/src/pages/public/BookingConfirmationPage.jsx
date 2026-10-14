@@ -127,24 +127,24 @@ export default function BookingConfirmationPage() {
   const renderStatusBanner = () => {
     if (isConfirmed) {
       return (
-        <Card className="p-8 text-center space-y-4 border-emerald-200 bg-gradient-to-br from-emerald-50 to-[#FAF8F4] shadow-xl">
+        <Card className="p-8 text-center space-y-4 border-[#1EAA64]/30 bg-white dark:bg-[#1B2A32] shadow-md">
           <div
-            className="w-20 h-20 rounded-full bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto shadow-xl shadow-[#23473D]/25 select-none"
+            className="w-16 h-16 rounded-full bg-[#1EAA64] text-white flex items-center justify-center mx-auto shadow-xs select-none"
           >
-            <CheckCircle2 className="w-10 h-10 text-[#FAF8F4]" />
+            <CheckCircle2 className="w-8 h-8 text-white" />
           </div>
           <div>
-            <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest block">
+            <span className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-wider block">
               Reservation Confirmed
             </span>
-            <h1 className="text-3xl font-extrabold text-[#252A27] font-serif mt-1">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-1">
               Booking #{booking.bookingNumber}
             </h1>
-            <p className="text-sm text-[#717A74] max-w-md mx-auto mt-2 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] max-w-md mx-auto mt-2 leading-relaxed">
               Your payment has been verified and your physical room reservation is locked. Safe travels!
             </p>
             {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-[#B78A50] mt-2 italic opacity-75">
+              <p className="text-[10px] text-[#B77952] dark:text-[#D79B72] mt-2 italic opacity-75">
                 Demo mode: email notifications are simulated (console only).
               </p>
             )}
@@ -153,12 +153,12 @@ export default function BookingConfirmationPage() {
             <button
               type="button"
               onClick={handleGoToBookings}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] transition-all"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] hover:bg-[#15232d] dark:hover:bg-[#a66a45] transition-all cursor-pointer"
             >
               View My Bookings
             </button>
             <Link to="/">
-              <Button type="button" variant="outline" className="text-xs py-2.5 px-6 font-bold">
+              <Button type="button" variant="outline" className="text-xs py-2.5 px-6 font-semibold">
                 Return to Homepage
               </Button>
             </Link>
@@ -212,11 +212,11 @@ export default function BookingConfirmationPage() {
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
-            <button type="button" onClick={handleGoToBookings} className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] transition-all">
+            <Button type="button" variant="primary" onClick={handleGoToBookings} className="text-xs py-2.5 px-6 font-bold">
               View My Bookings
-            </button>
+            </Button>
             <Link to="/rooms">
-              <Button type="button" variant="gold" className="text-xs py-2.5 px-6 font-bold">
+              <Button type="button" variant="outline" className="text-xs py-2.5 px-6 font-bold">
                 Search New Rooms →
               </Button>
             </Link>
@@ -264,9 +264,9 @@ export default function BookingConfirmationPage() {
           <Button type="button" variant="outline" onClick={() => refetch()} disabled={isFetching} className="text-xs py-2 px-5">
             {isFetching ? 'Refreshing...' : '↺ Refresh Status'}
           </Button>
-          <button type="button" onClick={handleGoToBookings} className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#23473D] text-[#FAF8F4] hover:bg-[#19342C] transition-all">
+          <Button type="button" variant="primary" onClick={handleGoToBookings} className="text-xs py-2.5 px-6 font-bold">
             View My Bookings
-          </button>
+          </Button>
         </div>
       </Card>
     );
@@ -299,15 +299,15 @@ export default function BookingConfirmationPage() {
         </div>
 
         {/* Booking Reference */}
-        <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] flex items-center justify-between text-xs">
-          <span className="text-[#717A74] font-semibold">Booking Reference</span>
-          <span className="font-mono font-extrabold text-[#23473D] text-sm">#{booking.bookingNumber}</span>
+        <div className="p-3.5 bg-white dark:bg-[#1B2A32] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] flex items-center justify-between text-xs">
+          <span className="text-[#38444B] dark:text-[#CDD5D8] font-semibold">Booking Reference</span>
+          <span className="font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">#{booking.bookingNumber}</span>
         </div>
 
         {/* Reserved Rooms */}
         {roomsList.length > 0 && (
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider">
               Reserved Rooms ({roomsList.length})
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -317,19 +317,19 @@ export default function BookingConfirmationPage() {
                 const typeName   = r.roomType?.name || r.room?.roomType?.name || 'Standard Room';
                 const price      = r.pricePerNightSnapshot ?? r.pricePerNight ?? r.room?.pricePerNight ?? 0;
                 return (
-                  <div key={r.id || idx} className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs">
+                  <div key={r.id || idx} className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded text-[11px]">
+                        <span className="font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#101A20] px-2 py-0.5 rounded text-[11px] border border-[#DCD7CF] dark:border-[#40515A]">
                           Room {roomNumber}
                         </span>
-                        <p className="font-bold text-[#252A27] text-sm mt-1">{roomName}</p>
-                        <p className="text-[11px] text-[#717A74]">{typeName}</p>
+                        <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm mt-1">{roomName}</p>
+                        <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">{typeName}</p>
                       </div>
                     </div>
-                    <div className="flex justify-between text-[#717A74] pt-2 border-t border-[#EDE6DB]/60 font-bold">
+                    <div className="flex justify-between text-[#38444B] dark:text-[#CDD5D8] pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] font-semibold">
                       <span>Rate per Night:</span>
-                      <span className="text-[#252A27]">{formatCurrency(price)}</span>
+                      <span className="text-[#1F3442] dark:text-[#F7F5F0]">{formatCurrency(price)}</span>
                     </div>
                   </div>
                 );
@@ -340,41 +340,41 @@ export default function BookingConfirmationPage() {
 
         {/* Stay Dates */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-1">
-            <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-In</p>
-            <p className="font-bold text-[#23473D] text-sm">{checkInStr}</p>
+          <div className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+            <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Check-In</p>
+            <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{checkInStr}</p>
           </div>
-          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-1">
-            <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-Out</p>
-            <p className="font-bold text-[#23473D] text-sm">{checkOutStr}</p>
+          <div className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+            <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Check-Out</p>
+            <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{checkOutStr}</p>
           </div>
-          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-1">
-            <p className="text-[#717A74] font-semibold uppercase text-[10px]">Duration</p>
-            <p className="font-bold text-[#252A27] text-sm">{nights} {nights === 1 ? 'Night' : 'Nights'}</p>
+          <div className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+            <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Duration</p>
+            <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{nights} {nights === 1 ? 'Night' : 'Nights'}</p>
           </div>
         </div>
 
         {/* Guest & Payment Summary */}
-        <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2.5 text-xs">
-          <div className="flex justify-between items-center py-1 border-b border-[#EDE6DB]/60">
-            <span className="text-[#717A74] font-semibold">Guest Name</span>
-            <span className="font-bold text-[#252A27]">{booking.contactName}</span>
+        <div className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2.5 text-xs">
+          <div className="flex justify-between items-center py-1 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60">
+            <span className="text-[#38444B] dark:text-[#CDD5D8] font-semibold">Guest Name</span>
+            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{booking.contactName}</span>
           </div>
-          <div className="flex justify-between items-center py-1 border-b border-[#EDE6DB]/60">
-            <span className="text-[#717A74] font-semibold">Contact Email</span>
-            <span className="font-bold text-[#252A27] break-all">{booking.contactEmail}</span>
+          <div className="flex justify-between items-center py-1 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60">
+            <span className="text-[#38444B] dark:text-[#CDD5D8] font-semibold">Contact Email</span>
+            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] break-all">{booking.contactEmail}</span>
           </div>
-          <div className="flex justify-between items-center py-1 border-b border-[#EDE6DB]/60">
-            <span className="text-[#717A74] font-semibold">Contact Phone</span>
-            <span className="font-bold text-[#252A27]">{booking.contactPhone}</span>
+          <div className="flex justify-between items-center py-1 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60">
+            <span className="text-[#38444B] dark:text-[#CDD5D8] font-semibold">Contact Phone</span>
+            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{booking.contactPhone}</span>
           </div>
           {booking.guestCount && (
-            <div className="flex justify-between items-center py-1 border-b border-[#EDE6DB]/60">
-              <span className="text-[#717A74] font-semibold">Total Guests</span>
-              <span className="font-bold text-[#252A27]">{booking.guestCount}</span>
+            <div className="flex justify-between items-center py-1 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60">
+              <span className="text-[#38444B] dark:text-[#CDD5D8] font-semibold">Total Guests</span>
+              <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{booking.guestCount}</span>
             </div>
           )}
-          <div className="flex justify-between items-center pt-2 text-sm font-bold text-[#23473D]">
+          <div className="flex justify-between items-center pt-2 text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">
             <span>Total Booking Amount</span>
             <span className="text-xl font-black">{formatCurrency(booking.totalAmount)}</span>
           </div>
@@ -382,29 +382,29 @@ export default function BookingConfirmationPage() {
 
         {/* Cancellation Policy Snapshot Terms */}
         {booking.cancellationPolicy && (
-          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs">
-            <div className="flex items-center justify-between border-b border-[#EDE6DB]/60 pb-2">
-              <span className="font-bold text-[#23473D] uppercase text-[11px] tracking-wider">
+          <div className="p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
+            <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
+              <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[11px] tracking-wider">
                 Cancellation &amp; Refund Terms
               </span>
-              <span className="text-[10px] text-[#717A74]">
+              <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
                 {booking.cancellationPolicy.isConfigured ? 'Policy Sealed' : 'Standard Terms'}
               </span>
             </div>
             {booking.cancellationPolicy.rules?.length > 0 ? (
               <div className="space-y-1.5">
                 {booking.cancellationPolicy.rules.map((rule, idx) => (
-                  <div key={idx} className="flex justify-between items-center text-[#252A27]">
+                  <div key={idx} className="flex justify-between items-center text-[#1F3442] dark:text-[#F7F5F0]">
                     <span>Cancel at least {rule.minHoursBeforeCheckIn} hours before check-in:</span>
-                    <span className="font-bold text-[#23473D]">{rule.refundPercentage}% Refund</span>
+                    <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{rule.refundPercentage}% Refund</span>
                   </div>
                 ))}
-                <p className="text-[11px] text-[#717A74] pt-1 italic">
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] pt-1 italic">
                   Check-in time is calculated in lodge local timezone (Asia/Kolkata).
                 </p>
               </div>
             ) : (
-              <p className="text-[#717A74] italic">
+              <p className="text-[#38444B] dark:text-[#CDD5D8] italic">
                 Reservations are non-refundable once confirmed unless an authorized exception is approved.
               </p>
             )}

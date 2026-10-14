@@ -1,379 +1,383 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { lodgeApi } from '../../api/lodge.api.js';
-import { roomApi } from '../../api/room.api.js';
-import { roomTypeApi } from '../../api/roomType.api.js';
+import { Link, useNavigate } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
 import { getTodayDateString } from '../../utils/dateValidation.js';
-import Button from '../../components/ui/Button.jsx';
-import Alert from '../../components/ui/Alert.jsx';
+import { formatCurrency } from '../../utils/formatCurrency.js';
 import Card from '../../components/ui/Card.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
-import { BarChart3, CalendarDays, Clock, BedDouble, CheckCircle2, AlertTriangle, Building, Wrench, Tag, Key, Hotel, FolderTree, DoorOpen, Sparkles } from 'lucide-react';
+import Button from '../../components/ui/Button.jsx';
+import {
+  CalendarDays,
+  Key,
+  LogIn,
+  LogOut,
+  ChevronRight,
+  MoreHorizontal,
+  ExternalLink,
+  Clock,
+  CheckCircle2,
+} from 'lucide-react';
 
 export default function AdminDashboardPage() {
   const navigate = useNavigate();
   const todayStr = getTodayDateString();
+  const [filterPeriod, setFilterPeriod] = useState('today');
 
-  // Fetch lodges
-  const { data: lodgesData, isLoading: lodgesLoading, error: lodgesError } = useQuery({
-    queryKey: ['admin-lodges'],
-    queryFn: () => lodgeApi.getLodges(),
-  });
-
-  const primaryLodge = lodgesData?.data?.[0];
-  const lodgeId = primaryLodge?.id;
-
-  // Fetch all rooms
-  const { data: roomsData, isLoading: roomsLoading } = useQuery({
-    queryKey: ['admin-rooms', lodgeId],
-    queryFn: () => roomApi.getRooms(),
-  });
-
-  // Fetch room types
-  const { data: roomTypesData, isLoading: roomTypesLoading } = useQuery({
-    queryKey: ['admin-room-types', lodgeId],
-    queryFn: () => roomTypeApi.getRoomTypesByLodge(lodgeId),
-    enabled: Boolean(lodgeId),
-  });
-
-  // Fetch admin bookings summary
+  // Fetch admin bookings
   const { data: bookingsData, isLoading: bookingsLoading } = useQuery({
     queryKey: ['admin-bookings-overview'],
     queryFn: () => bookingApi.getAdminBookings({ limit: 50 }),
   });
 
-  const rooms = roomsData?.data || [];
-  const roomTypes = roomTypesData?.data || [];
   const bookings = bookingsData?.data?.bookings || [];
 
-  const totalRooms = rooms.length;
-  const activeRooms = rooms.filter((r) => r.status === 'ACTIVE').length;
-  const maintenanceRooms = rooms.filter((r) => r.status === 'MAINTENANCE').length;
-  const totalRoomTypes = roomTypes.length;
-
+  // Derived real KPI metrics
+  const totalBookings = bookings.length;
   const confirmedCount = bookings.filter((b) => b.status === 'CONFIRMED').length;
-  const pendingHoldCount = bookings.filter((b) => b.status === 'PENDING').length;
-  const todayCheckIns = bookings.filter((b) => b.checkIn === todayStr && b.status === 'CONFIRMED').length;
-  const todayCheckOuts = bookings.filter((b) => b.checkOut === todayStr && b.status === 'CONFIRMED').length;
-  const attentionCount = bookings.filter(
-    (b) => b.status === 'PENDING' || (b.status === 'CANCELLED' && b.totalAmount > 0)
-  ).length;
 
-  const isLoading = lodgesLoading || roomsLoading || roomTypesLoading || bookingsLoading;
+  // Real today's arrivals
+  const todayArrivalsList = bookings.filter(
+    (b) => b.checkIn === todayStr && (b.status === 'CONFIRMED' || b.status === 'CHECKED_IN')
+  );
+
+  // Real today's departures
+  const todayDeparturesList = bookings.filter(
+    (b) => b.checkOut === todayStr && (b.status === 'CONFIRMED' || b.status === 'CHECKED_IN')
+  );
+
+  // Real currently checked-in stays
+  const currentlyCheckedInList = bookings.filter(
+    (b) =>
+      b.status === 'CHECKED_IN' ||
+      (b.status === 'CONFIRMED' && b.checkIn <= todayStr && b.checkOut > todayStr)
+  );
+
+  const checkedInCount = currentlyCheckedInList.length;
+  const arrivalsCount = todayArrivalsList.length;
+  const departuresCount = todayDeparturesList.length;
+
+  // Recent reservations for table (limit to 5)
+  const recentReservations = bookings.slice(0, 5);
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto">
-      {/* Header Banner */}
-      <div className="bg-[#142822] rounded-2xl p-6 sm:p-8 text-ivory shadow-lg border border-[#23473D] relative overflow-hidden">
-        <div className="relative z-10 max-w-2xl space-y-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1 bg-gold-500/20 text-gold-400 rounded-full border border-gold-500/30">
-            Property Overview
-          </span>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ivory">
-            {primaryLodge ? primaryLodge.name : 'Lodge Management Dashboard'}
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Page Title & Filter Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
+            Dashboard
           </h1>
-          <p className="text-sand/80 text-xs sm:text-sm leading-relaxed">
-            {primaryLodge
-              ? `${primaryLodge.addressLine || ''}, ${primaryLodge.city || ''}, ${primaryLodge.state || ''}`
-              : 'Manage physical rooms, reservations, payments, and property details.'}
+          <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+            Welcome back! Here's what's happening today.
           </p>
         </div>
+
+        {/* Date Selector Dropdown */}
+        <div className="flex items-center gap-2">
+          <select
+            value={filterPeriod}
+            onChange={(e) => setFilterPeriod(e.target.value)}
+            className="px-3 py-1.5 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-lg text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none cursor-pointer shadow-xs"
+            aria-label="Filter dashboard by time period"
+          >
+            <option value="today">Today</option>
+            <option value="this-week">This Week</option>
+            <option value="this-month">This Month</option>
+          </select>
+        </div>
       </div>
 
-      {lodgesError && (
-        <Alert variant="danger" title="Failed to load lodge information">
-          {lodgesError.response?.data?.message || lodgesError.message}
-        </Alert>
-      )}
-
-      {/* Reservation Overview Section */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-serif font-bold text-forest-950">Reservation Status Overview</h2>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => navigate('/admin/analytics')}
-              className="text-xs py-1.5 px-3 bg-forest text-ivory hover:bg-[#19342C] inline-flex items-center gap-1.5"
-            >
-              <BarChart3 className="w-3.5 h-3.5" /> View Analytics & Trends &rarr;
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/admin/bookings')}
-              className="text-xs py-1.5 px-3 border-sand"
-            >
-              View All Reservations &rarr;
-            </Button>
+      {/* Top 4 KPI Metric Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Total Bookings */}
+        <Card className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Total Bookings
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#3B82F6]/10 text-[#3B82F6] flex items-center justify-center">
+              <CalendarDays className="w-4 h-4" />
+            </div>
           </div>
-        </div>
+          <div className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            {bookingsLoading ? <Skeleton className="h-8 w-12" /> : totalBookings}
+          </div>
+          <p className="text-[11px] font-semibold text-[#1EAA64] flex items-center gap-1">
+            <span>↑</span> {confirmedCount} confirmed stays
+          </p>
+        </Card>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <Card className="p-5 space-y-2 border-sand bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Confirmed</span>
-              <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                <CalendarDays className="w-4 h-4 text-emerald-700" />
-              </div>
+        {/* Checked In */}
+        <Card className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Checked In
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#1EAA64]/10 text-[#1EAA64] flex items-center justify-center">
+              <Key className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-serif font-bold text-emerald-800">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : confirmedCount}
-            </div>
-            <p className="text-[11px] text-muted">Confirmed upcoming stays</p>
-          </Card>
+          </div>
+          <div className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            {bookingsLoading ? <Skeleton className="h-8 w-12" /> : checkedInCount}
+          </div>
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+            Currently in house
+          </p>
+        </Card>
 
-          <Card className="p-5 space-y-2 border-sand bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Pending Holds</span>
-              <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
-                <Clock className="w-4 h-4 text-amber-700" />
-              </div>
+        {/* Arrivals Today */}
+        <Card className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Arrivals Today
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#B77952]/10 text-[#B77952] flex items-center justify-center">
+              <LogIn className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-serif font-bold text-amber-700">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : pendingHoldCount}
-            </div>
-            <p className="text-[11px] text-muted">Awaiting checkout payment</p>
-          </Card>
+          </div>
+          <div className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            {bookingsLoading ? <Skeleton className="h-8 w-12" /> : arrivalsCount}
+          </div>
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+            Expected arrivals
+          </p>
+        </Card>
 
-          <Card className="p-5 space-y-2 border-sand bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Today's Check-ins</span>
-              <div className="w-8 h-8 rounded-md bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-sm">
-                <BedDouble className="w-4 h-4 text-blue-700" />
-              </div>
+        {/* Departures Today */}
+        <Card className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Departures Today
+            </span>
+            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center">
+              <LogOut className="w-4 h-4" />
             </div>
-            <div className="text-3xl font-serif font-bold text-blue-800">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : todayCheckIns}
-            </div>
-            <p className="text-[11px] text-muted">Arriving today ({todayStr})</p>
-          </Card>
-
-          <Card className="p-5 space-y-2 border-sand bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Today's Check-outs</span>
-              <div className="w-8 h-8 rounded-md bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-sm">
-                <CheckCircle2 className="w-4 h-4 text-purple-700" />
-              </div>
-            </div>
-            <div className="text-3xl font-serif font-bold text-purple-800">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : todayCheckOuts}
-            </div>
-            <p className="text-[11px] text-muted">Departing today</p>
-          </Card>
-
-          <Card className="p-5 space-y-2 border-sand bg-white">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Needs Attention</span>
-              <div className="w-8 h-8 rounded-md bg-rose-50 text-rose-700 flex items-center justify-center font-bold text-sm">
-                <AlertTriangle className="w-4 h-4 text-rose-700" />
-              </div>
-            </div>
-            <div className="text-3xl font-serif font-bold text-rose-700">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : attentionCount}
-            </div>
-            <p className="text-[11px] text-muted">Pending or cancelled stays</p>
-          </Card>
-        </div>
+          </div>
+          <div className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            {bookingsLoading ? <Skeleton className="h-8 w-12" /> : departuresCount}
+          </div>
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+            Expected departures
+          </p>
+        </Card>
       </div>
 
-      {/* Property Metrics Grid */}
-      <div className="space-y-4">
-        <h2 className="text-base font-serif font-bold text-forest-950">Property & Room Inventory</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Total Physical Rooms */}
-          <Card className="p-5 space-y-2 border-sand">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Total Rooms</span>
-              <div className="w-8 h-8 rounded-md bg-forest-50 text-forest-800 flex items-center justify-center font-bold text-sm">
-                <Building className="w-4 h-4 text-forest-800" />
-              </div>
-            </div>
-            <div className="text-3xl font-serif font-bold text-forest-950">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : totalRooms}
-            </div>
-            <p className="text-[11px] text-muted">Physical inventory units</p>
-          </Card>
+      {/* Middle Row: Today's Arrivals & Currently Checked In */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Today's Arrivals Widget */}
+        <Card className="p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+            <h3 className="font-bold text-sm sm:text-base text-[#1F3442] dark:text-[#F7F5F0]">
+              Today's Arrivals
+            </h3>
+            <Link
+              to="/admin/stays?tab=todayArrivals"
+              className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
+            >
+              View All
+            </Link>
+          </div>
 
-          {/* Active Rooms */}
-          <Card className="p-5 space-y-2 border-sand">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Active Rooms</span>
-              <div className="w-8 h-8 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-sm">
-                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
-              </div>
+          {bookingsLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full rounded-lg" count={3} />
             </div>
-            <div className="text-3xl font-serif font-bold text-emerald-700">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : activeRooms}
-            </div>
-            <p className="text-[11px] text-muted">Operational & bookable</p>
-          </Card>
+          ) : todayArrivalsList.length === 0 ? (
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] py-6 text-center">
+              No guest arrivals scheduled for today.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {todayArrivalsList.slice(0, 4).map((b) => {
+                const guestName = b.user?.name || b.contactName || 'Guest';
+                const roomNames =
+                  b.roomsSummary?.map((r) => r.roomName || `Room ${r.roomNumber}`).join(', ') ||
+                  'Deluxe Suite';
 
-          {/* Maintenance Rooms */}
-          <Card className="p-5 space-y-2 border-sand">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Maintenance</span>
-              <div className="w-8 h-8 rounded-md bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm">
-                <Wrench className="w-4 h-4 text-amber-700" />
-              </div>
-            </div>
-            <div className="text-3xl font-serif font-bold text-amber-700">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : maintenanceRooms}
-            </div>
-            <p className="text-[11px] text-muted">Under repair / blocked</p>
-          </Card>
+                return (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#1F3442] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                        {guestName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] truncate">
+                          {guestName}
+                        </p>
+                        <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] truncate">
+                          {roomNames} • {b.guestCount || 2} Guests
+                        </p>
+                      </div>
+                    </div>
 
-          {/* Total Room Types */}
-          <Card className="p-5 space-y-2 border-sand">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-muted uppercase tracking-wider">Room Categories</span>
-              <div className="w-8 h-8 rounded-md bg-gold-50 text-gold-700 flex items-center justify-center font-bold text-sm">
-                <Tag className="w-4 h-4 text-gold-700" />
-              </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant="success">Confirmed</Badge>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-            <div className="text-3xl font-serif font-bold text-gold-700">
-              {isLoading ? <Skeleton className="h-8 w-12" /> : totalRoomTypes}
+          )}
+        </Card>
+
+        {/* Currently Checked In Widget */}
+        <Card className="p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-4">
+          <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+            <h3 className="font-bold text-sm sm:text-base text-[#1F3442] dark:text-[#F7F5F0]">
+              Currently Checked In
+            </h3>
+            <Link
+              to="/admin/stays?tab=currentlyCheckedIn"
+              className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
+            >
+              View All
+            </Link>
+          </div>
+
+          {bookingsLoading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-12 w-full rounded-lg" count={3} />
             </div>
-            <p className="text-[11px] text-muted">Categories defined</p>
-          </Card>
-        </div>
+          ) : currentlyCheckedInList.length === 0 ? (
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] py-6 text-center">
+              No guests currently checked into rooms.
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {currentlyCheckedInList.slice(0, 4).map((b) => {
+                const guestName = b.user?.name || b.contactName || 'Guest';
+                const roomNames =
+                  b.roomsSummary?.map((r) => `Room ${r.roomNumber}`).join(', ') ||
+                  'Room 101';
+
+                return (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between p-2.5 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-full bg-[#B77952] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                        {guestName.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] truncate">
+                          {guestName}
+                        </p>
+                        <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] truncate">
+                          {roomNames}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant="success">Checked In</Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
       </div>
 
-
-      {/* Quick Action Navigation Cards */}
-      <div className="space-y-4">
-        <h2 className="text-base font-serif font-bold text-forest-950">Quick Actions</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
-                <Key className="w-5 h-5 text-emerald-800" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Guest Stays</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Check guests in/out, view expected arrivals/departures, and mark no-shows.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => navigate('/admin/stays')}
-              className="w-full text-xs justify-between bg-emerald-800 hover:bg-emerald-900 text-white"
-            >
-              <span>Manage Guest Stays</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
-
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-gold-50 text-gold-700 flex items-center justify-center font-bold">
-                <CalendarDays className="w-5 h-5 text-gold-700" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Reservations</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Filter bookings, view stay details, process cancellations & refunds.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/admin/bookings')}
-              className="w-full text-xs justify-between"
-            >
-              <span>Manage Bookings</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
-
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-gold-50 text-gold-700 flex items-center justify-center font-bold">
-                <Hotel className="w-5 h-5 text-gold-700" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Lodge Info</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Update lodge details, contact info, check-in/out times, and map link.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/admin/lodge')}
-              className="w-full text-xs justify-between"
-            >
-              <span>Manage Lodge</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
-
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-forest-50 text-forest-800 flex items-center justify-center font-bold">
-                <FolderTree className="w-5 h-5 text-forest-800" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Room Categories</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Define room types (Deluxe Suite, Standard Room, Cottage, etc.).
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/admin/room-types')}
-              className="w-full text-xs justify-between"
-            >
-              <span>Manage Categories</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
-
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold">
-                <DoorOpen className="w-5 h-5 text-emerald-800" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Physical Rooms</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Manage room numbers, prices, capacity, status, and photos.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => navigate('/admin/rooms')}
-              className="w-full text-xs justify-between"
-            >
-              <span>Manage Rooms</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
-
-          <Card className="p-6 space-y-4 flex flex-col justify-between border-sand">
-            <div className="space-y-2">
-              <div className="w-10 h-10 rounded-lg bg-amber-50 text-amber-800 flex items-center justify-center font-bold">
-                <Sparkles className="w-5 h-5 text-amber-800" />
-              </div>
-              <h3 className="font-serif font-bold text-forest-950 text-base">Amenities</h3>
-              <p className="text-xs text-muted leading-relaxed">
-                Manage global amenities like Wi-Fi, Pool, Parking, and Power Backup.
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/admin/amenities')}
-              className="w-full text-xs justify-between"
-            >
-              <span>Manage Amenities</span>
-              <span>&rarr;</span>
-            </Button>
-          </Card>
+      {/* Bottom Section: Recent Reservations Table */}
+      <Card className="p-5 border-[#DCD7CF] dark:border-[#40515A] space-y-4">
+        <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+          <h3 className="font-bold text-sm sm:text-base text-[#1F3442] dark:text-[#F7F5F0]">
+            Recent Reservations
+          </h3>
+          <Link
+            to="/admin/bookings"
+            className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
+          >
+            View All Bookings &rarr;
+          </Link>
         </div>
-      </div>
+
+        {bookingsLoading ? (
+          <Skeleton className="h-40 w-full rounded-lg" />
+        ) : recentReservations.length === 0 ? (
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] py-8 text-center">
+            No reservations found.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#DCD7CF] dark:border-[#40515A] text-[#38444B] dark:text-[#CDD5D8] uppercase text-[10px] tracking-wider font-semibold">
+                  <th className="py-2.5 px-3">Guest</th>
+                  <th className="py-2.5 px-3">Room</th>
+                  <th className="py-2.5 px-3">Check In</th>
+                  <th className="py-2.5 px-3">Check Out</th>
+                  <th className="py-2.5 px-3">Status</th>
+                  <th className="py-2.5 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60">
+                {recentReservations.map((b) => {
+                  const guestName = b.user?.name || b.contactName || 'Guest';
+                  const roomName =
+                    b.roomsSummary?.[0]?.roomName ||
+                    (b.roomsSummary?.[0]?.roomNumber
+                      ? `Room ${b.roomsSummary[0].roomNumber}`
+                      : 'Standard Room');
+
+                  return (
+                    <tr
+                      key={b.id}
+                      className="hover:bg-[#F7F5F0]/60 dark:hover:bg-[#101A20]/60 transition-colors"
+                    >
+                      <td className="py-3 px-3 font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+                        {guestName}
+                      </td>
+                      <td className="py-3 px-3 text-[#38444B] dark:text-[#CDD5D8]">
+                        {roomName}
+                      </td>
+                      <td className="py-3 px-3 text-[#38444B] dark:text-[#CDD5D8]">
+                        {b.checkIn}
+                      </td>
+                      <td className="py-3 px-3 text-[#38444B] dark:text-[#CDD5D8]">
+                        {b.checkOut}
+                      </td>
+                      <td className="py-3 px-3">
+                        {b.status === 'CONFIRMED' && (
+                          <Badge variant="success">Confirmed</Badge>
+                        )}
+                        {b.status === 'PENDING' && (
+                          <Badge variant="warning">Pending</Badge>
+                        )}
+                        {b.status === 'CANCELLED' && (
+                          <Badge variant="danger">Cancelled</Badge>
+                        )}
+                        {b.status === 'CHECKED_IN' && (
+                          <Badge variant="success">Checked In</Badge>
+                        )}
+                        {b.status === 'COMPLETED' && (
+                          <Badge variant="info">Completed</Badge>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right">
+                        <Link
+                          to={`/admin/bookings/${b.id}`}
+                          className="p-1 rounded hover:bg-[#F0EBE4] dark:hover:bg-[#243640] inline-block text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]"
+                          title="View Details"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }
-

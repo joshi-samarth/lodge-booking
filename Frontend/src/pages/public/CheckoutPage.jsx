@@ -106,22 +106,22 @@ export default function CheckoutPage() {
   if (!isAuthenticated) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-16 text-center space-y-6">
-        <Card className="p-8 space-y-4 max-w-xl mx-auto border-[#B78A50]/40 bg-[#FAF8F4] shadow-lg">
-          <div className="w-16 h-16 rounded-3xl bg-[#23473D] text-[#FAF8F4] flex items-center justify-center mx-auto shadow-md">
-            <Lock className="w-8 h-8 text-[#FAF8F4]" />
+        <Card className="p-8 space-y-4 max-w-xl mx-auto border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-md">
+          <div className="w-14 h-14 rounded-2xl bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] flex items-center justify-center mx-auto shadow-xs">
+            <Lock className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-bold font-serif text-[#252A27]">
+          <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
             Guest Authentication Required
           </h2>
-          <p className="text-xs text-[#717A74] leading-relaxed">
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
             Please sign in to your guest account or register to create a temporary reservation hold and complete payment.
           </p>
-          <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] text-xs font-semibold text-[#23473D]">
+          <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
             Selected: {selectedRooms.length} Room(s) • {checkIn} to {checkOut} ({nights} Nights)
           </div>
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/login?redirect=/checkout">
-              <Button type="button" variant="gold" className="w-full sm:w-auto py-2.5 px-6 text-xs font-bold">
+              <Button type="button" variant="primary" className="w-full sm:w-auto py-2.5 px-6 text-xs font-bold">
                 Sign In to Continue
               </Button>
             </Link>
@@ -219,7 +219,7 @@ export default function CheckoutPage() {
           contact: contactPhone || user.phone || '',
         },
         theme: {
-          color: '#23473D',
+          color: '#1F3442',
         },
         handler: async function (response) {
           handleVerifyCheckout(response);
@@ -429,44 +429,44 @@ export default function CheckoutPage() {
 
           {/* Payment Section */}
           {createdBooking && (
-            <Card className="space-y-5 p-6 border-[#23473D]/30 bg-[#FAF8F4] shadow-md">
-              <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
-                <h3 className="text-base font-bold text-[#252A27] font-serif">
+            <Card className="space-y-5 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-md">
+              <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+                <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                   2. Razorpay Hosted Payment Gateway
                 </h3>
-                <Badge variant="gold">Test Mode Enabled</Badge>
+                <Badge variant="copper">Test Mode Enabled</Badge>
               </div>
 
-              <div className="space-y-3 text-xs text-[#717A74]">
+              <div className="space-y-3 text-xs text-[#38444B] dark:text-[#CDD5D8]">
                 <p>
                   Click below to open Razorpay Hosted Checkout. You can use any test UPI, Netbanking, or Credit Card details.
                 </p>
-                <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                  <div className="flex justify-between font-bold text-[#252A27]">
+                <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+                  <div className="flex justify-between font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                     <span>Authoritative Payable Amount:</span>
-                    <span className="text-lg font-extrabold text-[#23473D]">
+                    <span className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                       {formatCurrency(authoritativeTotal)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#717A74]">
+                  <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                     Includes all reserved physical rooms for {nights} {nights === 1 ? 'night' : 'nights'}.
                   </p>
                 </div>
               </div>
 
               {flowState === 'VERIFYING' ? (
-                <div className="p-6 bg-white rounded-2xl border border-[#B78A50]/40 text-center space-y-3">
-                  <div className="w-10 h-10 border-4 border-[#23473D] border-t-transparent rounded-full animate-spin mx-auto" />
-                  <p className="font-bold text-[#23473D] text-sm">Verifying payment with server...</p>
-                  <p className="text-xs text-[#717A74]">Please do not close or refresh this tab.</p>
+                <div className="p-6 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-center space-y-3">
+                  <div className="w-10 h-10 border-4 border-[#1F3442] dark:border-[#B77952] border-t-transparent rounded-full animate-spin mx-auto" />
+                  <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">Verifying payment with server...</p>
+                  <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Please do not close or refresh this tab.</p>
                 </div>
               ) : (
                 <Button
                   type="button"
-                  variant="gold"
+                  variant="primary"
                   onClick={handleLaunchRazorpay}
                   disabled={isOpeningCheckout}
-                  className="w-full py-3.5 text-sm font-extrabold uppercase tracking-wider shadow-lg shadow-[#B78A50]/30"
+                  className="w-full py-3.5 text-xs font-bold uppercase tracking-wider shadow-sm"
                 >
                   {isOpeningCheckout ? 'Launching Gateway...' : `Pay ${formatCurrency(authoritativeTotal)} via Razorpay →`}
                 </Button>
@@ -476,13 +476,13 @@ export default function CheckoutPage() {
 
           {/* Cancellation Policy Overview */}
           {sortedCancellationRules.length > 0 && (
-            <Card className="space-y-4 p-6">
-              <h3 className="text-sm font-bold text-[#252A27] font-serif">Applicable Cancellation Policy</h3>
+            <Card className="space-y-4 p-6 border-[#DCD7CF] dark:border-[#40515A]">
+              <h3 className="text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">Applicable Cancellation Policy</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 {sortedCancellationRules.map((rule) => (
-                  <div key={rule.id} className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                    <p className="font-bold text-[#23473D]">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
-                    <p className="text-[#252A27] font-bold text-sm mt-0.5">{rule.refundPercentage}% Refund</p>
+                  <div key={rule.id} className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                    <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
+                    <p className="text-[#38444B] dark:text-[#CDD5D8] font-bold text-sm mt-0.5">{rule.refundPercentage}% Refund</p>
                   </div>
                 ))}
               </div>
@@ -492,8 +492,8 @@ export default function CheckoutPage() {
 
         {/* Right Column: Sticky Reservation Breakdown (5 cols) */}
         <div className="lg:col-span-5 sticky top-24 space-y-6">
-          <Card className="p-6 space-y-5 bg-[#FAF8F4] border border-[#EDE6DB] shadow-md">
-            <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+          <Card className="p-6 space-y-5 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-md">
+            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
               Reservation Summary
             </h3>
 
@@ -506,7 +506,7 @@ export default function CheckoutPage() {
 
                 return (
                   <>
-                    <p className="text-xs font-bold text-[#252A27] uppercase tracking-wider">
+                    <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider">
                       Reserved Physical Rooms ({displayRooms.length})
                     </p>
 
@@ -521,21 +521,21 @@ export default function CheckoutPage() {
                         return (
                           <div
                             key={room.id}
-                            className="p-3 bg-white rounded-xl border border-[#EDE6DB] flex items-center justify-between text-xs"
+                            className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] flex items-center justify-between text-xs"
                           >
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-1.5 py-0.5 rounded">
+                                <span className="font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-white dark:bg-[#243640] px-1.5 py-0.5 rounded border border-[#DCD7CF] dark:border-[#40515A]">
                                   Room {roomNum}
                                 </span>
-                                <span className="font-bold text-[#252A27]">{name}</span>
+                                <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{name}</span>
                               </div>
-                              <p className="text-[11px] text-[#717A74] mt-0.5">
+                              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
                                 {formatCurrency(rate)} / night × {nights || 1} {nights === 1 ? 'night' : 'nights'}
                               </p>
                             </div>
 
-                            <span className="font-extrabold text-[#23473D]">
+                            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                               {formatCurrency(roomSubtotal)}
                             </span>
                           </div>
@@ -548,29 +548,29 @@ export default function CheckoutPage() {
             </div>
 
             {/* Stay Details */}
-            <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] text-xs space-y-2">
-              <div className="flex justify-between font-bold text-[#23473D]">
+            <div className="p-3.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-2">
+              <div className="flex justify-between font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 <span>Check-In Date:</span>
                 <span>{checkIn}</span>
               </div>
-              <div className="flex justify-between font-bold text-[#23473D]">
+              <div className="flex justify-between font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 <span>Check-Out Date:</span>
                 <span>{checkOut}</span>
               </div>
-              <div className="flex justify-between text-[#717A74]">
+              <div className="flex justify-between text-[#38444B] dark:text-[#CDD5D8]">
                 <span>Stay Duration:</span>
-                <span className="font-bold text-[#252A27]">{nights} {nights === 1 ? 'Night' : 'Nights'}</span>
+                <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{nights} {nights === 1 ? 'Night' : 'Nights'}</span>
               </div>
-              <div className="flex justify-between text-[#717A74]">
+              <div className="flex justify-between text-[#38444B] dark:text-[#CDD5D8]">
                 <span>Total Guests:</span>
-                <span className="font-bold text-[#252A27]">{adults} Adults{Number(children) > 0 ? `, ${children} Children` : ''}</span>
+                <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{adults} Adults{Number(children) > 0 ? `, ${children} Children` : ''}</span>
               </div>
             </div>
 
             {/* Total Calculation */}
-            <div className="pt-3 border-t border-[#EDE6DB] flex items-baseline justify-between">
-              <span className="font-bold text-[#252A27] text-sm">Total Payable Amount:</span>
-              <span className="text-2xl font-black text-[#23473D]">
+            <div className="pt-3 border-t border-[#DCD7CF] dark:border-[#40515A] flex items-baseline justify-between">
+              <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">Total Payable Amount:</span>
+              <span className="text-xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 {formatCurrency(authoritativeTotal)}
               </span>
             </div>

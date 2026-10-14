@@ -467,11 +467,11 @@ export default function AdminLodgeCreatePage() {
 
         {/* Section 4: Common Lodge Amenities (Part 6) */}
         <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
-            <Sparkles className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
+          <div className="flex items-center gap-2.5 pb-3 border-b border-border dark:border-navy-700">
+            <Sparkles className="w-5 h-5 text-copper" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 4 — Common Lodge Amenities</h2>
-              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">
+              <h2 className="text-base font-bold text-navy dark:text-ivory">Section 4 — Common Lodge Amenities</h2>
+              <p className="text-[11px] text-slate dark:text-slate-light">
                 Property-wide amenities available to every physical room (e.g. Wi-Fi, Parking, Reception, Security)
               </p>
             </div>
@@ -486,14 +486,14 @@ export default function AdminLodgeCreatePage() {
                   type="button"
                   onClick={() => handleAmenityToggle(amenity.id)}
                   className={`flex items-center gap-2 p-2.5 rounded-lg border text-left text-xs transition-all ${isSelected
-                      ? 'border-forest-800 dark:border-[#6EAA8D] bg-forest-950/5 dark:bg-[#151D1A] text-forest-950 dark:text-[#F4F1EA] font-semibold shadow-xs'
-                      : 'border-sand dark:border-[#394940] hover:border-forest-700/40 text-charcoal dark:text-[#B8C4BB] bg-white dark:bg-[#151D1A]'
+                      ? 'border-navy dark:border-copper bg-navy/5 dark:bg-copper/10 text-navy dark:text-ivory font-semibold shadow-xs'
+                      : 'border-border dark:border-navy-700 hover:border-navy/40 text-slate dark:text-slate-light bg-white dark:bg-navy-800'
                     }`}
                 >
                   <div
                     className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] ${isSelected
-                        ? 'border-forest-800 dark:border-[#6EAA8D] bg-[#23473D] dark:bg-[#6EAA8D] text-white dark:text-[#101A16]'
-                        : 'border-sand dark:border-[#394940] bg-white dark:bg-[#202B26]'
+                        ? 'border-navy dark:border-copper bg-navy dark:bg-copper text-white dark:text-navy-950'
+                        : 'border-border dark:border-navy-700 bg-white dark:bg-navy-800'
                       }`}
                   >
                     {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}

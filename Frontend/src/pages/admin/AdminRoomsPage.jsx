@@ -418,7 +418,7 @@ export default function AdminRoomsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#142822] text-sand text-[11px] uppercase tracking-widest font-bold">
+                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3.5 px-4">Room #</th>
                   <th className="py-3.5 px-4">Name & Category</th>
                   <th className="py-3.5 px-4">Price / Night</th>

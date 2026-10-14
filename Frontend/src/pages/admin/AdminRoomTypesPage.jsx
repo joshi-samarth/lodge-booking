@@ -152,7 +152,7 @@ export default function AdminRoomTypesPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#142822] text-sand text-[11px] font-bold uppercase tracking-widest">
+                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] font-semibold uppercase tracking-wider">
                   <th className="py-3.5 px-6">Category Name</th>
                   <th className="py-3.5 px-6">Slug</th>
                   <th className="py-3.5 px-6">Created Date</th>

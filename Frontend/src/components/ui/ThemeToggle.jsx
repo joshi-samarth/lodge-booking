@@ -14,7 +14,7 @@ export default function ThemeToggle({ className = '' }) {
     <div
       role="radiogroup"
       aria-label="Theme selection"
-      className={`inline-flex items-center p-1 rounded-xl bg-sand/60 dark:bg-[#101A16] border border-sand dark:border-[#394940] transition-colors ${className}`}
+      className={`inline-flex items-center p-1 rounded-lg bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] transition-colors ${className}`}
     >
       {options.map((opt) => {
         const Icon = opt.icon;
@@ -29,10 +29,10 @@ export default function ThemeToggle({ className = '' }) {
             aria-label={`${opt.label} mode`}
             title={`${opt.label} mode`}
             onClick={() => setTheme(opt.value)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-gold-500 ${
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer focus:outline-none ${
               isActive
-                ? 'bg-white dark:bg-[#202B26] text-[#23473D] dark:text-[#6EAA8D] shadow-xs'
-                : 'text-muted dark:text-[#B8C4BB]/70 hover:text-charcoal dark:hover:text-[#F4F1EA]'
+                ? 'bg-white dark:bg-[#1B2A32] text-[#1F3442] dark:text-[#D79B72] shadow-xs'
+                : 'text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]'
             }`}
           >
             <Icon className="w-3.5 h-3.5" aria-hidden="true" />

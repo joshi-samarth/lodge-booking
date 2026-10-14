@@ -93,14 +93,14 @@ export default function AdminAnalyticsDashboardPage() {
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
       {/* Editorial Dashboard Header */}
-      <div className="bg-[#142822] rounded-2xl p-6 sm:p-8 text-ivory shadow-lg border border-[#23473D] relative overflow-hidden">
+      <div className="bg-[#1F3442] dark:bg-[#1B2A32] rounded-xl p-6 sm:p-8 text-ivory shadow-xs border border-[#40515A] relative overflow-hidden">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 text-gold-400 border border-gold-500/30 text-[10px] font-bold uppercase tracking-widest">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-copper/20 text-copper-light border border-copper/30 text-[10px] font-bold uppercase tracking-widest">
               <BarChart3 className="w-3.5 h-3.5" />
               Executive Business Intelligence
             </div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-ivory">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
               Lodge Analytics & Performance
             </h1>
             <p className="text-sand/80 text-xs sm:text-sm leading-relaxed">
@@ -114,7 +114,7 @@ export default function AdminAnalyticsDashboardPage() {
               variant="secondary"
               onClick={handleRefreshAll}
               disabled={isRefreshingAny}
-              className="bg-[#23473D] hover:bg-[#2e5a4e] text-ivory border-sand/20 text-xs py-2 px-4 shadow-sm"
+              className="bg-[#243640] hover:bg-[#2B3D47] text-white border-[#40515A] text-xs py-2 px-4 shadow-xs"
             >
               <RefreshCw
                 className={`w-3.5 h-3.5 mr-2 ${isRefreshingAny ? 'animate-spin' : ''}`}

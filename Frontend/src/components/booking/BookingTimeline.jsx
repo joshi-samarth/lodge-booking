@@ -108,10 +108,10 @@ export default function BookingTimeline({ booking }) {
   }
 
   const stateConfig = {
-    done:     { circle: 'bg-[#23473D] border-[#23473D] text-white',                            line: 'bg-[#23473D]/30',  text: 'text-[#252A27]' },
-    active:   { circle: 'bg-[#B78A50] border-[#B78A50] text-white ring-4 ring-[#B78A50]/20',  line: 'bg-[#EDE6DB]',     text: 'text-[#252A27] font-bold' },
-    upcoming: { circle: 'bg-white border-[#EDE6DB] text-[#717A74]',                            line: 'bg-[#EDE6DB]',     text: 'text-[#717A74]' },
-    error:    { circle: 'bg-rose-100 border-rose-300 text-rose-700',                            line: 'bg-rose-100',       text: 'text-rose-700' },
+    done:     { circle: 'bg-navy dark:bg-copper border-navy dark:border-copper text-white dark:text-navy', line: 'bg-navy/30 dark:bg-copper/30', text: 'text-navy dark:text-ivory font-semibold' },
+    active:   { circle: 'bg-copper border-copper text-white ring-4 ring-copper/20', line: 'bg-border dark:bg-navy-700', text: 'text-copper dark:text-copper-light font-bold' },
+    upcoming: { circle: 'bg-white dark:bg-navy-800 border-border dark:border-navy-700 text-slate dark:text-slate-light', line: 'bg-border dark:bg-navy-700', text: 'text-slate dark:text-slate-light' },
+    error:    { circle: 'bg-rose-100 border-rose-300 text-rose-700', line: 'bg-rose-100', text: 'text-rose-700 dark:text-rose-400' },
   };
 
   return (
@@ -123,7 +123,7 @@ export default function BookingTimeline({ booking }) {
           <div key={step.key} className="flex gap-4" role="listitem">
             <div className="flex flex-col items-center">
               <div
-                className={`w-9 h-9 rounded-full border-2 flex items-center justify-center text-sm flex-shrink-0 shadow-sm transition-all ${cfg.circle}`}
+                className={`w-9 h-9 rounded-full border-2 flex items-center justify-center text-sm flex-shrink-0 shadow-xs transition-all ${cfg.circle}`}
                 aria-hidden="true"
               >
                 {step.icon}
@@ -131,8 +131,8 @@ export default function BookingTimeline({ booking }) {
               {!isLast && <div className={`w-0.5 flex-1 min-h-[20px] my-1 rounded-full ${cfg.line}`} aria-hidden="true" />}
             </div>
             <div className="pb-5 pt-1.5 min-w-0">
-              <p className={`text-sm font-bold leading-tight ${cfg.text}`}>{step.label}</p>
-              {step.sublabel && <p className="text-[11px] text-[#717A74] mt-0.5 leading-snug">{step.sublabel}</p>}
+              <p className={`text-sm font-semibold leading-tight ${cfg.text}`}>{step.label}</p>
+              {step.sublabel && <p className="text-[11px] text-slate dark:text-slate-light mt-0.5 leading-snug">{step.sublabel}</p>}
             </div>
           </div>
         );

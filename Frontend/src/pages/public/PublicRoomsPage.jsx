@@ -169,14 +169,14 @@ export default function PublicRoomsPage() {
 
       {/* Active Stay Filter Banner */}
       {hasValidDates && (
-        <div className="p-4 bg-[#23473D]/5 border border-[#23473D]/15 rounded-2xl flex flex-wrap items-center justify-between gap-4 text-xs font-semibold text-[#23473D]">
+        <div className="p-4 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-xl flex flex-wrap items-center justify-between gap-4 text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] shadow-xs">
           <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-[#B78A50] flex-shrink-0" />
+            <Sparkles className="w-5 h-5 text-[#B77952] shrink-0" />
             <div>
-              <p className="font-bold text-[#252A27] text-sm">
+              <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">
                 Stay Filter Active: {checkInParam} → {checkOutParam} ({nights} {nights === 1 ? 'Night' : 'Nights'})
               </p>
-              <p className="text-[#717A74]">
+              <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs">
                 Guests: {adultsParam} Adults{Number(childrenParam) > 0 ? `, ${childrenParam} Children` : ''} • Real physical room inventory verified
               </p>
             </div>
@@ -185,7 +185,7 @@ export default function PublicRoomsPage() {
           <button
             type="button"
             onClick={handleClearDates}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-white hover:bg-gray-50 border border-[#EDE6DB] text-[#252A27] rounded-xl font-bold shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#F7F5F0] dark:bg-[#243640] hover:bg-[#F0EBE4] dark:hover:bg-[#2B3D47] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] rounded-lg font-semibold text-xs shadow-xs transition-colors cursor-pointer"
           >
             Clear Date Search <X className="w-3.5 h-3.5" />
           </button>
@@ -202,13 +202,13 @@ export default function PublicRoomsPage() {
             </div>
           ) : isError ? (
             <EmptyState
-              icon={<AlertTriangle className="w-8 h-8 text-amber-600" />}
+              icon={<AlertTriangle className="w-8 h-8 text-[#DC2626]" />}
               title="Could Not Fetch Availability"
               description={error?.response?.data?.message || error?.message || 'Unable to retrieve physical room listings.'}
             />
           ) : roomsList.length === 0 ? (
             <EmptyState
-              icon={<DoorOpen className="w-8 h-8 text-[#23473D]" />}
+              icon={<DoorOpen className="w-8 h-8 text-[#1F3442] dark:text-[#D79B72]" />}
               title={hasValidDates ? 'No Rooms Available For Selected Dates' : 'No Rooms Found'}
               description={
                 hasValidDates
@@ -242,14 +242,14 @@ export default function PublicRoomsPage() {
                   <Card
                     key={room.id}
                     hoverable
-                    className={`group p-0 overflow-hidden flex flex-col justify-between transition-all duration-300 ${
+                    className={`group p-0 overflow-hidden flex flex-col justify-between transition-all duration-200 border-[#DCD7CF] dark:border-[#40515A] ${
                       isSelected
-                        ? 'ring-2 ring-[#B78A50] border-[#B78A50] bg-[#FAF8F4]'
-                        : 'border-[#EDE6DB]'
+                        ? 'ring-2 ring-[#B77952] border-[#B77952] bg-white dark:bg-[#1B2A32]'
+                        : ''
                     }`}
                   >
                     {/* Primary Room Image */}
-                    <div className="relative aspect-4/3 w-full bg-[#EDE6DB]/40 overflow-hidden">
+                    <div className="relative aspect-4/3 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden">
                       {primaryImg ? (
                         <img
                           src={primaryImg}
@@ -258,60 +258,60 @@ export default function PublicRoomsPage() {
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-[#717A74]">
+                        <div className="w-full h-full flex flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8]">
                           <span className="text-xs font-semibold">Photo coming soon</span>
                         </div>
                       )}
 
                       {/* Room Number Badge */}
-                      <div className="absolute top-3 left-3 bg-[#252A27]/90 backdrop-blur-xs text-white px-2.5 py-1 rounded-lg text-xs font-bold font-mono shadow-md">
+                      <div className="absolute top-3 left-3 bg-[#1F3442]/90 text-white px-2.5 py-1 rounded text-xs font-semibold font-mono shadow-xs">
                         Room {room.roomNumber}
                       </div>
 
                       {/* Category Badge */}
                       <div className="absolute bottom-3 left-3">
-                        <Badge variant="gold">{roomTypeName}</Badge>
+                        <Badge variant="copper">{roomTypeName}</Badge>
                       </div>
 
                       {/* Selection Checked Badge */}
                       {isSelected && (
-                        <div className="absolute top-3 right-3 bg-[#B78A50] text-white px-3 py-1 rounded-full text-xs font-bold shadow-lg flex items-center gap-1">
+                        <div className="absolute top-3 right-3 bg-[#B77952] text-white px-3 py-1 rounded-full text-xs font-bold shadow-md flex items-center gap-1">
                           <Check className="w-3.5 h-3.5" /> Selected
                         </div>
                       )}
                     </div>
 
                     {/* Content Area */}
-                    <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
+                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-lg font-bold text-[#252A27] font-serif group-hover:text-[#23473D] transition-colors">
+                        <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] transition-colors">
                           {room.name}
                         </h3>
-                        <p className="text-xs text-[#717A74] mt-1 line-clamp-2">
+                        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1 line-clamp-2">
                           {room.description || 'Comfortable physical room with high quality bedding and amenities.'}
                         </p>
                       </div>
 
                       {/* Capacity & Price */}
-                      <div className="space-y-3 pt-3 border-t border-[#EDE6DB]/60">
-                        <div className="flex items-center justify-between text-xs text-[#717A74]">
+                      <div className="space-y-3 pt-3 border-t border-[#DCD7CF] dark:border-[#40515A]">
+                        <div className="flex items-center justify-between text-xs text-[#38444B] dark:text-[#CDD5D8]">
                           <span>Max Capacity:</span>
-                          <span className="font-bold text-[#252A27]">
+                          <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                             {room.maxAdults} Adults{room.maxChildren > 0 ? `, ${room.maxChildren} Children` : ''}
                           </span>
                         </div>
 
                         {/* Estimated Stay Total Display */}
-                        <div className="bg-[#23473D]/5 p-3 rounded-xl border border-[#23473D]/10 space-y-1">
+                        <div className="bg-[#F0EBE4] dark:bg-[#101A20] p-3 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
                           <div className="flex items-baseline justify-between">
-                            <span className="text-xs text-[#717A74]">Nightly Rate:</span>
-                            <span className="text-sm font-bold text-[#252A27]">
+                            <span className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Nightly Rate:</span>
+                            <span className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                               {formatCurrency(nightlyPrice)} / night
                             </span>
                           </div>
 
                           {hasValidDates && (
-                            <div className="flex items-baseline justify-between border-t border-[#23473D]/10 pt-1 font-bold text-xs text-[#23473D]">
+                            <div className="flex items-baseline justify-between border-t border-[#DCD7CF] dark:border-[#40515A] pt-1 font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                               <span>Stay Subtotal ({nights} {nights === 1 ? 'night' : 'nights'}):</span>
                               <span className="text-base font-extrabold">{formatCurrency(estimatedSubtotal)}</span>
                             </div>
@@ -331,7 +331,7 @@ export default function PublicRoomsPage() {
 
                           <Button
                             type="button"
-                            variant={isSelected ? 'forest' : 'gold'}
+                            variant={isSelected ? 'secondary' : 'primary'}
                             onClick={() => toggleRoomSelection({ ...room, pricePerNight: nightlyPrice, estimatedSubtotal })}
                             className="w-full text-xs py-2 shadow-xs"
                           >
@@ -344,7 +344,7 @@ export default function PublicRoomsPage() {
                 );
               })}
             </div>
-          )}
+          )} 
 
           {/* Pagination Controls */}
           {hasValidDates && pagination && pagination.totalPages > 1 && (
@@ -410,22 +410,22 @@ export default function PublicRoomsPage() {
         title="Ready for Guest Booking Creation"
       >
         <div className="space-y-4 text-center py-2">
-          <div className="w-14 h-14 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          <div className="w-14 h-14 rounded-2xl bg-sand-light dark:bg-navy-800 text-copper flex items-center justify-center mx-auto border border-border dark:border-navy-700">
+            <CheckCircle2 className="w-8 h-8 text-success" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#252A27]">Physical Room Selection Complete</h3>
-            <p className="text-xs text-[#717A74] max-w-sm mx-auto mt-2 leading-relaxed">
+            <h3 className="text-base font-bold text-navy dark:text-ivory">Physical Room Selection Complete</h3>
+            <p className="text-xs text-slate dark:text-slate-light max-w-sm mx-auto mt-2 leading-relaxed">
               You have selected <strong>{selectedRooms.length} {selectedRooms.length === 1 ? 'room' : 'rooms'}</strong> for {nights} {nights === 1 ? 'night' : 'nights'} ({checkInParam} to {checkOutParam}).
             </p>
-            <p className="text-xs text-[#23473D] font-bold mt-2">
+            <p className="text-xs text-copper dark:text-copper-light font-bold mt-2">
               Estimated Total: {formatCurrency(totalEstimatedSubtotal)}
             </p>
           </div>
-          <div className="p-3 bg-[#FAF8F4] border border-[#EDE6DB] rounded-xl text-left text-xs text-[#717A74]">
-            <p className="font-semibold text-[#252A27]">Day 3 F1 Boundary Handoff:</p>
+          <div className="p-3 bg-sand-light/50 dark:bg-navy-850 border border-border dark:border-navy-700 rounded-xl text-left text-xs text-slate dark:text-slate-light">
+            <p className="font-semibold text-navy dark:text-ivory">Guest Checkout Ready:</p>
             <p className="mt-1">
-              Guest details submission, atomic transaction reservation hold (`POST /bookings`), and Razorpay checkout will be wired in Frontend Module F2.
+              Guest details submission, atomic transaction reservation hold, and secure checkout are ready.
             </p>
           </div>
           <div className="pt-4 border-t border-[#EDE6DB]/60 flex justify-center">

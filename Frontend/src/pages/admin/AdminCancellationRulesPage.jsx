@@ -237,31 +237,31 @@ export default function AdminCancellationRulesPage() {
         </Card>
       ) : (
         <Card className="border-sand overflow-hidden">
-          <div className="px-5 py-4 border-b border-sand flex items-center justify-between bg-ivory">
-            <h2 className="font-serif text-sm font-bold text-forest-950">Configured Refund Tiers ({sortedRules.length})</h2>
-            <span className="text-[10px] text-muted uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
+          <div className="px-5 py-4 border-b border-border dark:border-navy-700 flex items-center justify-between bg-surface dark:bg-navy-800">
+            <h2 className="text-sm font-bold text-navy dark:text-ivory">Configured Refund Tiers ({sortedRules.length})</h2>
+            <span className="text-[10px] text-slate dark:text-slate-light uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#142822] text-sand text-[11px] uppercase tracking-widest font-bold">
+                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3.5 px-4">Minimum Notice</th>
                   <th className="py-3.5 px-4">Duration Threshold</th>
                   <th className="py-3.5 px-4">Refund Percentage</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sand text-xs text-charcoal">
+              <tbody className="divide-y divide-border dark:divide-navy-700 text-xs text-slate-dark dark:text-ivory">
                 {sortedRules.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-sand/20 transition-colors">
-                    <td className="py-4 px-4 font-mono font-bold text-forest-950">
+                  <tr key={rule.id} className="hover:bg-sand/10 dark:hover:bg-navy-700/40 transition-colors">
+                    <td className="py-4 px-4 font-mono font-bold text-navy dark:text-ivory">
                       {rule.minHoursBeforeCheckIn} Hours
                     </td>
-                    <td className="py-4 px-4 font-semibold text-gold-700">
+                    <td className="py-4 px-4 font-semibold text-copper dark:text-copper-light">
                       {formatHoursDuration(rule.minHoursBeforeCheckIn)}
                     </td>
                     <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-serif font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold bg-success/10 text-success border border-success/30">
                         {rule.refundPercentage}% Refund
                       </span>
                     </td>
@@ -269,7 +269,7 @@ export default function AdminCancellationRulesPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(rule)}
-                        className="p-1.5 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
+                        className="p-1.5 text-slate dark:text-slate-light hover:text-navy dark:hover:text-ivory hover:bg-sand/30 rounded transition-colors"
                         title="Edit Rule"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export default function AdminCancellationRulesPage() {
                       <button
                         type="button"
                         onClick={() => setDeletingRule(rule)}
-                        className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                        className="p-1.5 text-slate dark:text-slate-light hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
                         title="Delete Rule"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -292,10 +292,10 @@ export default function AdminCancellationRulesPage() {
       )}
 
       {/* Interactive Policy Preview Tester Tool */}
-      <Card className="bg-[#142822] text-ivory p-6 border-[#23473D] space-y-4">
+      <Card className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory p-6 border-[#40515A] space-y-4">
         <div>
-          <h2 className="font-serif text-base font-bold text-ivory flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-gold-400" /> Interactive Refund Calculator
+          <h2 className="text-base font-bold text-white flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-copper-light" /> Interactive Refund Calculator
           </h2>
           <p className="text-xs text-sand/80 mt-0.5">
             Test how check-in date and cancellation timestamps calculate refundable percentages under your configured rules.
@@ -308,14 +308,14 @@ export default function AdminCancellationRulesPage() {
             type="datetime-local"
             value={testCheckInDate}
             onChange={(e) => setTestCheckInDate(e.target.value)}
-            className="bg-[#0d1b17] text-ivory border-[#23473D]"
+            className="bg-[#101A20] text-ivory border-[#40515A]"
           />
           <Input
             label="Cancellation Request Date & Time *"
             type="datetime-local"
             value={testCancellationDate}
             onChange={(e) => setTestCancellationDate(e.target.value)}
-            className="bg-[#0d1b17] text-ivory border-[#23473D]"
+            className="bg-[#101A20] text-ivory border-[#40515A]"
           />
           <Button
             type="submit"
@@ -330,7 +330,7 @@ export default function AdminCancellationRulesPage() {
         {testError && <p className="text-xs text-rose-400 font-semibold">{testError}</p>}
 
         {testResult && (
-          <div className="bg-[#0d1b17] p-4 rounded-xl border border-[#23473D] text-xs space-y-2">
+          <div className="bg-[#101A20] p-4 rounded-xl border border-[#40515A] text-xs space-y-2">
             <div className="flex items-center justify-between text-sand/80">
               <span>Notice Window:</span>
               <span className="font-bold text-ivory font-mono">
@@ -341,12 +341,12 @@ export default function AdminCancellationRulesPage() {
             </div>
             <div className="flex items-center justify-between text-sand/80">
               <span>Applicable Refund Percentage:</span>
-              <span className="font-serif font-bold text-emerald-400 text-sm">
+              <span className="font-bold text-success text-sm">
                 {testResult.refundPercentage !== undefined ? `${testResult.refundPercentage}% Refund` : '0%'}
               </span>
             </div>
             {testResult.applicableRule && (
-              <p className="text-[11px] text-gold-400 pt-1 border-t border-[#23473D]">
+              <p className="text-[11px] text-copper-light pt-1 border-t border-[#40515A]">
                 Matched Rule Tier: Minimum {testResult.applicableRule.minHoursBeforeCheckIn} hrs notice for{' '}
                 {testResult.applicableRule.refundPercentage}% refund.
               </p>

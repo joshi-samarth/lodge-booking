@@ -11,8 +11,21 @@ import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
-import { Hotel, Clock, FileText, DoorOpen, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react';
-
+import {
+  Hotel,
+  Clock,
+  FileText,
+  DoorOpen,
+  CheckCircle2,
+  Phone,
+  Mail,
+  MapPin,
+  Users,
+  BedDouble,
+  Wifi,
+  ArrowRight,
+  ShieldCheck,
+} from 'lucide-react';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 
 export default function HomePage() {
@@ -73,142 +86,73 @@ export default function HomePage() {
       <div className="max-w-7xl mx-auto px-4 py-20 text-center space-y-4">
         <Skeleton variant="circle" className="mx-auto" />
         <Skeleton variant="text" className="max-w-md mx-auto h-8" />
-        <p className="text-sm font-semibold text-[#717A74]">Welcome! Loading lodge details...</p>
+        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading City Lodge details...</p>
       </div>
     );
   }
 
-  if (!lodge) {
-    return (
-      <div className="max-w-4xl mx-auto px-4 py-20 text-center">
-        <EmptyState
-          icon={<Hotel className="w-8 h-8 text-[#23473D]" />}
-          title="Welcome to Lodge Booking"
-          description="No lodge property information has been configured yet. Admins can initialize property details in the Admin Portal."
-          actionLabel="Browse Available Rooms"
-          actionTo="/rooms"
-        />
-      </div>
-    );
-  }
+  // Fallback hero background if property image isn't set yet
+  const heroImageSrc =
+    primaryImage?.url ||
+    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1920&q=80';
 
   return (
-    <div className="space-y-16 pb-12">
-      {/* Hero Banner Section */}
-      <section className="relative bg-[#23473D] text-[#FAF8F4] overflow-hidden py-20 md:py-32">
-        {primaryImage ? (
-          <div className="absolute inset-0 z-0 opacity-30">
+    <div className="space-y-16 pb-16">
+      {/* Hero Section */}
+      <section className="relative px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="relative rounded-2xl overflow-hidden min-h-[460px] sm:min-h-[500px] flex flex-col justify-between p-6 sm:p-12 lg:p-16 shadow-lg">
+            {/* Background Image */}
             <img
-              src={primaryImage.url}
-              alt={lodge.name}
-              className="w-full h-full object-cover filter blur-[2px]"
+              src={heroImageSrc}
+              alt={lodge?.name || 'City Lodge Hotel Room'}
+              className="absolute inset-0 w-full h-full object-cover z-0"
             />
-          </div>
-        ) : (
-          <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#23473D] via-[#19342C] to-[#252A27]" />
-        )}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
-          <span className="inline-block px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-widest bg-[#B78A50]/30 text-[#FAF8F4] border border-[#B78A50]/50 backdrop-blur-xs">
-            Welcome to {lodge.city || 'Our Lodge'}
-          </span>
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight font-serif">
-            {lodge.name}
-          </h1>
-          <p className="text-[#FAF8F4]/80 text-base sm:text-xl max-w-2xl mx-auto leading-relaxed">
-            {lodge.description || 'Experience peaceful mountain lodging with comfortable physical rooms, top amenities, and dedicated hospitality.'}
-          </p>
-          {/* Embedded Date Search Box */}
-          <div className="pt-6 text-left max-w-5xl mx-auto">
-            <BookingSearch variant="hero" />
+            {/* Dark & Gradient Overlay for legibility */}
+            <div className="absolute inset-0 z-1 bg-gradient-to-r from-[#101A20]/90 via-[#101A20]/75 to-transparent" />
+            <div className="absolute inset-0 z-1 bg-black/20" />
+
+            {/* Hero Copy */}
+            <div className="relative z-10 max-w-2xl space-y-3 pt-4">
+              <span className="inline-block text-xs font-bold uppercase tracking-widest text-[#D79B72]">
+                WELCOME TO {lodge?.name ? lodge.name.toUpperCase() : 'CITY LODGE'}
+              </span>
+              <h1 className="text-3xl sm:text-5xl lg:text-5xl font-bold tracking-tight text-white leading-[1.15]">
+                Comfortable Stays in the Heart of the City
+              </h1>
+              <p className="text-[#F7F5F0]/90 text-sm sm:text-base leading-relaxed pt-1 max-w-xl">
+                {lodge?.description ||
+                  'Clean rooms, modern amenities, and a convenient location for business and leisure travelers.'}
+              </p>
+            </div>
+
+            {/* Embedded Availability Search Bar */}
+            <div className="relative z-10 pt-8 mt-auto max-w-4xl">
+              <BookingSearch variant="hero" />
+            </div>
           </div>
         </div>
       </section>
 
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
-        {/* Quick Details & Policies Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* Location & Address */}
-          <Card className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              <MapPin className="w-6 h-6 text-[#23473D]" />
-            </div>
-            <h3 className="font-bold text-[#252A27] text-lg font-serif">Location &amp; Address</h3>
-            <p className="text-xs text-[#717A74] leading-relaxed">
-              {lodge.addressLine && `${lodge.addressLine}, `}
-              {lodge.city && `${lodge.city}, `}
-              {lodge.state && `${lodge.state}, `}
-              {lodge.country} {lodge.pincode}
-            </p>
-            {(lodge.phone || lodge.email) && (
-              <div className="pt-3 border-t border-[#EDE6DB]/60 text-xs text-[#717A74] space-y-1.5">
-                {lodge.phone && <p className="flex items-center gap-2"><Phone className="w-3.5 h-3.5 text-[#23473D]" /> {lodge.phone}</p>}
-                {lodge.email && <p className="flex items-center gap-2"><Mail className="w-3.5 h-3.5 text-[#23473D]" /> {lodge.email}</p>}
-              </div>
-            )}
-            {lodge.googleMapsUrl && (
-              <div className="pt-3 border-t border-[#EDE6DB]/60">
-                <a
-                  href={lodge.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center w-full px-4 py-2.5 bg-[#23473D] hover:bg-[#19342C] text-white font-semibold text-xs rounded-xl shadow-xs transition-colors gap-2"
-                >
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                  </svg>
-                  Get Directions in Google Maps
-                </a>
-              </div>
-            )}
-          </Card>
-
-          {/* Timings */}
-          <Card className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              <Clock className="w-6 h-6 text-[#23473D]" />
-            </div>
-            <h3 className="font-bold text-[#252A27] text-lg font-serif">Check-In &amp; Check-Out</h3>
-            <div className="text-xs text-[#717A74] space-y-3 pt-1">
-              <div className="flex justify-between items-center py-2 border-b border-[#EDE6DB]/60">
-                <span className="font-medium">Standard Check-In:</span>
-                <span className="font-bold text-[#23473D] bg-[#23473D]/10 px-2.5 py-1 rounded-lg">
-                  {lodge.checkInTime || '14:00'}
-                </span>
-              </div>
-              <div className="flex justify-between items-center py-2">
-                <span className="font-medium">Standard Check-Out:</span>
-                <span className="font-bold text-[#23473D] bg-[#23473D]/10 px-2.5 py-1 rounded-lg">
-                  {lodge.checkOutTime || '11:00'}
-                </span>
-              </div>
-            </div>
-          </Card>
-
-          {/* House Rules */}
-          <Card className="space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-[#EDE6DB]/60 text-[#23473D] flex items-center justify-center font-bold text-xl">
-              <FileText className="w-6 h-6 text-[#23473D]" />
-            </div>
-            <h3 className="font-bold text-[#252A27] text-lg font-serif">House Rules</h3>
-            <p className="text-xs text-[#717A74] leading-relaxed">
-              {lodge.houseRules || 'Standard guest guidelines apply. Valid government identity proof is required upon arrival at check-in.'}
-            </p>
-          </Card>
-        </div>
-
         {/* Featured Rooms Section */}
-        <div className="space-y-6">
-          <div className="flex items-end justify-between border-b border-[#EDE6DB] pb-4">
+        <section id="rooms" className="space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
             <div>
-              <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest">Comfortable Stays</span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-[#252A27] font-serif mt-1">Featured Physical Rooms</h2>
+              <h2 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Featured Rooms
+              </h2>
+              <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] mt-1">
+                Explore our well-maintained rooms designed for a comfortable city stay.
+              </p>
             </div>
-            <Link to="/rooms">
-              <Button type="button" variant="outline" className="text-xs py-2 px-4">
-                View All Rooms →
-              </Button>
+            <Link
+              to="/rooms"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B77952] dark:text-[#D79B72] hover:underline"
+            >
+              <span>View All Rooms</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
@@ -218,51 +162,80 @@ export default function HomePage() {
             </div>
           ) : featuredRooms.length === 0 ? (
             <EmptyState
-              icon={<DoorOpen className="w-8 h-8 text-[#23473D]" />}
+              icon={<DoorOpen className="w-6 h-6 text-[#1F3442] dark:text-[#D79B72]" />}
               title="No Rooms Available Currently"
               description="Check back soon as room inventory is being configured."
+              actionLabel="Browse Available Rooms"
+              actionTo="/rooms"
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {featuredRooms.map((room) => {
                 const primaryImg = room.images?.find((img) => img.isPrimary) || room.images?.[0];
+                const fallbackRoomImg =
+                  'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80';
+
                 return (
-                  <Card key={room.id} hoverable className="flex flex-col justify-between overflow-hidden p-0">
-                    <div className="relative aspect-4/3 w-full bg-[#EDE6DB]/50 overflow-hidden">
-                      {primaryImg ? (
-                        <img
-                          src={primaryImg.url}
-                          alt={room.name}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-[#717A74]">
-                          <span className="text-xs font-semibold">Photo coming soon</span>
-                        </div>
-                      )}
-                      <div className="absolute top-3 left-3 bg-[#252A27]/90 text-white px-2.5 py-1 rounded-lg text-xs font-bold font-mono">
+                  <Card
+                    key={room.id}
+                    hoverable
+                    className="flex flex-col justify-between overflow-hidden p-0 rounded-xl border-[#DCD7CF] dark:border-[#40515A]"
+                  >
+                    {/* Room Image */}
+                    <div className="relative aspect-16/10 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden">
+                      <img
+                        src={primaryImg ? primaryImg.url : fallbackRoomImg}
+                        alt={room.name}
+                        className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
+                      />
+                      <div className="absolute top-3 left-3 bg-[#1F3442]/90 text-white px-2 py-0.5 rounded text-[11px] font-semibold font-mono shadow-xs">
                         Room {room.roomNumber}
                       </div>
                     </div>
-                    <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
-                      <div>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <h3 className="font-bold text-[#252A27] text-base">{room.name}</h3>
-                          <Badge variant="forest">{room.roomType?.name || 'Standard'}</Badge>
+
+                    {/* Room Details */}
+                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-semibold text-base text-[#1F3442] dark:text-[#F7F5F0]">
+                            {room.name}
+                          </h3>
                         </div>
-                        <p className="text-xs text-[#717A74] line-clamp-2">
-                          {room.description || 'Comfortable physical room with high quality bedding and amenities.'}
+                        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] line-clamp-1">
+                          {room.description || 'Spacious, elegant, and comfortable city room.'}
                         </p>
+
+                        {/* Inline Amenities with Icons */}
+                        <div className="flex flex-wrap items-center gap-3 pt-2 text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                          <span className="flex items-center gap-1 font-medium">
+                            <Users className="w-3.5 h-3.5 text-[#B77952]" />
+                            {room.maxGuests || 2} Guests
+                          </span>
+                          <span className="flex items-center gap-1 font-medium">
+                            <BedDouble className="w-3.5 h-3.5 text-[#B77952]" />
+                            {room.roomType?.name || '1 King Bed'}
+                          </span>
+                          <span className="flex items-center gap-1 font-medium">
+                            <Wifi className="w-3.5 h-3.5 text-[#B77952]" />
+                            Free Wi-Fi
+                          </span>
+                        </div>
                       </div>
-                      <div className="pt-3 border-t border-[#EDE6DB]/60 flex items-center justify-between">
+
+                      {/* Bottom Pricing & View Details Action */}
+                      <div className="pt-3 border-t border-[#DCD7CF] dark:border-[#40515A] flex items-center justify-between">
                         <div>
-                          <span className="text-xl font-extrabold text-[#23473D]">
+                          <span className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                             {formatCurrency(room.pricePerNight)}
                           </span>
-                          <span className="text-xs text-[#717A74]"> / night</span>
+                          <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]"> / night</span>
                         </div>
                         <Link to={`/rooms/${room.id}`}>
-                          <Button type="button" variant="gold" className="text-xs py-2 px-4">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            className="text-xs py-1.5 px-3.5 font-semibold"
+                          >
                             View Details
                           </Button>
                         </Link>
@@ -273,80 +246,140 @@ export default function HomePage() {
               })}
             </div>
           )}
-        </div>
+        </section>
 
-        {/* Lodge Amenities */}
+        {/* Property Information Cards Grid */}
+        <section id="about" className="space-y-6">
+          <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+              Property Information
+            </h2>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+              Everything you need to know about your upcoming stay at City Lodge.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Location & Address */}
+            <Card id="location" className="space-y-3">
+              <div className="w-10 h-10 rounded-lg bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-[#D79B72] flex items-center justify-center font-bold">
+                <MapPin className="w-5 h-5 text-[#B77952]" />
+              </div>
+              <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">
+                Location &amp; Address
+              </h3>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
+                {lodge?.addressLine && `${lodge.addressLine}, `}
+                {lodge?.city && `${lodge.city}, `}
+                {lodge?.state && `${lodge.state}, `}
+                {lodge?.country} {lodge?.pincode}
+              </p>
+              {(lodge?.phone || lodge?.email) && (
+                <div className="pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] text-xs text-[#38444B] dark:text-[#CDD5D8] space-y-1.5">
+                  {lodge?.phone && (
+                    <p className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-[#B77952]" /> {lodge.phone}
+                    </p>
+                  )}
+                  {lodge?.email && (
+                    <p className="flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-[#B77952]" /> {lodge.email}
+                    </p>
+                  )}
+                </div>
+              )}
+            </Card>
+
+            {/* Check-In & Check-Out Timings */}
+            <Card className="space-y-3">
+              <div className="w-10 h-10 rounded-lg bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-[#D79B72] flex items-center justify-center font-bold">
+                <Clock className="w-5 h-5 text-[#B77952]" />
+              </div>
+              <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">
+                Check-In &amp; Check-Out
+              </h3>
+              <div className="text-xs text-[#38444B] dark:text-[#CDD5D8] space-y-2 pt-1">
+                <div className="flex justify-between items-center py-1.5 border-b border-[#DCD7CF] dark:border-[#40515A]">
+                  <span className="font-medium">Standard Check-In:</span>
+                  <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640] px-2.5 py-0.5 rounded">
+                    {lodge?.checkInTime || '14:00'}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-1.5">
+                  <span className="font-medium">Standard Check-Out:</span>
+                  <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640] px-2.5 py-0.5 rounded">
+                    {lodge?.checkOutTime || '11:00'}
+                  </span>
+                </div>
+              </div>
+            </Card>
+
+            {/* House Rules */}
+            <Card id="house-rules" className="space-y-3">
+              <div className="w-10 h-10 rounded-lg bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-[#D79B72] flex items-center justify-center font-bold">
+                <FileText className="w-5 h-5 text-[#B77952]" />
+              </div>
+              <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">House Rules</h3>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
+                {lodge?.houseRules ||
+                  'Valid government photo identification is required at check-in. Quiet hours observed between 10:00 PM and 7:00 AM.'}
+              </p>
+            </Card>
+          </div>
+        </section>
+
+        {/* Facilities & Amenities */}
         {amenities.length > 0 && (
-          <Card className="space-y-6 p-8">
-            <div>
-              <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest">Included Facilities</span>
-              <h2 className="text-2xl font-bold text-[#252A27] font-serif mt-1">Property-Wide Amenities</h2>
+          <section id="facilities" className="space-y-4">
+            <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Common Facilities &amp; Amenities
+              </h2>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+                Enjoy property-wide conveniences provided during your stay.
+              </p>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
               {amenities.map((amenity) => (
                 <div
                   key={amenity.id}
-                  className="flex items-center gap-3 p-3.5 rounded-xl bg-[#FAF8F4] border border-[#EDE6DB] text-[#23473D] text-xs font-bold"
+                  className="flex items-center gap-2.5 p-3 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] text-xs font-semibold"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#B78A50] flex-shrink-0" />
-                  <span>{amenity.name}</span>
+                  <CheckCircle2 className="w-4 h-4 text-[#1EAA64] shrink-0" />
+                  <span className="truncate">{amenity.name}</span>
                 </div>
               ))}
             </div>
-          </Card>
+          </section>
         )}
 
-        {/* Property Gallery Preview */}
-        {images.length > 0 && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-4">
-              <div>
-                <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest">Visual Experience</span>
-                <h2 className="text-2xl font-bold text-[#252A27] font-serif mt-1">Property Photos</h2>
-              </div>
-              <span className="text-xs text-[#717A74] font-semibold">{images.length} Photos</span>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {images.slice(0, 4).map((img, idx) => (
-                <div
-                  key={img.id}
-                  className="aspect-4/3 rounded-2xl overflow-hidden border border-[#EDE6DB] bg-[#FAF8F4]"
-                >
-                  <img
-                    src={img.url}
-                    alt={`Lodge photo ${idx + 1}`}
-                    loading="lazy"
-                    className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Cancellation Policy Overview */}
+        {/* Cancellation Policy */}
         {sortedCancellationRules.length > 0 && (
-          <Card className="space-y-6 p-8">
-            <div>
-              <span className="text-xs font-bold text-[#B78A50] uppercase tracking-widest">Transparent Policy</span>
-              <h2 className="text-2xl font-bold text-[#252A27] font-serif mt-1">Cancellation Rules</h2>
+          <section className="space-y-4">
+            <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Cancellation Policy
+              </h2>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+                Clear and transparent cancellation tiers before check-in time.
+              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {sortedCancellationRules.map((rule) => (
                 <div
                   key={rule.id}
-                  className="p-4 rounded-xl bg-[#FAF8F4] border border-[#EDE6DB] text-xs space-y-1.5"
+                  className="p-4 rounded-xl bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-1.5"
                 >
-                  <p className="font-bold text-[#23473D]">
+                  <p className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">
                     {formatHoursDuration(rule.minHoursBeforeCheckIn)}
                   </p>
-                  <p className="text-[#252A27] font-extrabold text-base">
+                  <p className="text-[#1F3442] dark:text-[#F7F5F0] font-bold text-base">
                     {rule.refundPercentage}% Refund
                   </p>
                 </div>
               ))}
             </div>
-          </Card>
+          </section>
         )}
       </div>
     </div>

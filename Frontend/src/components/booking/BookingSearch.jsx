@@ -10,9 +10,7 @@ import {
   calculateNights,
 } from '../../utils/dateValidation.js';
 import Button from '../ui/Button.jsx';
-import Select from '../ui/Select.jsx';
-import Alert from '../ui/Alert.jsx';
-import { ShieldCheck, CalendarDays, Moon } from 'lucide-react';
+import { Calendar, Users, Moon, ArrowRight } from 'lucide-react';
 
 export default function BookingSearch({
   initialCheckIn = '',
@@ -22,7 +20,7 @@ export default function BookingSearch({
   initialRoomTypeId = '',
   onSearch = null,
   className = '',
-  variant = 'card', // 'card' | 'hero' | 'bar'
+  variant = 'hero', // 'card' | 'hero' | 'bar'
 }) {
   const navigate = useNavigate();
 
@@ -30,63 +28,12 @@ export default function BookingSearch({
   const defaultCheckIn = initialCheckIn || todayStr;
   const defaultCheckOut = initialCheckOut || getNextDayString(defaultCheckIn);
 
-  const [prevProps, setPrevProps] = useState({
-    initialCheckIn,
-    initialCheckOut,
-    initialAdults,
-    initialChildren,
-    initialRoomTypeId,
-  });
-
   const [checkIn, setCheckIn] = useState(defaultCheckIn);
   const [checkOut, setCheckOut] = useState(defaultCheckOut);
   const [adults, setAdults] = useState(initialAdults);
   const [children, setChildren] = useState(initialChildren);
   const [roomTypeId, setRoomTypeId] = useState(initialRoomTypeId);
   const [errors, setErrors] = useState({});
-
-  if (
-    prevProps.initialCheckIn !== initialCheckIn ||
-    prevProps.initialCheckOut !== initialCheckOut ||
-    prevProps.initialAdults !== initialAdults ||
-    prevProps.initialChildren !== initialChildren ||
-    prevProps.initialRoomTypeId !== initialRoomTypeId
-  ) {
-    setPrevProps({
-      initialCheckIn,
-      initialCheckOut,
-      initialAdults,
-      initialChildren,
-      initialRoomTypeId,
-    });
-    if (initialCheckIn) setCheckIn(initialCheckIn);
-    if (initialCheckOut) setCheckOut(initialCheckOut);
-    if (initialAdults) setAdults(initialAdults);
-    if (initialChildren !== undefined) setChildren(initialChildren);
-    if (initialRoomTypeId !== undefined) setRoomTypeId(initialRoomTypeId);
-  }
-
-  // Fetch Lodge for RoomTypes
-  const { data: lodgeData } = useQuery({
-    queryKey: ['public-lodge'],
-    queryFn: async () => {
-      const res = await lodgeApi.getAllLodges();
-      return res?.data?.[0] || null;
-    },
-  });
-
-  const lodgeId = lodgeData?.id;
-
-  // Fetch Room Types for optional filter dropdown
-  const { data: roomTypesData } = useQuery({
-    queryKey: ['public-room-types', lodgeId],
-    queryFn: () => roomTypeApi.getRoomTypesByLodge(lodgeId),
-    enabled: Boolean(lodgeId),
-  });
-
-  const roomTypes = roomTypesData?.data || [];
-
-  const nights = useMemo(() => calculateNights(checkIn, checkOut), [checkIn, checkOut]);
 
   // Auto-adjust checkOut if checkIn moves past checkOut
   const handleCheckInChange = (e) => {
@@ -144,166 +91,114 @@ export default function BookingSearch({
     }
   };
 
-  const isHero = variant === 'hero';
+  const nights = useMemo(() => calculateNights(checkIn, checkOut), [checkIn, checkOut]);
 
   return (
     <div
-      className={`bg-[#FAF8F4] border border-[#EDE6DB] rounded-3xl shadow-xl transition-all ${
-        isHero
-          ? 'p-6 sm:p-8 bg-[#FAF8F4]/95 backdrop-blur-md max-w-5xl mx-auto ring-1 ring-[#B78A50]/30'
-          : 'p-6'
-      } ${className}`}
+      className={`bg-white dark:bg-[#1B2A32] rounded-xl sm:rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-lg p-3 sm:p-4 text-[#1F3442] dark:text-[#F7F5F0] transition-colors ${className}`}
     >
-      <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#EDE6DB]">
-        <div className="flex items-center gap-2">
-          <CalendarDays className="w-5 h-5 text-[#23473D] flex-shrink-0" />
-          <div>
-            <h3 className="font-serif font-bold text-[#252A27] text-base sm:text-lg">
-              Check Date Availability &amp; Rates
-            </h3>
-            <p className="text-xs text-[#717A74]">
-              Select stay dates to view available physical rooms &amp; accurate pricing
-            </p>
-          </div>
-        </div>
-
-        {nights > 0 && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#23473D] text-[#FAF8F4] shadow-xs">
-            <Moon className="w-3.5 h-3.5 text-[#B78A50]" />
-            <span>{nights} {nights === 1 ? 'Night' : 'Nights'}</span>
-          </span>
-        )}
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-start">
-          {/* Check In */}
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-[#252A27] uppercase tracking-wider">
-              Check-In Date <span className="text-[#B78A50]">*</span>
-            </label>
+      <form onSubmit={handleSubmit} className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
+        {/* Check In Column */}
+        <div className="flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]">
+          <Calendar className="w-5 h-5 text-[#B77952] shrink-0" />
+          <div className="flex-1 min-w-0">
+            <span className="block text-[10px] font-bold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Check In
+            </span>
             <input
               type="date"
               value={checkIn}
               min={todayStr}
               onChange={handleCheckInChange}
-              className={`w-full px-3.5 py-2.5 bg-white border text-xs font-semibold text-[#252A27] rounded-xl focus:outline-none focus:ring-2 transition-all ${
-                errors.checkIn
-                  ? 'border-red-500 focus:ring-red-200'
-                  : 'border-[#EDE6DB] focus:border-[#23473D] focus:ring-[#23473D]/20'
-              }`}
+              className="w-full bg-transparent text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none cursor-pointer"
               required
             />
-            {errors.checkIn && (
-              <p className="text-[11px] font-semibold text-red-600 mt-1">{errors.checkIn}</p>
-            )}
           </div>
+        </div>
 
-          {/* Check Out */}
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-[#252A27] uppercase tracking-wider">
-              Check-Out Date <span className="text-[#B78A50]">*</span>
-            </label>
+        {/* Check Out Column */}
+        <div className="flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]">
+          <Calendar className="w-5 h-5 text-[#B77952] shrink-0" />
+          <div className="flex-1 min-w-0">
+            <span className="block text-[10px] font-bold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Check Out
+            </span>
             <input
               type="date"
               value={checkOut}
               min={checkIn ? getNextDayString(checkIn) : todayStr}
               onChange={handleCheckOutChange}
-              className={`w-full px-3.5 py-2.5 bg-white border text-xs font-semibold text-[#252A27] rounded-xl focus:outline-none focus:ring-2 transition-all ${
-                errors.checkOut
-                  ? 'border-red-500 focus:ring-red-200'
-                  : 'border-[#EDE6DB] focus:border-[#23473D] focus:ring-[#23473D]/20'
-              }`}
+              className="w-full bg-transparent text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none cursor-pointer"
               required
-            />
-            {errors.checkOut && (
-              <p className="text-[11px] font-semibold text-red-600 mt-1">{errors.checkOut}</p>
-            )}
-          </div>
-
-          {/* Adults */}
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-[#252A27] uppercase tracking-wider">
-              Adults
-            </label>
-            <select
-              value={adults}
-              onChange={(e) => {
-                setAdults(Number(e.target.value));
-                setErrors((prev) => ({ ...prev, adults: undefined }));
-              }}
-              className="w-full px-3.5 py-2.5 bg-white border border-[#EDE6DB] text-xs font-semibold text-[#252A27] rounded-xl focus:outline-none focus:border-[#23473D] focus:ring-2 focus:ring-[#23473D]/20"
-            >
-              {[1, 2, 3, 4, 5, 6].map((num) => (
-                <option key={num} value={num}>
-                  {num} {num === 1 ? 'Adult' : 'Adults'}
-                </option>
-              ))}
-            </select>
-            {errors.adults && (
-              <p className="text-[11px] font-semibold text-red-600 mt-1">{errors.adults}</p>
-            )}
-          </div>
-
-          {/* Children */}
-          <div className="space-y-1">
-            <label className="block text-xs font-bold text-[#252A27] uppercase tracking-wider">
-              Children
-            </label>
-            <select
-              value={children}
-              onChange={(e) => {
-                setChildren(Number(e.target.value));
-                setErrors((prev) => ({ ...prev, children: undefined }));
-              }}
-              className="w-full px-3.5 py-2.5 bg-white border border-[#EDE6DB] text-xs font-semibold text-[#252A27] rounded-xl focus:outline-none focus:border-[#23473D] focus:ring-2 focus:ring-[#23473D]/20"
-            >
-              {[0, 1, 2, 3, 4].map((num) => (
-                <option key={num} value={num}>
-                  {num} {num === 1 ? 'Child' : 'Children'}
-                </option>
-              ))}
-            </select>
-            {errors.children && (
-              <p className="text-[11px] font-semibold text-red-600 mt-1">{errors.children}</p>
-            )}
-          </div>
-
-          {/* Room Category Optional Filter */}
-          <div className="space-y-1">
-            <Select
-              label="Category (Optional)"
-              value={roomTypeId}
-              onChange={(e) => setRoomTypeId(e.target.value)}
-              options={[
-                { value: '', label: 'All Room Types' },
-                ...roomTypes.map((rt) => ({ value: rt.id, label: rt.name })),
-              ]}
-              className="py-2 text-xs"
             />
           </div>
         </div>
 
-        {/* Action Button & Global Error */}
-        {Object.keys(errors).length > 0 && (
-          <Alert type="error" message="Please correct the highlighted stay dates above." />
-        )}
-
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#EDE6DB]/60">
-          <div className="text-xs text-[#717A74] flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#23473D] flex-shrink-0" />
-            <span>Real-time date check excludes maintenance blocks &amp; existing bookings</span>
+        {/* Guests Column */}
+        <div className="flex-1 flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]">
+          <Users className="w-5 h-5 text-[#B77952] shrink-0" />
+          <div className="flex-1 min-w-0">
+            <span className="block text-[10px] font-bold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
+              Guests
+            </span>
+            <div className="flex items-center gap-1.5 text-xs font-semibold">
+              <select
+                value={adults}
+                onChange={(e) => setAdults(Number(e.target.value))}
+                className="bg-transparent text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none cursor-pointer"
+                aria-label="Number of adults"
+              >
+                {[1, 2, 3, 4, 5, 6].map((num) => (
+                  <option key={num} value={num} className="bg-white dark:bg-[#1B2A32]">
+                    {num} {num === 1 ? 'Adult' : 'Adults'}
+                  </option>
+                ))}
+              </select>
+              <span className="text-[#38444B]/40 dark:text-[#CDD5D8]/40">/</span>
+              <select
+                value={children}
+                onChange={(e) => setChildren(Number(e.target.value))}
+                className="bg-transparent text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none cursor-pointer"
+                aria-label="Number of children"
+              >
+                {[0, 1, 2, 3, 4].map((num) => (
+                  <option key={num} value={num} className="bg-white dark:bg-[#1B2A32]">
+                    {num} {num === 1 ? 'Child' : 'Children'}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
+        </div>
 
+        {/* Search Rooms Action Button */}
+        <div className="shrink-0 flex items-center gap-2">
           <Button
             type="submit"
-            variant="gold"
-            className="w-full sm:w-auto py-3 px-8 text-xs shadow-lg shadow-[#B78A50]/20 font-bold uppercase tracking-wider"
+            variant="primary"
+            className="w-full lg:w-auto py-3.5 px-6 font-bold text-xs uppercase tracking-wider justify-center shadow-sm"
           >
-            Search Available Rooms →
+            <span>Search Rooms</span>
           </Button>
         </div>
       </form>
+
+      {/* Errors or Stay duration indicator */}
+      {(errors.checkIn || errors.checkOut || errors.adults) && (
+        <div className="mt-2 text-[11px] font-medium text-[#DC2626] px-2">
+          {errors.checkIn || errors.checkOut || errors.adults}
+        </div>
+      )}
+      {nights > 0 && !errors.checkIn && !errors.checkOut && (
+        <div className="mt-2 px-2 flex items-center justify-between text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+          <span className="flex items-center gap-1 font-medium">
+            <Moon className="w-3 h-3 text-[#B77952]" /> {nights} {nights === 1 ? 'Night' : 'Nights'} stay
+          </span>
+          <span className="text-[10px] text-[#38444B]/70 dark:text-[#CDD5D8]/70">
+            Real-time availability verification
+          </span>
+        </div>
+      )}
     </div>
   );
 }

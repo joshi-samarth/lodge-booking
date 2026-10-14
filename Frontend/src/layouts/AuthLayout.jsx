@@ -1,26 +1,32 @@
 import { Outlet, Link } from 'react-router-dom';
+import { Hotel } from 'lucide-react';
+import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 
 export default function AuthLayout() {
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#151D1A] flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors duration-200">
+    <div className="min-h-screen bg-[#F7F5F0] dark:bg-[#101A20] flex flex-col justify-center py-12 sm:px-6 lg:px-8 text-[#1F3442] dark:text-[#F7F5F0] transition-colors duration-200">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <Link to="/" className="inline-flex items-center gap-2 text-2xl font-bold text-slate-900 dark:text-[#F4F1EA] tracking-tight">
-          <span className="w-10 h-10 rounded-lg bg-[#23473D] dark:bg-[#6EAA8D] text-white dark:text-[#101A16] flex items-center justify-center font-extrabold text-xl shadow-md">
-            L
+        <Link to="/" className="inline-flex items-center gap-2 text-2xl font-bold tracking-tight">
+          <span className="w-10 h-10 rounded-lg bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] flex items-center justify-center font-extrabold text-xl shadow-xs">
+            <Hotel className="w-5 h-5" />
           </span>
-          <span>Lodge Booking</span>
+          <span className="text-[#1F3442] dark:text-[#F7F5F0]">City Lodge</span>
         </Link>
-        <p className="mt-2 text-sm text-slate-600 dark:text-[#B8C4BB]">
-          Book your ideal stay effortlessly
+        <p className="mt-2 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8]">
+          Urban Boutique Stays — Welcome
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white dark:bg-[#202B26] py-8 px-4 shadow-xl shadow-slate-200/50 dark:shadow-none sm:rounded-xl sm:px-10 border border-slate-100 dark:border-[#394940]">
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
+        <div className="bg-white dark:bg-[#1B2A32] py-8 px-6 shadow-md sm:rounded-xl sm:px-10 border border-[#DCD7CF] dark:border-[#40515A]">
           <Outlet />
         </div>
-        <p className="mt-6 text-center text-xs text-slate-500 dark:text-[#B8C4BB]/70">
-          &copy; {new Date().getFullYear()} Lodge Booking System. All rights reserved.
+        <p className="mt-6 text-center text-xs text-[#38444B] dark:text-[#CDD5D8]">
+          &copy; {new Date().getFullYear()} City Lodge. All rights reserved.
         </p>
       </div>
     </div>

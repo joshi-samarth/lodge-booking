@@ -8,19 +8,19 @@ export default function Card({
 }) {
   return (
     <div
-      className={`bg-white dark:bg-[#202B26] rounded-2xl border border-[#EDE6DB] dark:border-[#394940] shadow-xs text-[#252A27] dark:text-[#F4F1EA] ${
-        hoverable ? 'hover:shadow-lg hover:border-[#B78A50]/50 dark:hover:border-[#D4AC73]/50 transition-all duration-300' : ''
+      className={`bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs text-[#1F3442] dark:text-[#F7F5F0] transition-colors ${
+        hoverable ? 'hover:shadow-md hover:border-[#B77952]/40 dark:hover:border-[#D79B72]/40 transition-all duration-200' : ''
       } ${className}`}
       {...props}
     >
       {header && (
-        <div className="px-6 py-4 border-b border-[#EDE6DB]/60 dark:border-[#394940] font-semibold text-[#252A27] dark:text-[#F4F1EA]">
+        <div className="px-5 py-3.5 border-b border-[#DCD7CF] dark:border-[#40515A] font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
           {header}
         </div>
       )}
-      <div className="p-6">{children}</div>
+      <div className="p-5 sm:p-6">{children}</div>
       {footer && (
-        <div className="px-6 py-4 border-t border-[#EDE6DB]/60 dark:border-[#394940] bg-[#FAF8F4]/50 dark:bg-[#101A16]/50 rounded-b-2xl text-[#252A27] dark:text-[#F4F1EA]">
+        <div className="px-5 py-3.5 border-t border-[#DCD7CF] dark:border-[#40515A] bg-[#F7F5F0]/60 dark:bg-[#243640]/60 rounded-b-xl text-[#1F3442] dark:text-[#F7F5F0]">
           {footer}
         </div>
       )}

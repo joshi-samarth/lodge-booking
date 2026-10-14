@@ -149,30 +149,30 @@ export default function PublicRoomDetailsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
       {/* Header Breadcrumb */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#B78A50]">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
             <Link to={`/rooms${currentQueryString ? `?${currentQueryString}` : ''}`} className="hover:underline inline-flex items-center gap-1">
               <ArrowLeft className="w-3.5 h-3.5" /> Browse All Rooms
             </Link>
             <span>/</span>
-            <span className="text-[#717A74]">Room {room.roomNumber}</span>
+            <span className="text-[#38444B] dark:text-[#CDD5D8]">Room {room.roomNumber}</span>
           </div>
-          <h1 className="text-3xl font-extrabold text-[#252A27] tracking-tight font-serif">
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
             Room {room.roomNumber} — {room.name}
           </h1>
-          <p className="text-[#717A74] text-xs font-medium">
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs font-medium">
             Category: {room.roomType?.name || 'Standard Room'} • Floor {room.floor || 1}
           </p>
         </div>
 
         {/* Pricing Badge Banner */}
-        <div className="flex items-center gap-4 bg-[#23473D]/5 p-4 rounded-2xl border border-[#23473D]/10 sm:self-start">
+        <div className="flex items-center gap-4 bg-[#F0EBE4] dark:bg-[#1B2A32] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] sm:self-start">
           <div>
-            <span className="text-2xl font-black text-[#23473D]">{formatCurrency(pricePerNightNum)}</span>
-            <span className="text-xs text-[#717A74]"> / night</span>
+            <span className="text-xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">{formatCurrency(pricePerNightNum)}</span>
+            <span className="text-xs text-[#38444B] dark:text-[#CDD5D8]"> / night</span>
             {hasValidDates && (
-              <p className="text-xs font-bold text-[#23473D] mt-0.5">
+              <p className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">
                 Subtotal ({nights} {nights === 1 ? 'night' : 'nights'}): {formatCurrency(estimatedStaySubtotal)}
               </p>
             )}
@@ -180,7 +180,7 @@ export default function PublicRoomDetailsPage() {
 
           <Button
             type="button"
-            variant={isSelected ? 'forest' : 'gold'}
+            variant={isSelected ? 'secondary' : 'primary'}
             disabled={hasValidDates && isRoomAvailableForDates === false}
             onClick={() =>
               toggleRoomSelection({
@@ -189,7 +189,7 @@ export default function PublicRoomDetailsPage() {
                 estimatedSubtotal: estimatedStaySubtotal,
               })
             }
-            className="py-2.5 px-5 text-xs shadow-md shadow-[#B78A50]/20 font-bold"
+            className="py-2.5 px-5 text-xs shadow-xs font-bold"
           >
             {isSelected ? (
               <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> Selected</span>
@@ -315,32 +315,32 @@ export default function PublicRoomDetailsPage() {
         {/* Right Column: Room Details & Summary Sidebar (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Room Overview */}
-          <Card className="space-y-3">
-            <h3 className="text-base font-bold text-[#252A27] font-serif">Room Overview</h3>
-            <p className="text-xs text-[#717A74] leading-relaxed">
+          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
+            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Overview</h3>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
               {room.description || 'This physical room offers high quality furnishings, daily housekeeping support, and comfortable sleeping arrangements for guests.'}
             </p>
           </Card>
 
           {/* Specifications */}
-          <Card className="space-y-3">
-            <h3 className="text-base font-bold text-[#252A27] font-serif">Room Details &amp; Capacity</h3>
+          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
+            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Details &amp; Capacity</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Bed Configuration</p>
-                <p className="font-bold text-[#252A27] mt-0.5">{room.bedConfiguration || '1 King Bed'}</p>
+              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Bed Configuration</p>
+                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.bedConfiguration || '1 King Bed'}</p>
               </div>
-              <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Max Occupancy</p>
-                <p className="font-bold text-[#252A27] mt-0.5">{room.maxOccupancy} Persons</p>
+              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Max Occupancy</p>
+                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxOccupancy} Persons</p>
               </div>
-              <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Adult Capacity</p>
-                <p className="font-bold text-[#252A27] mt-0.5">{room.maxAdults} Adults</p>
+              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Adult Capacity</p>
+                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxAdults} Adults</p>
               </div>
-              <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Child Capacity</p>
-                <p className="font-bold text-[#252A27] mt-0.5">{room.maxChildren} Children</p>
+              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Child Capacity</p>
+                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxChildren} Children</p>
               </div>
             </div>
           </Card>
@@ -349,19 +349,19 @@ export default function PublicRoomDetailsPage() {
           <div className="space-y-4">
             {/* In-Room Amenities */}
             {roomAmenities.length > 0 && (
-              <Card className="space-y-3">
+              <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#B78A50]" />
-                  <h3 className="text-base font-bold text-[#252A27] font-serif">In-Room Amenities</h3>
+                  <Sparkles className="w-4 h-4 text-[#B77952]" />
+                  <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">In-Room Amenities</h3>
                 </div>
-                <p className="text-[11px] text-[#717A74]">Dedicated facilities inside this physical room</p>
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Dedicated facilities inside this physical room</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {roomAmenities.map((amenity) => (
                     <div
                       key={amenity.id || amenity.amenityId}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-[#23473D]/5 text-[#23473D] font-semibold"
+                      className="flex items-center gap-2 p-2 rounded-lg bg-[#F0EBE4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] font-semibold border border-[#DCD7CF] dark:border-[#40515A]"
                     >
-                      <Check className="w-3.5 h-3.5 text-[#23473D] flex-shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[#1EAA64] shrink-0" />
                       <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
                     </div>
                   ))}
@@ -371,19 +371,19 @@ export default function PublicRoomDetailsPage() {
 
             {/* Common Lodge Amenities */}
             {room?.lodgeAmenities && room.lodgeAmenities.length > 0 && (
-              <Card className="space-y-3 bg-[#FAF8F4] border-[#EDE6DB]">
+              <Card className="space-y-3 bg-white dark:bg-[#1B2A32] border-[#DCD7CF] dark:border-[#40515A]">
                 <div className="flex items-center gap-2">
-                  <Building className="w-4 h-4 text-[#23473D]" />
-                  <h3 className="text-base font-bold text-[#252A27] font-serif">Common Property Amenities</h3>
+                  <Building className="w-4 h-4 text-[#B77952]" />
+                  <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Common Property Amenities</h3>
                 </div>
-                <p className="text-[11px] text-[#717A74]">Shared property-wide facilities available to all lodge guests</p>
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Shared property-wide facilities available to all lodge guests</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {room.lodgeAmenities.map((amenity) => (
                     <div
                       key={amenity.id || amenity.amenityId}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-white border border-[#EDE6DB] text-[#252A27] font-medium"
+                      className="flex items-center gap-2 p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] font-medium"
                     >
-                      <Check className="w-3.5 h-3.5 text-[#B78A50] flex-shrink-0" />
+                      <Check className="w-3.5 h-3.5 text-[#1EAA64] shrink-0" />
                       <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
                     </div>
                   ))}
@@ -412,13 +412,13 @@ export default function PublicRoomDetailsPage() {
 
       {/* Cancellation Rules Section */}
       {sortedCancellationRules.length > 0 && (
-        <Card className="space-y-4 p-8">
-          <h3 className="text-lg font-bold text-[#252A27] font-serif">Lodge Cancellation Policy for this Room</h3>
+        <Card className="space-y-4 p-6 sm:p-8">
+          <h3 className="text-lg font-bold text-navy dark:text-ivory">Lodge Cancellation Policy for this Room</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {sortedCancellationRules.map((rule) => (
-              <div key={rule.id} className="p-4 rounded-xl bg-[#FAF8F4] border border-[#EDE6DB] text-xs space-y-1">
-                <p className="font-bold text-[#23473D]">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
-                <p className="text-[#252A27] font-extrabold text-base">{rule.refundPercentage}% Refund</p>
+              <div key={rule.id} className="p-4 rounded-xl bg-sand-light/50 dark:bg-navy-900/60 border border-border dark:border-navy-700 text-xs space-y-1">
+                <p className="font-semibold text-copper dark:text-copper-light">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
+                <p className="text-navy dark:text-ivory font-bold text-base">{rule.refundPercentage}% Refund</p>
               </div>
             ))}
           </div>

@@ -38,15 +38,15 @@ export default function AdminLodgesOverviewPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950 dark:text-[#F4F1EA] tracking-tight">Property Management</h1>
-          <p className="text-muted dark:text-[#B8C4BB] text-xs mt-1">
+          <h1 className="text-2xl font-bold text-navy dark:text-ivory tracking-tight">Property Management</h1>
+          <p className="text-slate dark:text-slate-light text-xs mt-1">
             Overview of lodge properties, room inventory metrics, and master amenities.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {hasLodge && (
-            <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] border border-sand dark:border-[#394940] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-forest-700 dark:text-[#6EAA8D]" />
+            <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-sand-light dark:bg-navy-850 text-navy dark:text-copper-light border border-border dark:border-navy-700 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-copper" />
               Single Property
             </span>
           )}
@@ -58,11 +58,7 @@ export default function AdminLodgesOverviewPage() {
               if (!hasLodge) navigate('/admin/lodges/new');
             }}
             title={hasLodge ? "Single-property architecture: This system supports one active lodge. Use Edit Lodge Details to update this property." : "Add a new lodge property"}
-            className={`inline-flex items-center gap-1.5 ${
-              hasLodge
-                ? 'opacity-60 cursor-not-allowed border-sand dark:border-[#394940] text-muted dark:text-[#B8C4BB]'
-                : 'bg-[#23473D] text-white hover:bg-[#1a362e] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]'
-            }`}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold"
           >
             <Plus className="w-4 h-4" />
             Add Lodge
@@ -78,19 +74,19 @@ export default function AdminLodgesOverviewPage() {
 
       {/* Empty State */}
       {!hasLodge ? (
-        <Card className="p-12 text-center border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] max-w-xl mx-auto">
-          <div className="w-16 h-16 rounded-2xl bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center mx-auto mb-4">
+        <Card className="p-12 text-center border-border dark:border-navy-700 bg-white dark:bg-navy-800 max-w-xl mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-sand-light dark:bg-navy-850 text-copper flex items-center justify-center mx-auto mb-4 border border-border dark:border-navy-700">
             <Hotel className="w-8 h-8" />
           </div>
-          <h2 className="font-serif text-xl font-bold text-forest-950 dark:text-[#F4F1EA] mb-2">No Lodge Configured Yet</h2>
-          <p className="text-muted dark:text-[#B8C4BB] text-xs leading-relaxed max-w-md mx-auto mb-6">
+          <h2 className="text-xl font-bold text-navy dark:text-ivory mb-2">No Lodge Configured Yet</h2>
+          <p className="text-slate dark:text-slate-light text-xs leading-relaxed max-w-md mx-auto mb-6">
             Get started by creating your primary lodge property. You will configure location, contact info, check-in policies, common amenities, and gallery photos.
           </p>
           <Button
             type="button"
             variant="primary"
             onClick={() => navigate('/admin/lodges/new')}
-            className="inline-flex items-center gap-2 bg-[#23473D] text-white hover:bg-[#1a362e] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]"
+            className="inline-flex items-center gap-2 text-xs font-semibold"
           >
             <Plus className="w-4 h-4" />
             Add Your First Lodge
@@ -110,11 +106,11 @@ export default function AdminLodgesOverviewPage() {
             return (
               <Card
                 key={lodge.id}
-                className="overflow-hidden border-sand dark:border-[#394940] hover:border-forest-700/40 dark:hover:border-[#6EAA8D]/40 transition-all bg-white dark:bg-[#202B26]"
+                className="overflow-hidden border-border dark:border-navy-700 bg-white dark:bg-navy-800"
               >
                 <div className="flex flex-col lg:flex-row">
                   {/* Left: Lodge Cover Image */}
-                  <div className="lg:w-80 h-56 lg:h-auto bg-sand/20 dark:bg-[#151D1A] relative flex-shrink-0">
+                  <div className="lg:w-80 h-56 lg:h-auto bg-sand/20 dark:bg-navy-900 relative flex-shrink-0">
                     {primaryImage ? (
                       <img
                         src={primaryImage.url}
@@ -122,13 +118,13 @@ export default function AdminLodgesOverviewPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-muted dark:text-[#B8C4BB] p-6 text-center">
-                        <Hotel className="w-10 h-10 mb-2 text-forest-800/40 dark:text-[#6EAA8D]/40" />
+                      <div className="w-full h-full flex flex-col items-center justify-center text-slate dark:text-slate-light p-6 text-center">
+                        <Hotel className="w-10 h-10 mb-2 text-copper/60" />
                         <span className="text-xs">No cover image uploaded</span>
                       </div>
                     )}
                     <div className="absolute top-3 left-3">
-                      <span className="text-[10px] font-bold px-2.5 py-1 rounded bg-forest-950/90 dark:bg-[#101A16]/90 text-ivory dark:text-[#F4F1EA] uppercase tracking-wider backdrop-blur-xs">
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded bg-[#1F3442]/90 text-white uppercase tracking-wider backdrop-blur-xs">
                         Primary Property
                       </span>
                     </div>
@@ -140,84 +136,84 @@ export default function AdminLodgesOverviewPage() {
                       {/* Name & Status */}
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
-                          <h2 className="font-serif text-2xl font-bold text-forest-950 dark:text-[#F4F1EA] tracking-tight">
+                          <h2 className="text-2xl font-bold text-navy dark:text-ivory tracking-tight">
                             {lodge.name}
                           </h2>
-                          <div className="flex items-center gap-1.5 text-xs text-muted dark:text-[#B8C4BB] mt-1">
-                            <MapPin className="w-3.5 h-3.5 text-forest-700 dark:text-[#6EAA8D] flex-shrink-0" />
+                          <div className="flex items-center gap-1.5 text-xs text-slate dark:text-slate-light mt-1">
+                            <MapPin className="w-3.5 h-3.5 text-copper flex-shrink-0" />
                             <span>
                               {lodge.addressLine}, {lodge.city}, {lodge.state} {lodge.pincode},{' '}
                               {lodge.country}
                             </span>
                           </div>
                         </div>
-                        <span className="self-start sm:self-auto text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 uppercase tracking-wide">
+                        <span className="self-start sm:self-auto text-[11px] font-bold px-2.5 py-1 rounded-full bg-success/10 text-success border border-success/30 uppercase tracking-wide">
                           Operational
                         </span>
                       </div>
 
                       {/* Description */}
                       {lodge.description && (
-                        <p className="text-xs text-charcoal/80 dark:text-[#B8C4BB] line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-slate dark:text-slate-light line-clamp-2 leading-relaxed">
                           {lodge.description}
                         </p>
                       )}
 
                       {/* Metrics & Policies Grid */}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-sand/60 dark:border-[#394940]">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-border dark:border-navy-700">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-sand-light dark:bg-navy-850 text-copper flex items-center justify-center flex-shrink-0">
                             <Layers className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase font-bold text-muted dark:text-[#B8C4BB]/80 tracking-wider">Categories</p>
-                            <p className="text-sm font-bold text-forest-950 dark:text-[#F4F1EA]">{roomTypesCount} Room Types</p>
+                            <p className="text-[10px] uppercase font-bold text-slate dark:text-slate-light tracking-wider">Categories</p>
+                            <p className="text-sm font-bold text-navy dark:text-ivory">{roomTypesCount} Room Types</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-sand-light dark:bg-navy-850 text-copper flex items-center justify-center flex-shrink-0">
                             <BedDouble className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase font-bold text-muted dark:text-[#B8C4BB]/80 tracking-wider">Inventory</p>
-                            <p className="text-sm font-bold text-forest-950 dark:text-[#F4F1EA]">{roomsCount} Physical Rooms</p>
+                            <p className="text-[10px] uppercase font-bold text-slate dark:text-slate-light tracking-wider">Inventory</p>
+                            <p className="text-sm font-bold text-navy dark:text-ivory">{roomsCount} Physical Rooms</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-sand-light dark:bg-navy-850 text-copper flex items-center justify-center flex-shrink-0">
                             <Clock className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase font-bold text-muted dark:text-[#B8C4BB]/80 tracking-wider">Check-In</p>
-                            <p className="text-sm font-bold text-forest-950 dark:text-[#F4F1EA]">{lodge.checkInTime || '14:00'}</p>
+                            <p className="text-[10px] uppercase font-bold text-slate dark:text-slate-light tracking-wider">Check-In</p>
+                            <p className="text-sm font-bold text-navy dark:text-ivory">{lodge.checkInTime || '14:00'}</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-sand-light dark:bg-navy-850 text-copper flex items-center justify-center flex-shrink-0">
                             <Clock className="w-4 h-4" />
                           </div>
                           <div>
-                            <p className="text-[10px] uppercase font-bold text-muted dark:text-[#B8C4BB]/80 tracking-wider">Check-Out</p>
-                            <p className="text-sm font-bold text-forest-950 dark:text-[#F4F1EA]">{lodge.checkOutTime || '11:00'}</p>
+                            <p className="text-[10px] uppercase font-bold text-slate dark:text-slate-light tracking-wider">Check-Out</p>
+                            <p className="text-sm font-bold text-navy dark:text-ivory">{lodge.checkOutTime || '11:00'}</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Contact & Amenities row */}
                       <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
-                        <div className="flex flex-wrap items-center gap-4 text-muted dark:text-[#B8C4BB]">
+                        <div className="flex flex-wrap items-center gap-4 text-slate dark:text-slate-light">
                           {lodge.phone && (
                             <div className="flex items-center gap-1.5">
-                              <Phone className="w-3.5 h-3.5 text-forest-700 dark:text-[#6EAA8D]" />
+                              <Phone className="w-3.5 h-3.5 text-copper" />
                               <span>{lodge.phone}</span>
                             </div>
                           )}
                           {lodge.email && (
                             <div className="flex items-center gap-1.5">
-                              <Mail className="w-3.5 h-3.5 text-forest-700 dark:text-[#6EAA8D]" />
+                              <Mail className="w-3.5 h-3.5 text-copper" />
                               <span>{lodge.email}</span>
                             </div>
                           )}
@@ -225,17 +221,17 @@ export default function AdminLodgesOverviewPage() {
 
                         {commonAmenities.length > 0 && (
                           <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="text-[11px] font-semibold text-muted dark:text-[#B8C4BB] mr-1">Common Amenities:</span>
+                            <span className="text-[11px] font-semibold text-slate dark:text-slate-light mr-1">Common Amenities:</span>
                             {commonAmenities.slice(0, 4).map((ca) => (
                               <span
                                 key={ca.id || ca.amenityId}
-                                className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-sand/30 dark:bg-[#151D1A] text-charcoal dark:text-[#F4F1EA] border border-sand dark:border-[#394940]"
+                                className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-sand-light/50 dark:bg-navy-850 text-navy dark:text-ivory border border-border dark:border-navy-700"
                               >
                                 {ca.amenity?.name || 'Amenity'}
                               </span>
                             ))}
                             {commonAmenities.length > 4 && (
-                              <span className="text-[10px] text-muted dark:text-[#B8C4BB] font-medium">
+                              <span className="text-[10px] text-slate dark:text-slate-light font-medium">
                                 +{commonAmenities.length - 4} more
                               </span>
                             )}
@@ -245,23 +241,23 @@ export default function AdminLodgesOverviewPage() {
                     </div>
 
                     {/* Action Buttons */}
-                    <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-sand/60 dark:border-[#394940]">
+                    <div className="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-border dark:border-navy-700">
                       <Link to="/admin/lodge/images">
-                        <Button type="button" variant="outline" className="text-xs py-2 px-3 inline-flex items-center gap-1.5 border-sand dark:border-[#394940] dark:text-[#F4F1EA] dark:hover:bg-[#29362F]">
+                        <Button type="button" variant="outline" className="text-xs py-2 px-3 inline-flex items-center gap-1.5">
                           <Camera className="w-3.5 h-3.5" />
                           Manage Photos ({lodge.images?.length || 0})
                         </Button>
                       </Link>
 
                       <Link to="/admin/rooms">
-                        <Button type="button" variant="outline" className="text-xs py-2 px-3 inline-flex items-center gap-1.5 border-sand dark:border-[#394940] dark:text-[#F4F1EA] dark:hover:bg-[#29362F]">
+                        <Button type="button" variant="outline" className="text-xs py-2 px-3 inline-flex items-center gap-1.5">
                           <BedDouble className="w-3.5 h-3.5" />
                           Manage Rooms
                         </Button>
                       </Link>
 
                       <Link to="/admin/lodge">
-                        <Button type="button" variant="primary" className="text-xs py-2 px-3.5 inline-flex items-center gap-1.5 bg-[#23473D] text-white hover:bg-[#1a362e] dark:bg-[#6EAA8D] dark:text-[#101A16] dark:hover:bg-[#5b957b]">
+                        <Button type="button" variant="primary" className="text-xs py-2 px-3.5 inline-flex items-center gap-1.5 font-semibold">
                           <Pencil className="w-3.5 h-3.5" />
                           Edit Lodge Details
                         </Button>

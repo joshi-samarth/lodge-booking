@@ -58,17 +58,17 @@ function SummaryBar({ bookings }) {
   if (!bookings?.length) return null;
 
   const items = [
-    { label: 'Currently Staying', value: counts.staying, Icon: Hotel, color: 'text-[#23473D] bg-[#23473D]/10', show: counts.staying > 0 },
-    { label: 'Confirmed',         value: counts.confirmed, Icon: CheckCircle2,  color: 'text-[#23473D] bg-[#23473D]/5' },
-    { label: 'Awaiting Payment',  value: counts.pending,  Icon: Clock,  color: 'text-[#B78A50] bg-[#EDE6DB]' },
-    { label: 'Completed Stays',   value: counts.completed, Icon: Award, color: 'text-indigo-700 bg-indigo-50' },
+    { label: 'Currently Staying', value: counts.staying, Icon: Hotel, color: 'text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640]', show: counts.staying > 0 },
+    { label: 'Confirmed',         value: counts.confirmed, Icon: CheckCircle2,  color: 'text-[#1EAA64] bg-[#1EAA64]/10' },
+    { label: 'Awaiting Payment',  value: counts.pending,  Icon: Clock,  color: 'text-[#F59E0B] bg-[#F59E0B]/10' },
+    { label: 'Completed Stays',   value: counts.completed, Icon: Award, color: 'text-[#3B82F6] bg-[#3B82F6]/10' },
   ].filter((item) => item.show !== false);
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
       {items.map((item) => (
-        <div key={item.label} className={`rounded-2xl border border-[#EDE6DB] p-4 text-center ${item.color}`}>
-          <p className="text-2xl font-black">{item.value}</p>
+        <div key={item.label} className={`rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-4 text-center ${item.color}`}>
+          <p className="text-2xl font-bold">{item.value}</p>
           <p className="text-[11px] font-semibold mt-0.5 opacity-80 inline-flex items-center justify-center gap-1.5 w-full">
             <item.Icon className="w-3.5 h-3.5" />
             <span>{item.label}</span>
@@ -161,7 +161,7 @@ export default function MyBookingsPage() {
       <div
         role="tablist"
         aria-label="Booking status filter"
-        className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#EDE6DB]"
+        className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]"
       >
         {FILTER_TABS.map((tab) => (
           <button
@@ -170,10 +170,10 @@ export default function MyBookingsPage() {
             aria-selected={activeFilter === tab.key}
             type="button"
             onClick={() => handleTabChange(tab.key)}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer focus:outline-none ${
               activeFilter === tab.key
-                ? 'bg-[#23473D] text-[#FAF8F4] shadow-md'
-                : 'bg-white text-[#717A74] hover:text-[#252A27] border border-[#EDE6DB]'
+                ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs'
+                : 'bg-white dark:bg-[#1B2A32] text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] border border-[#DCD7CF] dark:border-[#40515A]'
             }`}
           >
             {tab.label}
@@ -231,38 +231,38 @@ export default function MyBookingsPage() {
 
             // Card border styling by urgency
             const cardBorder = isStaying
-              ? 'border-[#23473D]/40 ring-2 ring-[#23473D]/15'
+              ? 'border-[#B77952] ring-2 ring-[#B77952]/20'
               : isPendingB
-              ? 'border-amber-300/60 ring-1 ring-amber-200/60'
+              ? 'border-amber-400 ring-1 ring-amber-300/40'
               : isNoShow
-              ? 'border-rose-200'
-              : 'border-[#EDE6DB]';
+              ? 'border-rose-300'
+              : 'border-[#DCD7CF] dark:border-[#40515A]';
 
             return (
               <Card
                 key={booking.id}
                 hoverable
                 role="listitem"
-                className={`p-0 overflow-hidden border bg-[#FAF8F4] transition-all ${cardBorder}`}
+                className={`p-0 overflow-hidden border bg-white dark:bg-[#1B2A32] text-[#1F3442] dark:text-[#F7F5F0] transition-all ${cardBorder}`}
               >
                 {/* Currently Staying Banner */}
                 {isStaying && (
-                  <div className="flex items-center gap-2.5 px-5 py-3 bg-gradient-to-r from-[#23473D] to-[#2d5c50] text-white">
-                    <Hotel className="w-4 h-4 text-white" />
-                    <span className="text-xs font-extrabold tracking-wide">CURRENTLY STAYING</span>
+                  <div className="flex items-center gap-2.5 px-5 py-3 bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20]">
+                    <Hotel className="w-4 h-4" />
+                    <span className="text-xs font-bold tracking-wide">CURRENTLY STAYING</span>
                     <span className="ml-auto text-[10px] opacity-75 font-medium">Guest checked in</span>
                   </div>
                 )}
 
                 {/* Awaiting Payment Banner */}
                 {isPendingB && (
-                  <div className="flex items-center gap-2.5 px-5 py-2.5 bg-amber-50 border-b border-amber-200">
-                    <Clock className="w-4 h-4 text-amber-700" />
-                    <span className="text-xs font-bold text-amber-800">
+                  <div className="flex items-center gap-2.5 px-5 py-2.5 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800">
+                    <Clock className="w-4 h-4 text-amber-700 dark:text-amber-400" />
+                    <span className="text-xs font-bold text-amber-800 dark:text-amber-300">
                       Awaiting Payment — hold expires soon
                     </span>
                     {booking.expiresAt && (
-                      <span className="ml-auto text-[10px] text-amber-600 font-mono font-bold">
+                      <span className="ml-auto text-[10px] text-amber-600 dark:text-amber-400 font-mono font-bold">
                         Expires: {new Date(booking.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
                       </span>
                     )}
@@ -271,15 +271,17 @@ export default function MyBookingsPage() {
 
                 <div className="p-5 space-y-4">
                   {/* Header Row */}
-                  <div className="flex flex-wrap items-start justify-between border-b border-[#EDE6DB]/60 pb-3 gap-2">
+                  <div className="flex flex-wrap items-start justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3 gap-2">
                     <div className="flex items-center gap-3">
-                      <Building className="w-4 h-4 text-[#23473D]" />
+                      <div className="w-8 h-8 rounded-lg bg-[#F0EBE4] dark:bg-[#243640] flex items-center justify-center font-bold text-xs text-[#1F3442] dark:text-[#D79B72]">
+                        <Building className="w-4 h-4 text-[#B77952]" />
+                      </div>
                       <div>
-                        <h3 className="font-bold text-[#252A27] text-base font-serif">
+                        <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">
                           {lodgeName} —{' '}
-                          <span className="text-[#23473D] font-mono">#{booking.bookingNumber}</span>
+                          <span className="text-[#1F3442] dark:text-[#F7F5F0] font-mono">#{booking.bookingNumber}</span>
                         </h3>
-                        <p className="text-[11px] text-[#717A74]">
+                        <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                           Booked on{' '}
                           {new Date(booking.createdAt).toLocaleDateString('en-IN', {
                             day: 'numeric',
@@ -322,23 +324,23 @@ export default function MyBookingsPage() {
                   {/* Content Row */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                     {/* Stay Dates */}
-                    <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                      <p className="text-[#717A74] font-semibold text-[10px] uppercase">Stay Range</p>
-                      <p className="font-bold text-[#23473D]">
+                    <div className="p-3 bg-sand-light/40 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                      <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">Stay Range</p>
+                      <p className="font-bold text-navy dark:text-ivory">
                         {booking.checkIn} → {booking.checkOut}
                       </p>
-                      <p className="text-[#717A74]">
+                      <p className="text-slate dark:text-slate-light">
                         {booking.nights} {booking.nights === 1 ? 'Night' : 'Nights'}
                       </p>
                       {stayCat && (
-                        <p className="text-[10px] font-bold text-[#B78A50] uppercase mt-1">{stayCat}</p>
+                        <p className="text-[10px] font-bold text-copper dark:text-copper-light uppercase mt-1">{stayCat}</p>
                       )}
                     </div>
 
                     {/* Room Details */}
-                    <div className="p-3 bg-white rounded-xl border border-[#EDE6DB] space-y-1 md:col-span-2 flex flex-col justify-between">
+                    <div className="p-3 bg-sand-light/40 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1 md:col-span-2 flex flex-col justify-between">
                       <div>
-                        <p className="text-[#717A74] font-semibold text-[10px] uppercase">
+                        <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">
                           Reserved Rooms ({roomsList.length})
                         </p>
                         <div className="flex flex-wrap gap-2 mt-1">
@@ -346,20 +348,20 @@ export default function MyBookingsPage() {
                             roomsList.map((r, idx) => (
                               <span
                                 key={idx}
-                                className="font-mono text-[11px] font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded"
+                                className="font-mono text-[11px] font-bold text-navy dark:text-copper-light bg-navy/10 dark:bg-copper/10 px-2 py-0.5 rounded"
                               >
                                 Room {r.roomNumber} ({r.roomType || r.roomName || 'Room'})
                               </span>
                             ))
                           ) : (
-                            <span className="text-[#717A74] italic">No room details available</span>
+                            <span className="text-slate dark:text-slate-light italic">No room details available</span>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-baseline justify-between border-t border-[#EDE6DB]/60 pt-2 mt-2">
-                        <span className="text-[#717A74] font-medium">Total Amount:</span>
-                        <span className="text-base font-black text-[#23473D]">
+                      <div className="flex items-baseline justify-between border-t border-border/60 dark:border-navy-700/60 pt-2 mt-2">
+                        <span className="text-slate dark:text-slate-light font-medium">Total Amount:</span>
+                        <span className="text-base font-bold text-navy dark:text-copper-light">
                           {formatCurrency(booking.totalAmount)}
                         </span>
                       </div>

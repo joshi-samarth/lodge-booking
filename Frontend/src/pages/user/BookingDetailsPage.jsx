@@ -29,13 +29,12 @@ function StayContextBanner({ booking }) {
 
   if (stayStatus === 'CHECKED_IN') {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-[#23473D]/30 bg-gradient-to-r from-[#23473D] to-[#2d5c50] p-5 text-white shadow-lg">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 80% 50%, #B78A50 0%, transparent 60%)' }} />
+      <div className="relative overflow-hidden rounded-xl border border-navy-700 bg-[#1F3442] dark:bg-[#1B2A32] p-5 text-ivory shadow-sm">
         <div className="relative flex items-center gap-4">
-          <Hotel className="w-10 h-10 text-white" />
+          <Hotel className="w-9 h-9 text-copper" />
           <div>
-            <p className="font-black text-lg">Currently Staying</p>
-            <p className="text-sm opacity-80 mt-0.5">Guest is checked in. Enjoy your stay!</p>
+            <p className="font-bold text-lg text-white">Currently Staying</p>
+            <p className="text-sm text-sand/90 mt-0.5">Guest is checked in. Enjoy your stay!</p>
           </div>
         </div>
       </div>
@@ -44,16 +43,16 @@ function StayContextBanner({ booking }) {
 
   if (stayStatus === 'CHECKED_OUT' || status === 'COMPLETED') {
     return (
-      <div className="relative overflow-hidden rounded-2xl border border-[#B78A50]/30 bg-gradient-to-r from-[#FAF8F4] to-[#EDE6DB] p-5 shadow-sm">
+      <div className="relative overflow-hidden rounded-xl border border-border dark:border-navy-700 bg-sand-light dark:bg-navy-800 p-5 shadow-xs">
         <div className="flex items-center gap-4">
-          <CheckCircle2 className="w-10 h-10 text-[#23473D]" />
+          <CheckCircle2 className="w-9 h-9 text-success" />
           <div>
-            <p className="font-black text-[#252A27] text-lg">Stay Completed</p>
-            <p className="text-sm text-[#717A74] mt-0.5">
+            <p className="font-bold text-navy dark:text-ivory text-lg">Stay Completed</p>
+            <p className="text-sm text-slate dark:text-slate-light mt-0.5">
               Thank you for staying with us! We hope to see you again.
             </p>
             {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-[#B78A50] italic mt-1">
+              <p className="text-[10px] text-copper italic mt-1">
                 Demo mode: completion email simulated (console only — no real email sent).
               </p>
             )}
@@ -65,12 +64,12 @@ function StayContextBanner({ booking }) {
 
   if (stayStatus === 'NO_SHOW') {
     return (
-      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+      <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5">
         <div className="flex items-center gap-4">
-          <AlertTriangle className="w-10 h-10 text-amber-700" />
+          <AlertTriangle className="w-9 h-9 text-warning" />
           <div>
-            <p className="font-black text-amber-900 text-base">Marked as No-Show</p>
-            <p className="text-sm text-amber-700 mt-0.5">
+            <p className="font-bold text-amber-900 dark:text-amber-200 text-base">Marked as No-Show</p>
+            <p className="text-sm text-amber-700 dark:text-amber-300 mt-0.5">
               This booking was marked as a no-show. Please contact lodge support if you believe this is incorrect.
             </p>
           </div>
@@ -81,16 +80,16 @@ function StayContextBanner({ booking }) {
 
   if (status === 'CONFIRMED' && (!stayStatus || stayStatus === 'NOT_CHECKED_IN')) {
     return (
-      <div className="rounded-2xl border border-[#23473D]/20 bg-[#23473D]/5 p-4">
+      <div className="rounded-xl border border-border dark:border-navy-700 bg-white dark:bg-navy-800 p-4 shadow-xs">
         <div className="flex items-center gap-3">
-          <CalendarDays className="w-8 h-8 text-[#23473D]" />
+          <CalendarDays className="w-8 h-8 text-copper" />
           <div>
-            <p className="font-bold text-[#23473D] text-sm">Reservation Confirmed</p>
-            <p className="text-xs text-[#717A74] mt-0.5">
-              Check-in date: <strong className="text-[#252A27]">{checkIn}</strong>. Please arrive at the lodge reception.
+            <p className="font-bold text-navy dark:text-ivory text-sm">Reservation Confirmed</p>
+            <p className="text-xs text-slate dark:text-slate-light mt-0.5">
+              Check-in date: <strong className="text-navy dark:text-ivory font-bold">{checkIn}</strong>. Please arrive at the lodge reception.
             </p>
             {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-[#B78A50] italic mt-1">
+              <p className="text-[10px] text-copper italic mt-1">
                 Demo mode: confirmation email simulated (console only — no real email sent).
               </p>
             )}
@@ -641,19 +640,19 @@ export default function BookingDetailsPage() {
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
 
       {/* ── Breadcrumb + Header ───────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#EDE6DB] pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-border dark:border-navy-700 pb-6">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#B78A50]">
-            <Link to="/my-bookings" className="hover:underline focus:outline-none focus:ring-1 focus:ring-[#B78A50] rounded">
+          <div className="flex items-center gap-2 text-xs font-semibold text-copper dark:text-copper-light">
+            <Link to="/my-bookings" className="hover:underline focus:outline-none focus:ring-1 focus:ring-copper rounded">
               ← Back to My Bookings
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="text-[#717A74]">#{booking.bookingNumber}</span>
+            <span className="text-slate dark:text-slate-light">#{booking.bookingNumber}</span>
           </div>
-          <h1 className="text-3xl font-extrabold text-[#252A27] tracking-tight font-serif mt-1">
+          <h1 className="text-2xl sm:text-3xl font-bold text-navy dark:text-ivory tracking-tight mt-1">
             Reservation #{booking.bookingNumber}
           </h1>
-          <p className="text-xs text-[#717A74]">
+          <p className="text-xs text-slate dark:text-slate-light">
             Created on {new Date(booking.createdAt).toLocaleString('en-IN')}
           </p>
         </div>
@@ -708,52 +707,52 @@ export default function BookingDetailsPage() {
         <div className="lg:col-span-2 space-y-6">
 
           {/* Section: Stay & Guest Overview */}
-          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+          <Card className="p-6 space-y-4 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
+            <h2 className="text-base font-bold text-navy dark:text-ivory border-b border-border dark:border-navy-700 pb-3">
               {nextSection()}. Stay &amp; Guest Overview
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-In Date</p>
-                <p className="font-bold text-[#23473D] text-sm">{booking.checkIn}</p>
+              <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">Check-In Date</p>
+                <p className="font-bold text-navy dark:text-ivory text-sm">{booking.checkIn}</p>
               </div>
-              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Check-Out Date</p>
-                <p className="font-bold text-[#23473D] text-sm">{booking.checkOut}</p>
+              <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">Check-Out Date</p>
+                <p className="font-bold text-navy dark:text-ivory text-sm">{booking.checkOut}</p>
               </div>
-              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Duration</p>
-                <p className="font-bold text-[#252A27] text-sm">
+              <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">Duration</p>
+                <p className="font-bold text-navy dark:text-ivory text-sm">
                   {booking.nights} {booking.nights === 1 ? 'Night' : 'Nights'}
                 </p>
               </div>
             </div>
 
-            <div className="p-4 bg-white rounded-xl border border-[#EDE6DB] space-y-2 text-xs">
+            <div className="p-4 bg-sand-light/30 dark:bg-navy-900/40 rounded-xl border border-border dark:border-navy-700 space-y-2 text-xs">
               {[
                 ['Contact Name',  booking.contactName],
                 ['Email Address', booking.contactEmail],
                 ['Phone Number',  booking.contactPhone],
                 ...(booking.guestCount ? [['Total Guests', `${booking.guestCount} guest${booking.guestCount !== 1 ? 's' : ''}`]] : []),
               ].map(([label, value]) => (
-                <div key={label} className="flex justify-between py-1 border-b border-[#EDE6DB]/60 last:border-0 last:pb-0">
-                  <span className="text-[#717A74] font-semibold">{label}:</span>
-                  <span className="font-bold text-[#252A27] break-all text-right ml-4">{value}</span>
+                <div key={label} className="flex justify-between py-1 border-b border-border/60 dark:border-navy-700/60 last:border-0 last:pb-0">
+                  <span className="text-slate dark:text-slate-light font-semibold">{label}:</span>
+                  <span className="font-bold text-navy dark:text-ivory break-all text-right ml-4">{value}</span>
                 </div>
               ))}
               {booking.specialRequest && (
                 <div className="pt-1">
-                  <span className="text-[#717A74] font-semibold">Special Request:</span>
-                  <p className="text-[#252A27] italic mt-0.5">{booking.specialRequest}</p>
+                  <span className="text-slate dark:text-slate-light font-semibold">Special Request:</span>
+                  <p className="text-navy dark:text-ivory italic mt-0.5">{booking.specialRequest}</p>
                 </div>
               )}
             </div>
           </Card>
 
           {/* Section: Reserved Rooms */}
-          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+          <Card className="p-6 space-y-4 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
+            <h2 className="text-base font-bold text-navy dark:text-ivory border-b border-border dark:border-navy-700 pb-3">
               {nextSection()}. Reserved Physical Rooms ({booking.rooms?.length || 0})
             </h2>
 
@@ -761,15 +760,15 @@ export default function BookingDetailsPage() {
               {(booking.rooms || []).map((room) => (
                 <div
                   key={room.id}
-                  className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs flex flex-col justify-between"
+                  className="p-4 bg-sand-light/40 dark:bg-navy-900/50 rounded-xl border border-border dark:border-navy-700 space-y-3 text-xs flex flex-col justify-between"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <span className="font-mono font-bold text-[#23473D] bg-[#23473D]/10 px-2 py-0.5 rounded text-[11px]">
+                      <span className="font-mono font-bold text-navy dark:text-copper bg-navy/10 dark:bg-copper/10 px-2 py-0.5 rounded text-[11px]">
                         Room {room.roomNumber}
                       </span>
-                      <h4 className="font-bold text-[#252A27] text-sm mt-1">{room.name}</h4>
-                      <p className="text-[11px] text-[#717A74]">{room.roomType?.name || 'Standard Room'}</p>
+                      <h4 className="font-bold text-navy dark:text-ivory text-sm mt-1">{room.name}</h4>
+                      <p className="text-[11px] text-slate dark:text-slate-light">{room.roomType?.name || 'Standard Room'}</p>
                       {/* Per-room stay status badge */}
                       {room.stayStatus && room.stayStatus !== 'NOT_CHECKED_IN' && (
                         <div className="mt-1.5">
@@ -781,27 +780,27 @@ export default function BookingDetailsPage() {
                       <img
                         src={room.primaryImage}
                         alt={room.name}
-                        className="w-16 h-16 rounded-xl object-cover border border-[#EDE6DB] flex-shrink-0"
+                        className="w-16 h-16 rounded-xl object-cover border border-border dark:border-navy-700 flex-shrink-0"
                       />
                     )}
                   </div>
-                  <div className="pt-2 border-t border-[#EDE6DB]/60 flex items-baseline justify-between text-xs font-bold text-[#23473D]">
+                  <div className="pt-2 border-t border-border/60 dark:border-navy-700/60 flex items-baseline justify-between text-xs font-bold text-navy dark:text-ivory">
                     <span>Snapshot Rate:</span>
-                    <span>{formatCurrency(room.pricePerNightSnapshot)} / night</span>
+                    <span className="text-copper dark:text-copper-light">{formatCurrency(room.pricePerNightSnapshot)} / night</span>
                   </div>
                 </div>
               ))}
             </div>
 
-            <div className="pt-2 flex items-baseline justify-between text-sm font-bold border-t border-[#EDE6DB]">
-              <span className="text-[#252A27]">Total Reservation Amount:</span>
-              <span className="text-2xl font-black text-[#23473D]">{formatCurrency(booking.totalAmount)}</span>
+            <div className="pt-2 flex items-baseline justify-between text-sm font-bold border-t border-border dark:border-navy-700">
+              <span className="text-navy dark:text-ivory">Total Reservation Amount:</span>
+              <span className="text-2xl font-bold text-navy dark:text-copper-light">{formatCurrency(booking.totalAmount)}</span>
             </div>
           </Card>
 
           {/* Section: Payment Information */}
-          <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-            <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+          <Card className="p-6 space-y-4 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
+            <h2 className="text-base font-bold text-navy dark:text-ivory border-b border-border dark:border-navy-700 pb-3">
               {nextSection()}. Payment Information
             </h2>
 
@@ -812,27 +811,27 @@ export default function BookingDetailsPage() {
             )}
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">Payment Status</p>
+              <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">Payment Status</p>
                 <div className="mt-1">
                   {booking.paymentState
                     ? <BookingStatusBadge status={booking.paymentState} type="payment" />
-                    : <span className="text-[#717A74] italic">Not available</span>
+                    : <span className="text-slate dark:text-slate-light italic">Not available</span>
                   }
                 </div>
               </div>
 
-              <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1">
-                <p className="text-[#717A74] font-semibold uppercase text-[10px]">
+              <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1">
+                <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">
                   {booking.paymentState === 'PAID' ? 'Amount Paid' : 'Amount Due'}
                 </p>
-                <p className="font-black text-[#23473D] text-lg">{formatCurrency(booking.totalAmount)}</p>
+                <p className="font-bold text-navy dark:text-copper-light text-lg">{formatCurrency(booking.totalAmount)}</p>
               </div>
 
               {booking.razorpayPaymentId && (
-                <div className="p-3.5 bg-white rounded-xl border border-[#EDE6DB] space-y-1 sm:col-span-2">
-                  <p className="text-[#717A74] font-semibold uppercase text-[10px]">Payment Reference</p>
-                  <p className="font-mono text-[#252A27] text-[11px] break-all">{booking.razorpayPaymentId}</p>
+                <div className="p-3.5 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-1 sm:col-span-2">
+                  <p className="text-slate dark:text-slate-light font-semibold uppercase text-[10px]">Payment Reference</p>
+                  <p className="font-mono text-navy dark:text-ivory text-[11px] break-all">{booking.razorpayPaymentId}</p>
                 </div>
               )}
             </div>
@@ -843,14 +842,14 @@ export default function BookingDetailsPage() {
 
           {/* Section: Stay Status (only for relevant statuses) */}
           {(isConfirmed || isCompleted || isActiveStay || stayStatus === 'NO_SHOW') && (
-            <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-              <h2 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+            <Card className="p-6 space-y-4 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
+              <h2 className="text-base font-bold text-navy dark:text-ivory border-b border-border dark:border-navy-700 pb-3">
                 {nextSection()}. Stay Status
               </h2>
 
-              <div className="p-4 bg-white rounded-xl border border-[#EDE6DB] space-y-3 text-xs">
+              <div className="p-4 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-[#717A74] font-semibold">Current Stay Status:</span>
+                  <span className="text-slate dark:text-slate-light font-semibold">Current Stay Status:</span>
                   {stayStatus
                     ? <BookingStatusBadge status={stayStatus} type="stay" />
                     : <Badge variant="neutral">Not Checked In</Badge>
@@ -858,23 +857,23 @@ export default function BookingDetailsPage() {
                 </div>
 
                 {booking.checkedInAt && (
-                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
-                    <span className="text-[#717A74] font-semibold">Checked In At:</span>
-                    <span className="font-bold text-[#252A27]">{new Date(booking.checkedInAt).toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
+                    <span className="text-slate dark:text-slate-light font-semibold">Checked In At:</span>
+                    <span className="font-bold text-navy dark:text-ivory">{new Date(booking.checkedInAt).toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
                 {booking.checkedOutAt && (
-                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
-                    <span className="text-[#717A74] font-semibold">Checked Out At:</span>
-                    <span className="font-bold text-[#252A27]">{new Date(booking.checkedOutAt).toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
+                    <span className="text-slate dark:text-slate-light font-semibold">Checked Out At:</span>
+                    <span className="font-bold text-navy dark:text-ivory">{new Date(booking.checkedOutAt).toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
                 {booking.noShowAt && (
-                  <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2">
-                    <span className="text-[#717A74] font-semibold">No-Show Recorded At:</span>
-                    <span className="font-bold text-rose-700">{new Date(booking.noShowAt).toLocaleString('en-IN')}</span>
+                  <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
+                    <span className="text-slate dark:text-slate-light font-semibold">No-Show Recorded At:</span>
+                    <span className="font-bold text-rose-600 dark:text-rose-400">{new Date(booking.noShowAt).toLocaleString('en-IN')}</span>
                   </div>
                 )}
               </div>
@@ -889,16 +888,16 @@ export default function BookingDetailsPage() {
           <ReviewSection booking={booking} queryClient={queryClient} />
 
           {/* Section: Cancellation & Refund */}
-          <Card className="p-6 space-y-5 bg-[#FAF8F4] border border-[#EDE6DB]">
-            <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
-              <h2 className="text-base font-bold text-[#252A27] font-serif">
+          <Card className="p-6 space-y-5 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
+            <div className="flex items-center justify-between border-b border-border dark:border-navy-700 pb-3">
+              <h2 className="text-base font-bold text-navy dark:text-ivory">
                 {nextSection()}. Cancellation Policy &amp; Refund
               </h2>
               {isCancelled && <Badge variant="danger">Cancelled</Badge>}
             </div>
 
             {isCancelled ? (
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-2xl space-y-2 text-xs text-rose-900">
+              <div className="p-4 bg-rose-50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 rounded-xl space-y-2 text-xs text-rose-900 dark:text-rose-200">
                 <p className="font-bold text-sm">
                   This reservation was cancelled on{' '}
                   {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}
@@ -917,15 +916,15 @@ export default function BookingDetailsPage() {
             ) : (
               <div className="space-y-4">
                 {cancellationPreview ? (
-                  <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-3 text-xs">
-                    <p className="font-bold text-[#23473D] text-sm">
+                  <div className="p-4 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-3 text-xs">
+                    <p className="font-bold text-navy dark:text-ivory text-sm">
                       {cancellationPreview.policyMessage || 'Cancellation Policy Evaluation'}
                     </p>
 
                     {cancellationPreview.hoursBeforeCheckIn != null && (
-                      <div className="flex justify-between border-t border-[#EDE6DB]/60 pt-2 text-[#717A74]">
+                      <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2 text-slate dark:text-slate-light">
                         <span>Time to Check-In:</span>
-                        <span className="font-bold text-[#252A27]">
+                        <span className="font-bold text-navy dark:text-ivory">
                           {formatHoursDuration(cancellationPreview.hoursBeforeCheckIn)}
                         </span>
                       </div>
@@ -933,15 +932,15 @@ export default function BookingDetailsPage() {
 
                     {isConfirmed && (
                       <div className="grid grid-cols-2 gap-3 pt-2">
-                        <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                          <p className="text-[#717A74] font-semibold text-[10px] uppercase">Refund Eligibility</p>
-                          <p className="font-extrabold text-base text-[#23473D]">
+                        <div className="p-3 bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700">
+                          <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">Refund Eligibility</p>
+                          <p className="font-bold text-base text-copper dark:text-copper-light">
                             {cancellationPreview.refundPercentage}% Refund
                           </p>
                         </div>
-                        <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB]">
-                          <p className="text-[#717A74] font-semibold text-[10px] uppercase">Estimated Refund</p>
-                          <p className="font-extrabold text-base text-[#23473D]">
+                        <div className="p-3 bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700">
+                          <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">Estimated Refund</p>
+                          <p className="font-bold text-base text-navy dark:text-ivory">
                             {formatCurrency(cancellationPreview.estimatedRefundAmount)}
                           </p>
                         </div>
@@ -949,7 +948,7 @@ export default function BookingDetailsPage() {
                     )}
                   </div>
                 ) : (isPending || isConfirmed) ? (
-                  <p className="text-xs text-[#717A74] italic">Cancellation policy details are loading…</p>
+                  <p className="text-xs text-slate dark:text-slate-light italic">Cancellation policy details are loading…</p>
                 ) : null}
 
                 {isCancellable && (
@@ -973,8 +972,8 @@ export default function BookingDetailsPage() {
 
         {/* ── RIGHT COLUMN: Timeline ────────────────────────────────────── */}
         <div className="space-y-6">
-          <Card className="p-5 bg-[#FAF8F4] border border-[#EDE6DB] sticky top-6">
-            <h3 className="text-sm font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3 mb-4">
+          <Card className="p-5 bg-white dark:bg-navy-800 border-border dark:border-navy-700 sticky top-6">
+            <h3 className="text-sm font-bold text-navy dark:text-ivory border-b border-border dark:border-navy-700 pb-3 mb-4">
               Booking Progress
             </h3>
             <BookingTimeline booking={booking} />
@@ -986,7 +985,7 @@ export default function BookingDetailsPage() {
               type="button"
               onClick={() => refetch()}
               disabled={isFetching}
-              className="w-full text-xs text-[#B78A50] hover:underline font-semibold py-1 text-center disabled:opacity-50"
+              className="w-full text-xs text-copper dark:text-copper-light hover:underline font-semibold py-1 text-center disabled:opacity-50"
             >
               {isFetching ? '⟳ Refreshing…' : '↺ Refresh Status'}
             </button>
@@ -996,7 +995,7 @@ export default function BookingDetailsPage() {
               </Button>
             </Link>
             <Link to="/rooms">
-              <Button type="button" variant="gold" className="w-full text-xs py-2.5 px-5 font-bold">
+              <Button type="button" variant="primary" className="w-full text-xs py-2.5 px-5 font-bold">
                 Browse Rooms
               </Button>
             </Link>
@@ -1013,11 +1012,11 @@ export default function BookingDetailsPage() {
             message="Cancellation cannot be undone once confirmed. Your physical room hold will be released immediately."
           />
 
-          <div className="p-3 bg-[#FAF8F4] rounded-xl border border-[#EDE6DB] text-xs space-y-1">
-            <p className="font-bold text-[#252A27]">Booking Reference: #{booking.bookingNumber}</p>
-            <p className="text-[#717A74]">Stay Dates: {booking.checkIn} → {booking.checkOut}</p>
+          <div className="p-3 bg-sand-light dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 text-xs space-y-1">
+            <p className="font-bold text-navy dark:text-ivory">Booking Reference: #{booking.bookingNumber}</p>
+            <p className="text-slate dark:text-slate-light">Stay Dates: {booking.checkIn} → {booking.checkOut}</p>
             {cancellationPreview && isConfirmed && (
-              <p className="font-bold text-[#23473D] pt-1">
+              <p className="font-bold text-copper dark:text-copper-light pt-1">
                 Refund Estimate: {cancellationPreview.refundPercentage}% (
                 {formatCurrency(cancellationPreview.estimatedRefundAmount)})
               </p>

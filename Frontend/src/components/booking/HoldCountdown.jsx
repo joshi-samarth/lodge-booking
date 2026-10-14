@@ -52,8 +52,8 @@ export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying 
     <div
       className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center justify-between gap-3 transition-colors ${
         isUrgent
-          ? 'bg-amber-50 border-amber-300 text-amber-900 animate-pulse'
-          : 'bg-[#23473D]/5 border-[#23473D]/20 text-[#23473D]'
+          ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 animate-pulse'
+          : 'bg-sand-light/50 dark:bg-navy-850 border-border dark:border-navy-700 text-navy dark:text-ivory'
       }`}
     >
       <div className="flex items-center gap-2">
