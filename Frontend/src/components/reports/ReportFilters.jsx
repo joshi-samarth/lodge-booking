@@ -70,13 +70,13 @@ export default function ReportFilters({
   const showRoomControls = activeTab === 'room-performance';
 
   return (
-    <div className="bg-white border-x border-b border-sand/80 px-4 sm:px-6 py-4 rounded-b-xl shadow-xs space-y-4">
+    <div className="bg-white dark:bg-[#1B2A32] border-x border-b border-[#DCD7CF] dark:border-[#40515A] px-4 sm:px-6 py-4 rounded-b-xl shadow-xs space-y-4">
       {/* Top Filter Bar: Presets & CSV Export */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         {/* Date Presets */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-forest" />
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1.5 mr-1">
+            <Calendar className="w-3.5 h-3.5 text-[#B77952]" />
             Period:
           </span>
           {PRESETS.map((p) => {
@@ -86,10 +86,10 @@ export default function ReportFilters({
                 key={p.id}
                 type="button"
                 onClick={() => handlePresetSelect(p.id)}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-forest text-ivory shadow-xs font-semibold'
-                    : 'bg-[#FAF8F4] text-charcoal border border-sand/70 hover:bg-sand/30 hover:border-sand'
+                    ? 'bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] shadow-xs font-semibold'
+                    : 'bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] border border-[#DCD7CF] dark:border-[#40515A] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
                 }`}
               >
                 {p.label}
@@ -106,7 +106,7 @@ export default function ReportFilters({
             onClick={onExportCsv}
             disabled={isExporting || Boolean(dateError)}
             aria-label="Download CSV report"
-            className="text-xs py-2 px-4 bg-forest hover:bg-[#1a352d] text-ivory flex items-center gap-2 shadow-xs"
+            className="text-xs py-2 px-4 bg-[#B77952] hover:bg-[#9E6542] text-white flex items-center gap-2 shadow-xs font-semibold"
           >
             {isExporting ? (
               <>
@@ -115,7 +115,7 @@ export default function ReportFilters({
               </>
             ) : (
               <>
-                <Download className="w-3.5 h-3.5 text-gold-400" />
+                <Download className="w-3.5 h-3.5 text-white" />
                 <span>Download CSV</span>
               </>
             )}
@@ -124,11 +124,11 @@ export default function ReportFilters({
       </div>
 
       {/* Secondary Controls: Custom Date Inputs & Granularity / Room Controls */}
-      <div className="pt-3 border-t border-sand/40 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="pt-3 border-t border-[#DCD7CF] dark:border-[#40515A] flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Custom Date Form */}
         <form onSubmit={handleApplyCustomDates} className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <label htmlFor="report-start-date" className="text-xs font-medium text-charcoal">
+            <label htmlFor="report-start-date" className="text-xs font-medium text-[#1F3442] dark:text-[#F7F5F0]">
               From:
             </label>
             <input
@@ -140,12 +140,12 @@ export default function ReportFilters({
                 setSelectedPreset('custom');
                 setDateError(null);
               }}
-              className="px-2.5 py-1 text-xs border border-sand rounded-md bg-[#FAF8F4] text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
+              className="px-2.5 py-1 text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-md bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none focus:ring-1 focus:ring-[#B77952]"
             />
           </div>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="report-end-date" className="text-xs font-medium text-charcoal">
+            <label htmlFor="report-end-date" className="text-xs font-medium text-[#1F3442] dark:text-[#F7F5F0]">
               To:
             </label>
             <input
@@ -157,19 +157,19 @@ export default function ReportFilters({
                 setSelectedPreset('custom');
                 setDateError(null);
               }}
-              className="px-2.5 py-1 text-xs border border-sand rounded-md bg-[#FAF8F4] text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
+              className="px-2.5 py-1 text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-md bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none focus:ring-1 focus:ring-[#B77952]"
             />
           </div>
 
           <Button
             type="submit"
-            variant="outline"
-            className="text-xs py-1 px-3 border-sand hover:bg-sand/20 text-charcoal"
+            variant="primary"
+            className="text-xs py-1 px-3 bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-semibold"
           >
             Apply
           </Button>
 
-          <span className="text-[11px] text-muted italic">
+          <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic">
             (Asia/Kolkata Lodge Timezone)
           </span>
         </form>
@@ -177,11 +177,11 @@ export default function ReportFilters({
         {/* Trend Granularity Selection (only when supported) */}
         {showGranularity && (
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-muted flex items-center gap-1">
-              <Filter className="w-3 h-3 text-forest" />
+            <span className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1">
+              <Filter className="w-3 h-3 text-[#B77952]" />
               Grouping:
             </span>
-            <div className="inline-flex rounded-md shadow-2xs border border-sand/80 bg-[#FAF8F4] p-0.5" role="group">
+            <div className="inline-flex rounded-md shadow-2xs border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] p-0.5" role="group">
               {[
                 { id: 'day', label: 'Daily' },
                 { id: 'week', label: 'Weekly' },
@@ -193,10 +193,10 @@ export default function ReportFilters({
                     key={g.id}
                     type="button"
                     onClick={() => onGranularityChange(g.id)}
-                    className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-forest text-ivory font-semibold shadow-xs'
-                        : 'text-charcoal hover:bg-sand/30'
+                        ? 'bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-semibold shadow-xs'
+                        : 'text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
                     }`}
                   >
                     {g.label}
@@ -212,13 +212,13 @@ export default function ReportFilters({
           <div className="flex flex-wrap items-center gap-3">
             {/* View Selector */}
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-muted">View:</span>
+              <span className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">View:</span>
               <select
                 id="room-view-select"
                 aria-label="Room Performance View"
                 value={roomView}
                 onChange={(e) => onRoomViewChange(e.target.value)}
-                className="px-2.5 py-1 text-xs border border-sand rounded-md bg-[#FAF8F4] text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
+                className="px-2.5 py-1 text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-md bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none focus:ring-1 focus:ring-[#B77952]"
               >
                 <option value="all">All (Types & Rooms)</option>
                 <option value="room-types">Room Types Only</option>
@@ -228,7 +228,7 @@ export default function ReportFilters({
 
             {/* Sort Selector */}
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold text-muted flex items-center gap-0.5">
+              <span className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-0.5">
                 <ArrowUpDown className="w-3 h-3" />
                 Sort:
               </span>
@@ -237,7 +237,7 @@ export default function ReportFilters({
                 aria-label="Room Sort Field"
                 value={roomSortBy}
                 onChange={(e) => onRoomSortByChange(e.target.value)}
-                className="px-2 py-1 text-xs border border-sand rounded-md bg-[#FAF8F4] text-charcoal focus:outline-none focus:ring-1 focus:ring-forest"
+                className="px-2 py-1 text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-md bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none focus:ring-1 focus:ring-[#B77952]"
               >
                 <option value="occupancy">Occupancy Rate</option>
                 <option value="roomNumber">Room Number</option>
@@ -249,7 +249,7 @@ export default function ReportFilters({
                 type="button"
                 onClick={() => onRoomSortOrderChange(roomSortOrder === 'asc' ? 'desc' : 'asc')}
                 aria-label={`Toggle sort order, currently ${roomSortOrder === 'asc' ? 'ascending' : 'descending'}`}
-                className="px-2 py-1 text-xs font-semibold border border-sand rounded-md bg-[#FAF8F4] hover:bg-sand/30 text-charcoal uppercase"
+                className="px-2 py-1 text-xs font-semibold border border-[#DCD7CF] dark:border-[#40515A] rounded-md bg-[#FAF8F4] dark:bg-[#101A20] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] text-[#1F3442] dark:text-[#F7F5F0] uppercase cursor-pointer"
               >
                 {roomSortOrder}
               </button>
@@ -262,7 +262,7 @@ export default function ReportFilters({
       {dateError && (
         <div
           role="alert"
-          className="p-2.5 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2"
+          className="p-2.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-md text-xs text-red-700 dark:text-red-300 flex items-center gap-2"
         >
           <span className="font-semibold">Filter Error:</span>
           <span>{dateError}</span>

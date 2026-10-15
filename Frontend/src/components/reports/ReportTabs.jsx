@@ -34,7 +34,7 @@ export default function ReportTabs({ activeTab, onTabChange }) {
   };
 
   return (
-    <div className="border-b border-sand/80 bg-white rounded-t-xl px-4 pt-3 pb-0 shadow-xs">
+    <div className="border-b border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] rounded-t-xl px-4 pt-3 pb-0 shadow-xs">
       <nav
         role="tablist"
         aria-label="Report Categories"
@@ -55,15 +55,15 @@ export default function ReportTabs({ activeTab, onTabChange }) {
               tabIndex={isActive ? 0 : -1}
               onClick={() => onTabChange(tab.id)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`group flex items-center gap-2 py-3 px-3.5 text-xs sm:text-sm font-medium border-b-2 transition-all whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-500 rounded-t-md ${
+              className={`group flex items-center gap-2 py-3 px-3.5 text-xs sm:text-sm font-medium border-b-2 transition-all whitespace-nowrap focus:outline-none rounded-t-md cursor-pointer ${
                 isActive
-                  ? 'border-forest text-forest bg-[#FAF8F4] font-semibold'
-                  : 'border-transparent text-muted hover:text-charcoal hover:border-sand/60 hover:bg-sand/10'
+                  ? 'border-[#B77952] text-[#1F3442] dark:text-[#F7F5F0] bg-[#FAF8F4] dark:bg-[#101A20] font-bold'
+                  : 'border-transparent text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#F0EBE4]/50 dark:hover:bg-[#243640]/50'
               }`}
             >
               <Icon
                 className={`w-4 h-4 transition-colors ${
-                  isActive ? 'text-forest' : 'text-muted group-hover:text-charcoal'
+                  isActive ? 'text-[#B77952]' : 'text-[#38444B] dark:text-[#CDD5D8] group-hover:text-[#1F3442] dark:group-hover:text-[#F7F5F0]'
                 }`}
                 aria-hidden="true"
               />
