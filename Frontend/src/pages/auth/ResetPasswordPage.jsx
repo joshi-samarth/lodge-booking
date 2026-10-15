@@ -69,8 +69,8 @@ export default function ResetPasswordPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 text-center">Set New Password</h2>
-        <p className="mt-1 text-sm text-slate-600 text-center">
+        <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] text-center tracking-tight">Set New Password</h2>
+        <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
           Enter the 6-digit code sent to your email and choose your new password.
         </p>
       </div>
@@ -81,10 +81,10 @@ export default function ResetPasswordPage() {
         <div className="space-y-2">
           <Alert type="error" message={getErrorMessage(mutation.error)} />
           {isOtpError(mutation.error) && (
-            <div className="text-center text-sm">
+            <div className="text-center text-xs sm:text-sm">
               <Link
                 to="/forgot-password"
-                className="font-semibold text-indigo-600 hover:text-indigo-500 underline"
+                className="font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
               >
                 Request a new reset code
               </Link>
@@ -141,7 +141,7 @@ export default function ResetPasswordPage() {
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
-            className="absolute right-3 top-[34px] text-xs font-medium text-slate-500 hover:text-indigo-600"
+            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -168,11 +168,11 @@ export default function ResetPasswordPage() {
         </Button>
       </form>
 
-      <div className="pt-4 border-t border-slate-100 flex justify-between text-sm">
-        <Link to="/forgot-password" className="text-slate-600 hover:text-indigo-600">
+      <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] flex justify-between text-xs sm:text-sm">
+        <Link to="/forgot-password" className="text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72]">
           Request new code
         </Link>
-        <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
           Back to Sign In
         </Link>
       </div>

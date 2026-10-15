@@ -106,18 +106,32 @@ export default function PublicLayout() {
               Contact
             </button>
             {isAuthenticated && (
-              <NavLink
-                to="/my-bookings"
-                className={({ isActive }) =>
-                  `text-xs font-semibold tracking-wide transition-colors ${
-                    isActive
-                      ? 'text-[#1F3442] dark:text-[#F7F5F0] font-bold border-b-2 border-[#B77952] pb-0.5'
-                      : 'text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]'
-                  }`
-                }
-              >
-                My Bookings
-              </NavLink>
+              <>
+                <NavLink
+                  to="/my-bookings"
+                  className={({ isActive }) =>
+                    `text-xs font-semibold tracking-wide transition-colors ${
+                      isActive
+                        ? 'text-[#1F3442] dark:text-[#F7F5F0] font-bold border-b-2 border-[#B77952] pb-0.5'
+                        : 'text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]'
+                    }`
+                  }
+                >
+                  My Bookings
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  className={({ isActive }) =>
+                    `text-xs font-semibold tracking-wide transition-colors ${
+                      isActive
+                        ? 'text-[#1F3442] dark:text-[#F7F5F0] font-bold border-b-2 border-[#B77952] pb-0.5'
+                        : 'text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]'
+                    }`
+                  }
+                >
+                  My Profile
+                </NavLink>
+              </>
             )}
           </nav>
 
@@ -130,13 +144,19 @@ export default function PublicLayout() {
                 {user?.role === 'ADMIN' && (
                   <Link to="/admin">
                     <Button type="button" variant="outline" className="text-xs py-2 px-3">
-                      <Shield className="w-3.5 h-3.5 mr-1 text-[#B77952]" /> Admin Portal
+                      <Shield className="w-3.5 h-3.5 mr-1 text-[#B77952]" /> Admin
                     </Button>
                   </Link>
                 )}
+                <Link to="/profile">
+                  <Button type="button" variant="ghost" className="text-xs py-2 px-3 flex items-center gap-1.5" title="My Profile">
+                    <User className="w-3.5 h-3.5 text-[#B77952]" />
+                    <span className="max-w-[120px] truncate">{user?.name || 'Profile'}</span>
+                  </Button>
+                </Link>
                 <Link to="/rooms">
                   <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs">
-                    Check Availability
+                    Book Room
                   </Button>
                 </Link>
                 <Button
@@ -156,9 +176,14 @@ export default function PublicLayout() {
                     Sign In
                   </Button>
                 </Link>
+                <Link to="/register">
+                  <Button type="button" variant="outline" className="text-xs py-2 px-3">
+                    Register
+                  </Button>
+                </Link>
                 <Link to="/rooms">
                   <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs">
-                    Check Availability
+                    Book Room
                   </Button>
                 </Link>
               </div>
@@ -226,13 +251,22 @@ export default function PublicLayout() {
               Contact
             </button>
             {isAuthenticated && (
-              <NavLink
-                to="/my-bookings"
-                onClick={() => setMobileMenuOpen(false)}
-                className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] py-1.5"
-              >
-                My Bookings
-              </NavLink>
+              <>
+                <NavLink
+                  to="/my-bookings"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] py-1.5"
+                >
+                  My Bookings
+                </NavLink>
+                <NavLink
+                  to="/profile"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] py-1.5"
+                >
+                  My Profile
+                </NavLink>
+              </>
             )}
 
             <div className="pt-3 border-t border-[#DCD7CF] dark:border-[#40515A] flex flex-col gap-2">

@@ -15,7 +15,7 @@ import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
-import { DoorOpen, CheckCircle2, AlertCircle, Clock, Sparkles, Building, Check, ArrowLeft } from 'lucide-react';
+import { DoorOpen, CheckCircle2, AlertCircle, Clock, Sparkles, Building, Check, ArrowLeft, BedDouble } from 'lucide-react';
 
 export default function PublicRoomDetailsPage() {
   const { roomId } = useParams();
@@ -277,18 +277,23 @@ export default function PublicRoomDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Photo Gallery (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-4/3 w-full rounded-3xl overflow-hidden bg-[#252A27] border border-[#EDE6DB] shadow-md">
+          <div className="aspect-4/3 w-full rounded-3xl overflow-hidden bg-[#252A27] border border-[#EDE6DB] dark:border-[#40515A] shadow-md flex items-center justify-center">
             {activeImage ? (
               <img
                 src={activeImage.url}
                 alt={room.name}
+                onError={(e) => {
+                  e.target.style.display = 'none';
+                  const fallback = e.target.parentElement.querySelector('.image-fallback-placeholder');
+                  if (fallback) fallback.style.display = 'flex';
+                }}
                 className="w-full h-full object-cover transition-all duration-300"
               />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-[#717A74]">
-                <span className="text-xs font-semibold mt-2">No photo available</span>
-              </div>
-            )}
+            ) : null}
+            <div className={`image-fallback-placeholder w-full h-full flex flex-col items-center justify-center text-[#717A74] ${activeImage ? 'hidden' : 'flex'}`}>
+              <BedDouble className="w-12 h-12 text-[#B77952] mb-2 opacity-50" />
+              <span className="text-xs font-semibold">No photo available</span>
+            </div>
           </div>
 
           {/* Thumbnails */}

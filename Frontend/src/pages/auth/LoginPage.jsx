@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -40,7 +40,10 @@ export default function LoginPage() {
     isProcessingGoogleRef.current = false;
     loginSession(responseData);
     const userRole = responseData?.data?.user?.role;
-    const requestedPath = location.state?.from?.pathname;
+    const from = location.state?.from;
+    const requestedPath = from
+      ? (typeof from === 'string' ? from : `${from.pathname || ''}${from.search || ''}`)
+      : null;
     
     let targetPath = requestedPath;
     if (!targetPath || targetPath === '/') {
@@ -75,7 +78,7 @@ export default function LoginPage() {
     loginMutation.mutate(formData);
   };
 
-  const handleGoogleSuccess = (credentialResponse) => {
+  const handleGoogleSuccess = useCallback((credentialResponse) => {
     setGoogleError('');
     if (isProcessingGoogleRef.current) {
       return;
@@ -86,12 +89,12 @@ export default function LoginPage() {
     }
     isProcessingGoogleRef.current = true;
     googleMutation.mutate({ credential: credentialResponse.credential });
-  };
+  }, [googleMutation]);
 
-  const handleGoogleError = () => {
+  const handleGoogleError = useCallback(() => {
     isProcessingGoogleRef.current = false;
     setGoogleError('Google Sign-In failed or was cancelled by user.');
-  };
+  }, []);
 
   const isUnverifiedError = (error) => {
     if (!error) return false;
@@ -104,8 +107,8 @@ export default function LoginPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 text-center">Sign In</h2>
-        <p className="mt-1 text-sm text-slate-600 text-center">
+        <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] text-center tracking-tight">Sign In</h2>
+        <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
           Welcome back! Sign in to manage your lodge bookings
         </p>
       </div>
@@ -116,11 +119,11 @@ export default function LoginPage() {
         <div className="space-y-2">
           <Alert type="error" message={getErrorMessage(loginMutation.error)} />
           {isUnverifiedError(loginMutation.error) && (
-            <div className="text-center text-sm">
+            <div className="text-center text-xs sm:text-sm">
               <Link
                 to="/verify-email"
                 state={{ email: getValues('email') }}
-                className="font-semibold text-indigo-600 hover:text-indigo-500 underline"
+                className="font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
               >
                 Click here to verify your email address
               </Link>
@@ -162,7 +165,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               tabIndex={-1}
-              className="absolute right-3 top-[34px] text-xs font-medium text-slate-500 hover:text-indigo-600"
+              className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
@@ -170,7 +173,7 @@ export default function LoginPage() {
           <div className="text-right">
             <Link
               to="/forgot-password"
-              className="text-xs font-medium text-slate-600 hover:text-indigo-600 transition"
+              className="text-xs font-medium text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
             >
               Forgot password?
             </Link>
@@ -189,17 +192,19 @@ export default function LoginPage() {
 
       <div className="relative my-4">
         <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-slate-200"></div>
+          <div className="w-full border-t border-[#DCD7CF] dark:border-[#40515A]"></div>
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-white px-3 text-slate-500 font-medium">Or continue with</span>
+          <span className="bg-white dark:bg-[#1B2A32] px-3 text-[#38444B] dark:text-[#CDD5D8] font-medium tracking-wider">
+            Or continue with
+          </span>
         </div>
       </div>
 
       <div className="relative flex flex-col items-center justify-center min-h-[44px]">
         {googleMutation.isPending && (
-          <div className="absolute inset-0 bg-white/90 z-10 flex items-center justify-center rounded-md border border-slate-200">
-            <div className="text-sm font-medium text-purple-700 animate-pulse flex items-center gap-2">
+          <div className="absolute inset-0 bg-white/90 dark:bg-[#1B2A32]/95 z-10 flex items-center justify-center rounded-md border border-[#DCD7CF] dark:border-[#40515A]">
+            <div className="text-sm font-medium text-[#B77952] dark:text-[#D79B72] animate-pulse flex items-center gap-2">
               <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <circle cx="12" cy="12" r="10" strokeWidth="4" className="opacity-25" />
                 <path d="M4 12a8 8 0 018-8" strokeWidth="4" className="opacity-75" />
@@ -222,9 +227,9 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="pt-4 border-t border-slate-100 text-center text-sm">
-        <span className="text-slate-600">Don't have an account? </span>
-        <Link to="/register" className="font-semibold text-indigo-600 hover:text-indigo-500">
+      <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] text-center text-xs sm:text-sm">
+        <span className="text-[#38444B] dark:text-[#CDD5D8]">Don't have an account? </span>
+        <Link to="/register" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
           Create Account
         </Link>
       </div>

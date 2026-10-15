@@ -50,8 +50,8 @@ export default function RegisterPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 text-center">Create an Account</h2>
-        <p className="mt-1 text-sm text-slate-600 text-center">
+        <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] text-center tracking-tight">Create an Account</h2>
+        <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
           Sign up to start booking your favourite lodges
         </p>
       </div>
@@ -110,7 +110,7 @@ export default function RegisterPage() {
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
-            className="absolute right-3 top-[34px] text-xs font-medium text-slate-500 hover:text-indigo-600"
+            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -137,9 +137,9 @@ export default function RegisterPage() {
         </Button>
       </form>
 
-      <div className="pt-4 border-t border-slate-100 text-center text-sm">
-        <span className="text-slate-600">Already have an account? </span>
-        <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+      <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] text-center text-xs sm:text-sm">
+        <span className="text-[#38444B] dark:text-[#CDD5D8]">Already have an account? </span>
+        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
           Sign In
         </Link>
       </div>

@@ -36,7 +36,7 @@ async function gracefulShutdown(signal) {
     process.exit(1);
   }
 }
-0
+
 process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
 process.on("SIGINT", () => gracefulShutdown("SIGINT"));
 

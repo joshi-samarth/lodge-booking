@@ -1,11 +1,12 @@
-import { useState, useMemo } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useState, useMemo, useEffect } from 'react';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useBooking } from '../../hooks/useBooking.js';
 import { bookingApi } from '../../api/booking.api.js';
 import { paymentApi } from '../../api/payment.api.js';
 import { lodgeApi } from '../../api/lodge.api.js';
+import { userApi } from '../../api/user.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
@@ -23,6 +24,7 @@ import { BedDouble, Lock } from 'lucide-react';
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated } = useAuth();
   const {
@@ -39,6 +41,27 @@ export default function CheckoutPage() {
   const [contactEmail, setContactEmail] = useState(user?.email || '');
   const [contactPhone, setContactPhone] = useState(user?.phone || '');
   const [specialRequest, setSpecialRequest] = useState('');
+  const [savePhoneToProfile, setSavePhoneToProfile] = useState(false);
+
+  // Fetch live user profile to prefill contact details
+  const { data: userProfileData } = useQuery({
+    queryKey: ['user-profile-checkout'],
+    queryFn: () => userApi.getProfile(),
+    enabled: Boolean(isAuthenticated),
+    staleTime: 60 * 1000,
+  });
+
+  const liveProfile = userProfileData?.data?.user || user;
+  const isProfilePhoneMissing = !liveProfile?.phone;
+
+  // Prefill contact fields from authenticated profile without overwriting user's typing
+  useEffect(() => {
+    if (liveProfile) {
+      setContactName((prev) => (prev ? prev : liveProfile.name || ''));
+      setContactEmail((prev) => (prev ? prev : liveProfile.email || ''));
+      setContactPhone((prev) => (prev ? prev : liveProfile.phone || ''));
+    }
+  }, [liveProfile]);
 
   // Flow State: 'REVIEW' | 'HOLD_CREATED' | 'VERIFYING' | 'LATE_PAYMENT' | 'FAILED' | 'DISMISSED'
   const [flowState, setFlowState] = useState('REVIEW');
@@ -120,7 +143,7 @@ export default function CheckoutPage() {
             Selected: {selectedRooms.length} Room(s) • {checkIn} to {checkOut} ({nights} Nights)
           </div>
           <div className="pt-2 flex flex-col sm:flex-row gap-3 justify-center">
-            <Link to="/login?redirect=/checkout">
+            <Link to="/login" state={{ from: location }}>
               <Button type="button" variant="primary" className="w-full sm:w-auto py-2.5 px-6 text-xs font-bold">
                 Sign In to Continue
               </Button>
@@ -156,6 +179,15 @@ export default function CheckoutPage() {
         contactEmail: contactEmail || user.email,
         specialRequest: specialRequest || undefined,
       };
+
+      // Optional explicit save phone to profile if requested by user
+      if (savePhoneToProfile && isProfilePhoneMissing && contactPhone.trim()) {
+        try {
+          await userApi.updateProfile({ phone: contactPhone.trim() });
+        } catch {
+          // Do not fail checkout if profile save encounters network error
+        }
+      }
 
       const res = await bookingApi.createBooking(payload, idempotencyKey);
       const booking = res.data;
@@ -366,8 +398,8 @@ export default function CheckoutPage() {
           {errorMessage && <Alert type="error" message={errorMessage} />}
 
           {/* Guest Contact Details Form */}
-          <Card className="space-y-4 p-6">
-            <h3 className="text-base font-bold text-[#252A27] font-serif border-b border-[#EDE6DB] pb-3">
+          <Card className="space-y-4 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
+            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
               1. Primary Guest Contact Details
             </h3>
 
@@ -394,15 +426,32 @@ export default function CheckoutPage() {
                 />
               </div>
 
-              <Input
-                label="Phone Number *"
-                type="tel"
-                value={contactPhone}
-                onChange={(e) => setContactPhone(e.target.value)}
-                placeholder="e.g. +91 9876543210"
-                required
-                disabled={Boolean(createdBooking)}
-              />
+              <div>
+                <Input
+                  label="Phone Number *"
+                  type="tel"
+                  value={contactPhone}
+                  onChange={(e) => setContactPhone(e.target.value)}
+                  placeholder="e.g. +91 9876543210"
+                  required
+                  disabled={Boolean(createdBooking)}
+                />
+
+                {isProfilePhoneMissing && !createdBooking && (
+                  <div className="flex items-center gap-2 pt-2 text-xs text-[#38444B] dark:text-[#CDD5D8]">
+                    <input
+                      type="checkbox"
+                      id="save-phone-profile"
+                      checked={savePhoneToProfile}
+                      onChange={(e) => setSavePhoneToProfile(e.target.checked)}
+                      className="w-4 h-4 rounded text-[#B77952] focus:ring-[#B77952] border-[#DCD7CF] dark:border-[#40515A]"
+                    />
+                    <label htmlFor="save-phone-profile" className="cursor-pointer select-none font-medium">
+                      Save this mobile number to my profile for future bookings
+                    </label>
+                  </div>
+                )}
+              </div>
 
               <Textarea
                 label="Special Requests (Optional)"
@@ -416,7 +465,7 @@ export default function CheckoutPage() {
                 <div className="pt-2">
                   <Button
                     type="submit"
-                    variant="gold"
+                    variant="primary"
                     disabled={isCreatingHold}
                     className="w-full py-3 text-xs font-bold uppercase tracking-wider shadow-md"
                   >

@@ -101,14 +101,14 @@ export default function VerifyEmailPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 text-center">Verify Your Email</h2>
+        <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] text-center tracking-tight">Verify Your Email</h2>
         {email ? (
-          <p className="mt-1 text-sm text-slate-600 text-center">
+          <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
             Enter the 6-digit code sent to{' '}
-            <span className="font-semibold text-slate-900">{maskEmail(email)}</span>
+            <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{maskEmail(email)}</span>
           </p>
         ) : (
-          <p className="mt-1 text-sm text-slate-600 text-center">
+          <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
             Please enter your email address and verification code below.
           </p>
         )}
@@ -165,12 +165,12 @@ export default function VerifyEmailPage() {
         </Button>
       </form>
 
-      <div className="pt-4 border-t border-slate-100 flex flex-col items-center gap-3 text-sm">
+      <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] flex flex-col items-center gap-3 text-xs sm:text-sm">
         <button
           type="button"
           onClick={handleResendClick}
           disabled={cooldown > 0 || resendMutation.isPending || !email}
-          className="font-medium text-indigo-600 hover:text-indigo-500 disabled:text-slate-400 disabled:cursor-not-allowed transition"
+          className="font-medium text-[#B77952] dark:text-[#D79B72] hover:underline disabled:text-slate-400 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
         >
           {resendMutation.isPending
             ? 'Sending code...'
@@ -179,12 +179,12 @@ export default function VerifyEmailPage() {
             : "Didn't receive code? Resend"}
         </button>
 
-        <div className="text-xs text-slate-500 flex gap-2">
-          <Link to="/register" className="hover:text-indigo-600">
+        <div className="text-xs text-[#38444B] dark:text-[#CDD5D8] flex gap-2">
+          <Link to="/register" className="hover:text-[#B77952] dark:hover:text-[#D79B72]">
             Back to Register
           </Link>
           <span>•</span>
-          <Link to="/login" className="hover:text-indigo-600">
+          <Link to="/login" className="hover:text-[#B77952] dark:hover:text-[#D79B72]">
             Sign In
           </Link>
         </div>

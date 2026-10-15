@@ -4,6 +4,7 @@ import cors from "cors";
 import { config } from "./config/index.js";
 import { httpLogger } from "./utils/logger.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import userRoutes from "./modules/user/user.routes.js";
 import lodgeRoutes from "./modules/lodge/lodge.routes.js";
 import roomTypeRoutes from "./modules/roomType/roomType.routes.js";
 import roomRoutes from "./modules/room/room.routes.js";
@@ -33,6 +34,7 @@ app.use(httpLogger);
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
+    crossOriginOpenerPolicy: { policy: "same-origin-allow-popups" },
     contentSecurityPolicy: false,
   })
 );
@@ -81,6 +83,7 @@ app.get("/health", (_req, res) => {
 
 // Application Module Routes
 app.use("/auth", authRoutes);
+app.use("/users", userRoutes);
 app.use("/lodges", lodgeRoutes);
 app.use("/room-types", roomTypeRoutes);
 app.use("/rooms", roomRoutes);

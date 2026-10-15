@@ -16,7 +16,7 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
-import { AlertTriangle, DoorOpen, CheckCircle2, Sparkles, X, Check } from 'lucide-react';
+import { AlertTriangle, DoorOpen, CheckCircle2, Sparkles, X, Check, BedDouble } from 'lucide-react';
 
 export default function PublicRoomsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -249,19 +249,24 @@ export default function PublicRoomsPage() {
                     }`}
                   >
                     {/* Primary Room Image */}
-                    <div className="relative aspect-4/3 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden">
+                    <div className="relative aspect-4/3 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden flex items-center justify-center">
                       {primaryImg ? (
                         <img
                           src={primaryImg}
                           alt={room.name}
                           loading="lazy"
+                          onError={(e) => {
+                            e.target.style.display = 'none';
+                            const fallback = e.target.parentElement.querySelector('.image-fallback-placeholder');
+                            if (fallback) fallback.style.display = 'flex';
+                          }}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                      ) : (
-                        <div className="w-full h-full flex flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8]">
-                          <span className="text-xs font-semibold">Photo coming soon</span>
-                        </div>
-                      )}
+                      ) : null}
+                      <div className={`image-fallback-placeholder w-full h-full flex flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8] ${primaryImg ? 'hidden' : 'flex'}`}>
+                        <BedDouble className="w-8 h-8 text-[#B77952] mb-1.5 opacity-60" />
+                        <span className="text-xs font-semibold">Room Preview</span>
+                      </div>
 
                       {/* Room Number Badge */}
                       <div className="absolute top-3 left-3 bg-[#1F3442]/90 text-white px-2.5 py-1 rounded text-xs font-semibold font-mono shadow-xs">

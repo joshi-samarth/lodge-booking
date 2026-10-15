@@ -46,8 +46,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-slate-900 text-center">Forgot Password</h2>
-        <p className="mt-1 text-sm text-slate-600 text-center">
+        <h2 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] text-center tracking-tight">Forgot Password</h2>
+        <p className="mt-1.5 text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] text-center">
           Enter your registered email address and we'll send you a 6-digit code to reset your password.
         </p>
       </div>
@@ -78,8 +78,8 @@ export default function ForgotPasswordPage() {
         </Button>
       </form>
 
-      <div className="pt-4 border-t border-slate-100 text-center text-sm">
-        <Link to="/login" className="font-semibold text-indigo-600 hover:text-indigo-500">
+      <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] text-center text-xs sm:text-sm">
+        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
           Back to Sign In
         </Link>
       </div>

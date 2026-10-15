@@ -566,6 +566,8 @@ export class AuthService {
       email: user.email,
       phone: user.phone,
       role: user.role,
+      authProvider: user.authProvider,
+      hasPassword: Boolean(user.passwordHash),
       emailVerified: user.emailVerified,
       profileImage: user.profileImage,
       createdAt: user.createdAt,

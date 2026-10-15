@@ -182,12 +182,21 @@ export default function HomePage() {
                     className="flex flex-col justify-between overflow-hidden p-0 rounded-xl border-[#DCD7CF] dark:border-[#40515A]"
                   >
                     {/* Room Image */}
-                    <div className="relative aspect-16/10 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden">
+                    <div className="relative aspect-16/10 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden flex items-center justify-center">
                       <img
                         src={primaryImg ? primaryImg.url : fallbackRoomImg}
                         alt={room.name}
+                        onError={(e) => {
+                          e.target.style.display = 'none';
+                          const fallback = e.target.parentElement.querySelector('.home-image-fallback');
+                          if (fallback) fallback.style.display = 'flex';
+                        }}
                         className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
                       />
+                      <div className="home-image-fallback hidden w-full h-full flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8]">
+                        <BedDouble className="w-8 h-8 text-[#B77952] mb-1.5 opacity-60" />
+                        <span className="text-xs font-semibold">Room Preview</span>
+                      </div>
                       <div className="absolute top-3 left-3 bg-[#1F3442]/90 text-white px-2 py-0.5 rounded text-[11px] font-semibold font-mono shadow-xs">
                         Room {room.roomNumber}
                       </div>
