@@ -144,9 +144,9 @@ export default function AdminReportsPage() {
         <div
           role="status"
           aria-live="polite"
-          className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center gap-2 shadow-xs"
+          className="p-3 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-2 shadow-xs"
         >
-          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
           <span>{exportSuccessMessage}</span>
         </div>
       )}
@@ -154,16 +154,16 @@ export default function AdminReportsPage() {
       {exportError && (
         <div
           role="alert"
-          className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-center justify-between shadow-xs"
+          className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-800 dark:text-rose-200 flex items-center justify-between shadow-xs"
         >
           <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
             <span>{exportError}</span>
           </div>
           <button
             type="button"
             onClick={() => setExportError(null)}
-            className="text-red-700 hover:text-red-900 font-semibold px-2 py-0.5 text-xs"
+            className="text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-100 font-semibold px-2 py-0.5 text-xs"
           >
             Dismiss
           </button>
@@ -195,13 +195,13 @@ export default function AdminReportsPage() {
       {isError && (
         <div
           role="alert"
-          className="p-4 bg-red-50 border border-red-200 rounded-xl text-xs text-red-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
+          className="p-4 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl text-xs text-rose-800 dark:text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs"
         >
           <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0" />
+            <AlertCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0" />
             <div>
-              <p className="font-semibold text-red-900">Unable to load report data</p>
-              <p className="text-red-700 mt-0.5">
+              <p className="font-semibold text-rose-900 dark:text-rose-100">Unable to load report data</p>
+              <p className="text-rose-700 dark:text-rose-300 mt-0.5">
                 {error?.response?.data?.message || error?.message || 'Server connection error occurred.'}
               </p>
             </div>
@@ -210,7 +210,7 @@ export default function AdminReportsPage() {
             type="button"
             variant="outline"
             onClick={() => refetch()}
-            className="text-xs py-1.5 px-3 border-red-300 hover:bg-red-100/60 text-red-900 flex items-center gap-1.5 self-start sm:self-auto"
+            className="text-xs py-1.5 px-3 border-rose-300 dark:border-rose-700 hover:bg-rose-100/60 dark:hover:bg-rose-900/40 text-rose-900 dark:text-rose-200 flex items-center gap-1.5 self-start sm:self-auto"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Retry Query</span>

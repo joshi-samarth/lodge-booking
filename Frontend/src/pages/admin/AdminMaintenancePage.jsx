@@ -154,9 +154,9 @@ export default function AdminMaintenancePage() {
 
   if (isLodgeLoading || isRoomsLoading) {
     return (
-      <Card className="p-12 text-center border-sand">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-        <p className="text-xs font-semibold text-muted">Loading rooms inventory...</p>
+      <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading rooms inventory...</p>
       </Card>
     );
   }
@@ -166,8 +166,8 @@ export default function AdminMaintenancePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Room Maintenance Blocks</h1>
-          <p className="text-muted text-xs mt-1">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Room Maintenance Blocks</h1>
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
             Schedule date-specific room blocks for cleaning, repairs, or seasonal closures.
           </p>
         </div>
@@ -186,8 +186,8 @@ export default function AdminMaintenancePage() {
         <div
           className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900/60'
           }`}
         >
           <span>{feedback.message}</span>
@@ -345,7 +345,7 @@ export default function AdminMaintenancePage() {
             />
           </div>
 
-          <p className="text-[11px] text-gold-900 bg-gold-50 p-2.5 rounded-xl border border-gold-200">
+          <p className="text-[11px] text-[#B77952] dark:text-[#D79B72] bg-[#B77952]/10 dark:bg-[#B77952]/20 p-2.5 rounded-xl border border-[#B77952]/30 dark:border-[#B77952]/40 font-medium">
             Note: End Date is the check-out date (guests can check in on this day).
           </p>
 
@@ -356,7 +356,7 @@ export default function AdminMaintenancePage() {
             {...register('reason')}
           />
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>

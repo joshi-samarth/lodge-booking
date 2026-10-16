@@ -115,18 +115,18 @@ export default function AdminRoomImagesPage() {
 
   if (isRoomLoading) {
     return (
-      <Card className="p-12 text-center border-sand">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-        <p className="text-xs font-semibold text-muted">Loading room details...</p>
+      <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading room details...</p>
       </Card>
     );
   }
 
   if (isRoomError || !room) {
     return (
-      <Card className="p-8 border-rose-200 bg-rose-50 text-rose-900 space-y-4 text-center max-w-xl mx-auto">
-        <h2 className="font-serif text-lg font-bold text-rose-950">Physical Room Not Found</h2>
-        <p className="text-xs text-rose-700">
+      <Card className="p-8 border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 space-y-4 text-center max-w-xl mx-auto">
+        <h2 className="font-serif text-lg font-bold text-rose-950 dark:text-rose-100">Physical Room Not Found</h2>
+        <p className="text-xs text-rose-700 dark:text-rose-300">
           The requested physical room ID could not be retrieved from inventory.
         </p>
         <Link to="/admin/rooms">
@@ -141,20 +141,20 @@ export default function AdminRoomImagesPage() {
       {/* Header & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-gold-700 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72] mb-1">
             <Link to="/admin/rooms" className="hover:underline">
               Rooms Inventory
             </Link>
             <span>/</span>
-            <span className="text-muted">Room {room.roomNumber} Gallery</span>
+            <span className="text-[#38444B] dark:text-[#CDD5D8]">Room {room.roomNumber} Gallery</span>
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">
+            <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
               Room {room.roomNumber} — {room.name}
             </h1>
             <Badge status={room.status} />
           </div>
-          <p className="text-muted text-xs mt-1">
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
             {room.roomType?.name ? `Category: ${room.roomType.name} • ` : ''}
             ₹{Number(room.pricePerNight).toLocaleString('en-IN')}/night • Max Occupancy: {room.maxOccupancy} Guests
           </p>
@@ -171,8 +171,8 @@ export default function AdminRoomImagesPage() {
         <div
           className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900/60'
           }`}
         >
           <span>{feedback.message}</span>

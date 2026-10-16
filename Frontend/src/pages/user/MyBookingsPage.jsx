@@ -305,14 +305,14 @@ export default function MyBookingsPage() {
                         <span
                           className={`text-[10px] font-bold px-2 py-0.5 rounded ${
                             booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
                               : booking.refundStatus === 'FAILED'
-                              ? 'bg-rose-100 text-rose-800'
-                              : 'bg-indigo-100 text-indigo-800'
+                              ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                              : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                           }`}
                         >
                           {booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
-                            ? `Refunded ${booking.refundAmount ? `₹${booking.refundAmount}` : ''}`
+                            ? `Refunded ${booking.refundAmount ? `₹${Number(booking.refundAmount).toLocaleString('en-IN')}` : ''}`
                             : booking.refundStatus === 'FAILED'
                             ? 'Refund Failed'
                             : 'Refund Processing'}

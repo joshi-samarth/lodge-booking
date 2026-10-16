@@ -269,21 +269,21 @@ export default function AdminRoomsPage() {
 
   if (isLodgeLoading) {
     return (
-      <Card className="p-12 text-center border-sand">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-        <p className="text-xs font-semibold text-muted">Loading lodge settings...</p>
+      <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading lodge settings...</p>
       </Card>
     );
   }
 
   if (!lodge) {
     return (
-      <Card className="p-8 border-amber-200 text-amber-900 space-y-4 text-center max-w-xl mx-auto bg-amber-50">
-        <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center mx-auto text-amber-700 font-bold text-xl">
+      <Card className="p-8 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 space-y-4 text-center max-w-xl mx-auto bg-amber-50 dark:bg-amber-950/40">
+        <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/60 rounded-full flex items-center justify-center mx-auto text-amber-700 dark:text-amber-300 font-bold text-xl">
           !
         </div>
-        <h2 className="font-serif text-lg font-bold text-amber-950">Lodge Setup Required</h2>
-        <p className="text-xs text-amber-800">
+        <h2 className="font-serif text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">Lodge Setup Required</h2>
+        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
           You must create or configure your lodge profile before managing physical rooms.
         </p>
         <Link to="/admin/lodge">
@@ -383,25 +383,25 @@ export default function AdminRoomsPage() {
 
       {/* Main Rooms Table/List */}
       {isRoomsLoading ? (
-        <Card className="p-12 text-center border-sand">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-          <p className="text-xs font-semibold text-muted">Loading rooms list...</p>
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading rooms list...</p>
         </Card>
       ) : isError ? (
-        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
+        <Card className="p-6 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40">
           <h3 className="font-bold text-base mb-1">Error Loading Rooms</h3>
           <p className="text-xs">{error?.response?.data?.message || 'Could not fetch rooms inventory.'}</p>
         </Card>
       ) : filteredRooms.length === 0 ? (
-        <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-forest-950 flex items-center justify-center mx-auto">
-            <DoorOpen className="w-6 h-6 text-forest-950" />
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
+            <DoorOpen className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
           </div>
           <div>
-            <h3 className="font-serif text-base font-bold text-forest-950">
+            <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               {rooms.length === 0 ? 'No Physical Rooms Added Yet' : 'No Rooms Match Filters'}
             </h3>
-            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto mt-1">
               {rooms.length === 0
                 ? 'Click "Add Physical Room" to add rooms 101, 102, etc. to your lodge inventory.'
                 : 'Try adjusting your search term or filter criteria.'}
@@ -687,7 +687,7 @@ export default function AdminRoomsPage() {
             />
           </fieldset>
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>

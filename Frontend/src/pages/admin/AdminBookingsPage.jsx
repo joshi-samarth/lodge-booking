@@ -69,8 +69,8 @@ export default function AdminBookingsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950">Reservation Management</h1>
-          <p className="text-xs text-muted">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">Reservation Management</h1>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
             Inspect customer bookings, review stay dates, and manage payment states.
           </p>
         </div>
@@ -79,7 +79,7 @@ export default function AdminBookingsPage() {
             type="button"
             variant="outline"
             onClick={() => refetch()}
-            className="text-xs py-2 px-3 border-sand inline-flex items-center gap-1.5"
+            className="text-xs py-2 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh List
           </Button>

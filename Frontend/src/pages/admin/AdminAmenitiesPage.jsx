@@ -249,7 +249,7 @@ export default function AdminAmenitiesPage() {
             error={errors.icon?.message}
             {...register('icon')}
           />
-          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>

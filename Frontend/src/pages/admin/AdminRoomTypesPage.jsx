@@ -103,8 +103,8 @@ export default function AdminRoomTypesPage() {
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950">Room Categories</h1>
-          <p className="text-xs text-muted mt-1">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Categories</h1>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
             Define categories for your physical rooms (e.g. Deluxe Suite, Standard Room, Mountain Cottage).
           </p>
         </div>
@@ -135,12 +135,12 @@ export default function AdminRoomTypesPage() {
       {isLoading ? (
         <AuthLoadingSpinner />
       ) : roomTypes.length === 0 ? (
-        <Card className="p-12 border-sand text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
-            <Tag className="w-6 h-6 text-gold-700" />
+        <Card className="p-12 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
+            <Tag className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
           </div>
-          <h3 className="font-serif font-bold text-forest-950 text-base">No room categories added yet</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto">
+          <h3 className="font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">No room categories added yet</h3>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto">
             Create room categories to classify your physical room inventory.
           </p>
           <Button type="button" variant="primary" onClick={openCreateModal} disabled={!lodgeId} className="text-xs">

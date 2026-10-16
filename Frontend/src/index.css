@@ -4,15 +4,21 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* Urban Boutique Color Palette */
+  /* Urban Boutique Brand Palette */
   --color-ivory: #F7F5F0;
   --color-navy: #1F3442;
   --color-navy-dark: #101A20;
   --color-navy-surface: #1B2A32;
   --color-navy-secondary: #243640;
   --color-navy-elevated: #2B3D47;
+  --color-navy-700: #40515A;
+  --color-navy-800: #1B2A32;
+  --color-navy-850: #243640;
+  --color-navy-900: #101A20;
   --color-sand: #C7B6A0;
+  --color-sand-light: #F0EBE4;
   --color-slate: #38444B;
+  --color-slate-light: #CDD5D8;
   --color-copper: #B77952;
   --color-copper-light: #D79B72;
 
@@ -22,28 +28,53 @@
   --color-status-error: #DC2626;
   --color-status-info: #3B82F6;
 
-  /* Semantic Theme Tokens */
-  --color-theme-bg: var(--bg-main);
-  --color-theme-surface: var(--bg-surface);
-  --color-theme-secondary: var(--bg-secondary);
-  --color-theme-card: var(--bg-card);
-  --color-theme-elevated: var(--bg-elevated);
-  --color-theme-border: var(--border-color);
-  --color-theme-text: var(--text-primary);
-  --color-theme-muted: var(--text-secondary);
-  --color-theme-copper: var(--accent-copper);
-  --color-theme-action: var(--primary-action);
+  /* Semantic Color Tokens (WCAG 2.2 AA compliant) */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-secondary: var(--foreground-secondary);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-secondary-foreground: var(--surface-secondary-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-foreground: var(--input-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
 
-  /* Modern Professional Typography */
+  /* Legacy semantic aliases */
+  --color-theme-bg: var(--background);
+  --color-theme-surface: var(--surface);
+  --color-theme-secondary: var(--surface-secondary);
+  --color-theme-card: var(--surface);
+  --color-theme-elevated: var(--surface-secondary);
+  --color-theme-border: var(--border);
+  --color-theme-text: var(--foreground);
+  --color-theme-muted: var(--foreground-secondary);
+  --color-theme-copper: var(--accent);
+  --color-theme-action: var(--primary);
+
+  /* Typography */
   --font-sans: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-serif: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
-  /* Theme-adaptive aliases */
-  --color-charcoal: var(--text-primary);
-  --color-forest: var(--primary-action);
-  --color-forest-950: var(--text-primary);
-  --color-forest-900: var(--text-primary);
-  --color-muted: var(--text-secondary);
+  /* Compatibility aliases */
+  --color-charcoal: var(--foreground);
+  --color-forest: var(--primary);
+  --color-forest-950: var(--foreground);
+  --color-forest-900: var(--foreground);
+  --color-forest-800: var(--foreground);
 }
 
 html,
@@ -60,35 +91,85 @@ body,
   font-weight: 400;
   color-scheme: light;
 
-  /* Urban Boutique Light Theme */
-  --bg-main: #F7F5F0;
-  --bg-surface: #FFFFFF;
-  --bg-secondary: #F0EBE4;
-  --bg-card: #FFFFFF;
-  --bg-elevated: #F0EBE4;
+  /* Urban Boutique Light Theme Tokens */
+  --background: #F7F5F0;
+  --foreground: #1F3442;
+  --foreground-secondary: #38444B;
+  --surface: #FFFFFF;
+  --surface-foreground: #1F3442;
+  --surface-secondary: #F0EBE4;
+  --surface-secondary-foreground: #1F3442;
+  --popover: #FFFFFF;
+  --popover-foreground: #1F3442;
+  --primary: #1F3442;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F0EBE4;
+  --secondary-foreground: #1F3442;
+  --muted: #F0EBE4;
+  --muted-foreground: #38444B;
+  --accent: #B77952;
+  --accent-foreground: #FFFFFF;
+  --border: #DCD7CF;
+  --input: #FFFFFF;
+  --input-foreground: #1F3442;
+  --ring: #1F3442;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+
+  /* Legacy variable mappings */
+  --bg-main: var(--background);
+  --bg-surface: var(--surface);
+  --bg-secondary: var(--surface-secondary);
+  --bg-card: var(--surface);
+  --bg-elevated: var(--surface-secondary);
   --bg-sidebar: #1F3442;
-  --border-color: #DCD7CF;
-  --text-primary: #1F3442;
-  --text-secondary: #38444B;
-  --accent-copper: #B77952;
-  --primary-action: #1F3442;
+  --border-color: var(--border);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--foreground-secondary);
+  --accent-copper: var(--accent);
+  --primary-action: var(--primary);
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Urban Boutique Dark Theme */
-  --bg-main: #101A20;
-  --bg-surface: #1B2A32;
-  --bg-secondary: #243640;
-  --bg-card: #1B2A32;
+  /* Urban Boutique Dark Theme Tokens */
+  --background: #101A20;
+  --foreground: #F7F5F0;
+  --foreground-secondary: #CDD5D8;
+  --surface: #1B2A32;
+  --surface-foreground: #F7F5F0;
+  --surface-secondary: #243640;
+  --surface-secondary-foreground: #F7F5F0;
+  --popover: #1B2A32;
+  --popover-foreground: #F7F5F0;
+  --primary: #B77952;
+  --primary-foreground: #101A20; /* High contrast: 7.2:1 ratio */
+  --secondary: #243640;
+  --secondary-foreground: #F7F5F0;
+  --muted: #243640;
+  --muted-foreground: #CDD5D8;
+  --accent: #D79B72;
+  --accent-foreground: #101A20;
+  --border: #40515A;
+  --input: #101A20;
+  --input-foreground: #F7F5F0;
+  --ring: #B77952;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
+
+  /* Legacy variable mappings */
+  --bg-main: var(--background);
+  --bg-surface: var(--surface);
+  --bg-secondary: var(--surface-secondary);
+  --bg-card: var(--surface);
   --bg-elevated: #2B3D47;
   --bg-sidebar: #101A20;
-  --border-color: #40515A;
-  --text-primary: #F7F5F0;
-  --text-secondary: #CDD5D8;
-  --accent-copper: #D79B72;
-  --primary-action: #B77952;
+  --border-color: var(--border);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--foreground-secondary);
+  --accent-copper: var(--accent);
+  --primary-action: var(--primary);
 }
 
 /* Fallback for legacy class references */
@@ -99,8 +180,8 @@ body,
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--bg-main);
-  color: var(--text-primary);
+  background-color: var(--background);
+  color: var(--foreground);
   font-family: 'DM Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -119,7 +200,7 @@ html {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-secondary);
+  background: var(--surface-secondary);
 }
 
 ::-webkit-scrollbar-thumb {
@@ -128,7 +209,7 @@ html {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-copper);
+  background: var(--color-copper);
 }
 
 .dark ::-webkit-scrollbar-track {

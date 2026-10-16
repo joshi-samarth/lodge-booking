@@ -13,17 +13,16 @@ import Textarea from '../../components/ui/Textarea.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
+import AmenitySelector from '../../components/amenities/AmenitySelector.jsx';
 import {
   ArrowLeft,
   Hotel,
   Sparkles,
   UploadCloud,
   X,
-  CheckCircle2,
   AlertCircle,
   Clock,
   MapPin,
-  ShieldCheck,
 } from 'lucide-react';
 
 const MAX_PHOTOS = 5;
@@ -45,16 +44,7 @@ export default function AdminLodgeCreatePage() {
   const [photoError, setPhotoError] = useState('');
   const [dragOver, setDragOver] = useState(false);
 
-  // 1. Check if a lodge already exists
-  const { data: lodgesData, isLoading: isLodgesLoading } = useQuery({
-    queryKey: ['admin-lodges'],
-    queryFn: () => lodgeApi.getAllLodges(),
-  });
-
-  const existingLodges = lodgesData?.data || [];
-  const alreadyHasLodge = existingLodges.length > 0;
-
-  // 2. Fetch All Global Amenities for multi-selection
+  // Fetch all global amenities
   const { data: amenitiesData, isLoading: isAmenitiesLoading } = useQuery({
     queryKey: ['amenities'],
     queryFn: () => amenityApi.getAllAmenities(),
@@ -100,19 +90,6 @@ export default function AdminLodgeCreatePage() {
     };
   }, [selectedPhotos]);
 
-  // Amenity toggle handler
-  const handleAmenityToggle = (amenityId) => {
-    if (selectedAmenityIds.includes(amenityId)) {
-      setValue(
-        'amenityIds',
-        selectedAmenityIds.filter((id) => id !== amenityId),
-        { shouldValidate: true }
-      );
-    } else {
-      setValue('amenityIds', [...selectedAmenityIds, amenityId], { shouldValidate: true });
-    }
-  };
-
   // Photo selection & validation
   const validateAndAddPhotos = (newFileList) => {
     setPhotoError('');
@@ -125,178 +102,149 @@ export default function AdminLodgeCreatePage() {
       return;
     }
 
-    const validNewItems = [];
-    let err = '';
-
+    const validNewPhotos = [];
     for (const file of filesArray) {
-      const ext = file.name.split('.').pop().toLowerCase();
-      const isValidMime =
-        ALLOWED_MIME_TYPES.includes(file.type.toLowerCase()) ||
-        ['jpeg', 'jpg', 'png', 'webp'].includes(ext);
-
-      if (!isValidMime) {
-        err = `"${file.name}" has an unsupported format. Allowed: JPEG, PNG, WebP.`;
-        break;
+      if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
+        setPhotoError(`"${file.name}" has an invalid file type. Only JPG, PNG, and WebP are allowed.`);
+        return;
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        err = `"${file.name}" exceeds the maximum size limit of 5 MB.`;
-        break;
+        setPhotoError(`"${file.name}" exceeds the 5 MB limit.`);
+        return;
       }
 
-      const isDuplicate = selectedPhotos.some(
-        (item) => item.file.name === file.name && item.file.size === file.size
-      );
-      if (isDuplicate) {
-        err = `"${file.name}" has already been selected.`;
-        break;
-      }
-
-      validNewItems.push({
-        id: `${file.name}-${file.size}-${Date.now()}-${Math.random()}`,
+      validNewPhotos.push({
+        id: `${file.name}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
         file,
         previewUrl: URL.createObjectURL(file),
       });
     }
 
-    if (err) {
-      setPhotoError(err);
-    } else {
-      setSelectedPhotos((prev) => [...prev, ...validNewItems]);
-    }
-
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
+    setSelectedPhotos((prev) => [...prev, ...validNewPhotos]);
   };
 
   const removePhoto = (idToRemove) => {
     setSelectedPhotos((prev) => {
-      const itemToRemove = prev.find((item) => item.id === idToRemove);
-      if (itemToRemove?.previewUrl) {
-        URL.revokeObjectURL(itemToRemove.previewUrl);
-      }
+      const target = prev.find((item) => item.id === idToRemove);
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((item) => item.id !== idToRemove);
     });
   };
 
-  // Safe Submission Flow
   const onSubmit = async (formData) => {
-    setIsSubmitting(true);
     setFeedback(null);
     setPartialFailure(null);
+    setIsSubmitting(true);
     setUploadProgress(0);
 
-    let createdLodge;
+    let createdLodge = null;
 
     try {
-      // Step 1: Create lodge with common amenities
-      const res = await lodgeApi.createLodge(formData);
-      createdLodge = res.data;
+      const lodgePayload = {
+        name: formData.name,
+        description: formData.description,
+        phone: formData.phone,
+        email: formData.email,
+        addressLine: formData.addressLine,
+        city: formData.city,
+        state: formData.state,
+        country: formData.country,
+        pincode: formData.pincode,
+        googleMapsUrl: formData.googleMapsUrl || null,
+        checkInTime: formData.checkInTime,
+        checkOutTime: formData.checkOutTime,
+        houseRules: formData.houseRules || null,
+      };
 
-      // Step 2: Upload common photos if any were selected
-      if (createdLodge?.id && selectedPhotos.length > 0) {
+      const res = await lodgeApi.createLodge(lodgePayload);
+      createdLodge = res?.data || res;
+      const lodgeId = createdLodge?.id;
+
+      if (!lodgeId) {
+        throw new Error('Lodge created but ID not returned from server.');
+      }
+
+      if (selectedAmenityIds.length > 0) {
         try {
-          const uploadFormData = new FormData();
-          selectedPhotos.forEach((item) => {
-            uploadFormData.append('images', item.file);
-          });
+          await lodgeApi.updateLodgeAmenities(lodgeId, selectedAmenityIds);
+        } catch {
+          // Log and continue with photo upload
+        }
+      }
 
-          await imageApi.uploadLodgeImages(createdLodge.id, uploadFormData, (progressEvent) => {
+      if (selectedPhotos.length > 0) {
+        try {
+          const filesToUpload = selectedPhotos.map((p) => p.file);
+          setUploadProgress(20);
+
+          await imageApi.uploadLodgeImages(lodgeId, filesToUpload, (progressEvent) => {
             if (progressEvent.total) {
-              const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-              setUploadProgress(pct);
+              const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+              setUploadProgress(percent);
             }
           });
         } catch (uploadErr) {
-          console.error('Lodge photo upload failed after lodge creation:', uploadErr);
-          const uploadErrMsg =
-            uploadErr.response?.data?.message || uploadErr.message || 'Photo upload encountered an error.';
-
-          queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+          const errorMsg =
+            uploadErr.response?.data?.message ||
+            uploadErr.message ||
+            'Failed to upload property photos.';
 
           setPartialFailure({
-            lodgeId: createdLodge.id,
+            lodgeId,
             lodgeName: createdLodge.name,
-            message: uploadErrMsg,
+            message: errorMsg,
           });
           setIsSubmitting(false);
           return;
         }
       }
 
-      // Invalidate relevant query caches
       queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
-      queryClient.invalidateQueries({ queryKey: ['lodge'] });
+      queryClient.invalidateQueries({ queryKey: ['lodges'] });
 
-      // Clean up object URLs
-      selectedPhotos.forEach((item) => {
-        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+      navigate('/admin/lodges', {
+        state: {
+          successMessage: `Lodge "${createdLodge.name}" created successfully with amenities and gallery photos!`,
+        },
       });
-
-      // Navigate back to overview page
-      navigate('/admin/lodges');
     } catch (err) {
-      const msg =
-        err?.response?.data?.message || err?.message || 'Failed to create lodge. Please check your entries.';
-      setFeedback({ type: 'danger', message: msg });
+      const errorMsg =
+        err.response?.data?.message ||
+        err.message ||
+        'An unexpected error occurred while creating the lodge.';
+      setFeedback({ type: 'danger', message: errorMsg });
       setIsSubmitting(false);
     }
   };
 
-  if (isLodgesLoading || isAmenitiesLoading) {
+  if (isAmenitiesLoading) {
     return <AuthLoadingSpinner />;
   }
 
-  // Prevent duplicate creation if single lodge policy applies
-  if (alreadyHasLodge) {
-    return (
-      <div className="max-w-2xl mx-auto py-12 font-sans">
-        <Card className="p-8 text-center border-sand dark:border-[#394940] bg-white dark:bg-[#202B26]">
-          <ShieldCheck className="w-12 h-12 text-forest-700 dark:text-[#6EAA8D] mx-auto mb-4" />
-          <h2 className="font-serif text-xl font-bold text-forest-950 dark:text-[#F4F1EA] mb-2">Primary Lodge Already Configured</h2>
-          <p className="text-muted dark:text-[#B8C4BB] text-xs leading-relaxed mb-6">
-            Your system operates on a single-property architecture, and <strong>{existingLodges[0].name}</strong> is currently active. You can manage or update existing property details directly.
-          </p>
-          <div className="flex justify-center gap-3">
-            <Link to="/admin/lodges">
-              <Button type="button" variant="outline">
-                View Lodge Overview
-              </Button>
-            </Link>
-            <Link to="/admin/lodge">
-              <Button type="button" variant="primary">
-                Edit Lodge Details
-              </Button>
-            </Link>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-sans">
-      {/* Top Breadcrumb & Header */}
+    <div className="max-w-4xl mx-auto space-y-8 font-sans pb-16">
+      {/* Page Header */}
       <div>
         <Link
           to="/admin/lodges"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted dark:text-[#B8C4BB] hover:text-forest-950 dark:hover:text-[#F4F1EA] transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Lodge Overview
+          Back to Lodges Overview
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-forest-950 dark:text-[#F4F1EA]">Add Property / Lodge</h1>
-            <p className="text-xs text-muted dark:text-[#B8C4BB] mt-1">
-              Initialize primary property details, location, check-in policies, common amenities, and photos.
+            <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
+              Create New Property
+            </h1>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
+              Add a physical lodge, define property-wide amenities, operating rules, and gallery images.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Global Alerts */}
       {feedback && (
         <Alert variant={feedback.type} onClose={() => setFeedback(null)}>
           {feedback.message}
@@ -305,9 +253,9 @@ export default function AdminLodgeCreatePage() {
 
       {/* Partial Failure Warning Banner */}
       {partialFailure && (
-        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 space-y-3">
+        <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 space-y-3">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-700 flex-shrink-0 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider">Partial Creation Notice</h4>
               <p className="text-xs mt-1">
@@ -333,12 +281,16 @@ export default function AdminLodgeCreatePage() {
       {/* Creation Form */}
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
         {/* Section 1: Property Identity & Contact */}
-        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
-            <Hotel className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            <Hotel className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 1 — Property Details & Contact</h2>
-              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Core identity and guest communication channels</p>
+              <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Section 1 — Property Details &amp; Contact
+              </h2>
+              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                Core identity and guest communication channels
+              </p>
             </div>
           </div>
 
@@ -383,12 +335,16 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 2: Address & Location */}
-        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
-            <MapPin className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            <MapPin className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 2 — Physical Address</h2>
-              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Complete location for guest navigability</p>
+              <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Section 2 — Physical Address
+              </h2>
+              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                Complete location for guest navigability
+              </p>
             </div>
           </div>
 
@@ -431,12 +387,16 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Section 3: Operating Policies & Check-in Times */}
-        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-sand dark:border-[#394940]">
-            <Clock className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            <Clock className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
             <div>
-              <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 3 — Check-In Policies & House Rules</h2>
-              <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Operating schedule and guidelines for guests</p>
+              <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Section 3 — Check-In Policies &amp; House Rules
+              </h2>
+              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                Operating schedule and guidelines for guests
+              </p>
             </div>
           </div>
 
@@ -457,7 +417,7 @@ export default function AdminLodgeCreatePage() {
           </div>
 
           <Textarea
-            label="House Rules & Guidelines"
+            label="House Rules &amp; Guidelines"
             placeholder="Quiet hours after 10 PM, no indoor smoking, pet policy..."
             rows={3}
             error={errors.houseRules?.message}
@@ -465,61 +425,48 @@ export default function AdminLodgeCreatePage() {
           />
         </Card>
 
-        {/* Section 4: Common Lodge Amenities (Part 6) */}
-        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center gap-2.5 pb-3 border-b border-border dark:border-navy-700">
-            <Sparkles className="w-5 h-5 text-copper" />
+        {/* Section 4: Common Lodge Amenities */}
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
+          <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            <Sparkles className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
             <div>
-              <h2 className="text-base font-bold text-navy dark:text-ivory">Section 4 — Common Lodge Amenities</h2>
-              <p className="text-[11px] text-slate dark:text-slate-light">
+              <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                Section 4 — Common Lodge Amenities
+              </h2>
+              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                 Property-wide amenities available to every physical room (e.g. Wi-Fi, Parking, Reception, Security)
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-            {amenities.map((amenity) => {
-              const isSelected = selectedAmenityIds.includes(amenity.id);
-              return (
-                <button
-                  key={amenity.id}
-                  type="button"
-                  onClick={() => handleAmenityToggle(amenity.id)}
-                  className={`flex items-center gap-2 p-2.5 rounded-lg border text-left text-xs transition-all ${isSelected
-                      ? 'border-navy dark:border-copper bg-navy/5 dark:bg-copper/10 text-navy dark:text-ivory font-semibold shadow-xs'
-                      : 'border-border dark:border-navy-700 hover:border-navy/40 text-slate dark:text-slate-light bg-white dark:bg-navy-800'
-                    }`}
-                >
-                  <div
-                    className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] ${isSelected
-                        ? 'border-navy dark:border-copper bg-navy dark:bg-copper text-white dark:text-navy-950'
-                        : 'border-border dark:border-navy-700 bg-white dark:bg-navy-800'
-                      }`}
-                  >
-                    {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                  </div>
-                  <span className="truncate">{amenity.name}</span>
-                </button>
-              );
-            })}
-          </div>
+          <AmenitySelector
+            amenities={amenities}
+            selectedIds={selectedAmenityIds}
+            onChange={(ids) => setValue('amenityIds', ids, { shouldValidate: true })}
+            gridCols="grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4"
+          />
         </Card>
 
-        {/* Section 5: Common Lodge Photos (Part 5) */}
-        <Card className="p-6 sm:p-8 border-sand dark:border-[#394940] bg-white dark:bg-[#202B26] space-y-6">
-          <div className="flex items-center justify-between pb-3 border-b border-sand dark:border-[#394940]">
+        {/* Section 5: Common Lodge Photos */}
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
             <div className="flex items-center gap-2.5">
-              <UploadCloud className="w-5 h-5 text-forest-800 dark:text-[#6EAA8D]" />
+              <UploadCloud className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
               <div>
-                <h2 className="font-serif text-base font-bold text-forest-950 dark:text-[#F4F1EA]">Section 5 — Property Gallery Photos</h2>
-                <p className="text-[11px] text-muted dark:text-[#B8C4BB]">Upload up to 5 photos (exterior, lobby, reception, grounds)</p>
+                <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                  Section 5 — Property Gallery Photos
+                </h2>
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                  Upload up to 5 photos (exterior, lobby, reception, grounds)
+                </p>
               </div>
             </div>
             <span
-              className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${selectedPhotos.length === MAX_PHOTOS
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                selectedPhotos.length === MAX_PHOTOS
                   ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
-                  : 'bg-forest-950/5 dark:bg-[#151D1A] text-forest-800 dark:text-[#6EAA8D] border-sand dark:border-[#394940]'
-                }`}
+                  : 'bg-[#F7F5F0] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] border-[#DCD7CF] dark:border-[#40515A]'
+              }`}
             >
               {selectedPhotos.length} / {MAX_PHOTOS} Photos Selected
             </span>
@@ -542,12 +489,13 @@ export default function AdminLodgeCreatePage() {
                 fileInputRef.current?.click();
               }
             }}
-            className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${selectedPhotos.length >= MAX_PHOTOS
-                ? 'opacity-60 cursor-not-allowed border-sand dark:border-[#394940] bg-sand/10 dark:bg-[#151D1A]/50'
+            className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-all ${
+              selectedPhotos.length >= MAX_PHOTOS
+                ? 'opacity-60 cursor-not-allowed border-[#DCD7CF] dark:border-[#40515A] bg-[#F7F5F0]/50 dark:bg-[#101A20]/50'
                 : dragOver
-                  ? 'border-forest-800 dark:border-[#6EAA8D] bg-forest-950/5 dark:bg-[#151D1A] scale-[0.99]'
-                  : 'border-sand dark:border-[#394940] hover:border-forest-700/60 bg-white dark:bg-[#151D1A] hover:bg-forest-950/[0.02]'
-              }`}
+                ? 'border-[#B77952] dark:border-[#D79B72] bg-[#B77952]/10 dark:bg-[#B77952]/20 scale-[0.99]'
+                : 'border-[#DCD7CF] dark:border-[#40515A] hover:border-[#B77952] bg-white dark:bg-[#101A20]'
+            }`}
           >
             <input
               ref={fileInputRef}
@@ -560,27 +508,27 @@ export default function AdminLodgeCreatePage() {
               className="hidden"
               disabled={selectedPhotos.length >= MAX_PHOTOS || isSubmitting}
             />
-            <div className="w-10 h-10 rounded-xl bg-forest-950/5 dark:bg-[#202B26] text-forest-800 dark:text-[#6EAA8D] flex items-center justify-center mx-auto mb-2.5">
+            <div className="w-10 h-10 rounded-xl bg-[#F7F5F0] dark:bg-[#1B2A32] text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto mb-2.5">
               <UploadCloud className="w-5 h-5" />
             </div>
-            <p className="text-xs font-bold text-charcoal dark:text-[#F4F1EA]">
+            <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               {selectedPhotos.length >= MAX_PHOTOS
                 ? 'Maximum 5 photos selected'
                 : 'Click to browse or drag and drop property photos'}
             </p>
-            <p className="text-[11px] text-muted dark:text-[#B8C4BB] mt-1">
+            <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-1">
               Supports JPEG, PNG, WebP up to 5 MB each
             </p>
           </div>
 
           {/* Error Message */}
           {photoError && (
-            <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs font-medium text-rose-800 flex items-center justify-between">
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg text-xs font-medium text-rose-800 dark:text-rose-200 flex items-center justify-between">
               <span>{photoError}</span>
               <button
                 type="button"
                 onClick={() => setPhotoError('')}
-                className="text-rose-600 hover:text-rose-900"
+                className="text-rose-600 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-100"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -594,26 +542,26 @@ export default function AdminLodgeCreatePage() {
                 {selectedPhotos.map((item, idx) => (
                   <div
                     key={item.id}
-                    className="relative group rounded-lg overflow-hidden border border-sand bg-sand/20 aspect-square shadow-2xs"
+                    className="relative group rounded-lg overflow-hidden border border-[#DCD7CF] dark:border-[#40515A] bg-[#F7F5F0] dark:bg-[#101A20] aspect-square shadow-2xs"
                   >
                     <img
                       src={item.previewUrl}
                       alt={item.file.name}
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute top-1 left-1 bg-forest-950/80 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                    <div className="absolute top-1 left-1 bg-[#1F3442]/90 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
                       #{idx + 1}
                     </div>
                     <button
                       type="button"
                       onClick={() => removePhoto(item.id)}
                       disabled={isSubmitting}
-                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-forest-950/80 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-xs"
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#1F3442]/90 hover:bg-rose-600 text-white flex items-center justify-center transition-colors shadow-xs"
                       title="Remove photo"
                     >
                       <X className="w-3 h-3" />
                     </button>
-                    <div className="absolute bottom-0 inset-x-0 bg-forest-950/80 text-ivory text-[9px] px-1.5 py-0.5 truncate font-mono">
+                    <div className="absolute bottom-0 inset-x-0 bg-[#1F3442]/90 text-[#F7F5F0] text-[9px] px-1.5 py-0.5 truncate font-mono">
                       {(item.file.size / (1024 * 1024)).toFixed(2)} MB
                     </div>
                   </div>
@@ -622,16 +570,16 @@ export default function AdminLodgeCreatePage() {
             </div>
           )}
 
-          {/* Upload Progress Bar during submission */}
+          {/* Upload Progress Bar */}
           {isSubmitting && selectedPhotos.length > 0 && (
             <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs font-semibold text-forest-800">
-                <span>Uploading property photos to Cloudinary...</span>
+              <div className="flex justify-between text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+                <span>Uploading property photos...</span>
                 <span>{uploadProgress}%</span>
               </div>
-              <div className="w-full bg-sand/40 h-2 rounded-full overflow-hidden">
+              <div className="w-full bg-[#DCD7CF] dark:bg-[#40515A] h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-forest-800 h-full transition-all duration-200 rounded-full"
+                  className="bg-[#B77952] h-full transition-all duration-200 rounded-full"
                   style={{ width: `${uploadProgress}%` }}
                 />
               </div>
@@ -640,7 +588,7 @@ export default function AdminLodgeCreatePage() {
         </Card>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-end gap-3 pt-4 border-t border-sand">
+        <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
           <Button
             type="button"
             variant="outline"

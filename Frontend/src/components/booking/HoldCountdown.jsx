@@ -1,8 +1,16 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Badge from '../ui/Badge.jsx';
-import { AlertTriangle, Clock } from 'lucide-react';
+import Button from '../ui/Button.jsx';
+import { AlertTriangle, Clock, RefreshCw } from 'lucide-react';
 
-export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying = false }) {
+export default function HoldCountdown({
+  expiresAt,
+  onExpire = null,
+  isVerifying = false,
+  onCheckAvailabilityAgain = null,
+}) {
+  const navigate = useNavigate();
   const [timeLeftMs, setTimeLeftMs] = useState(0);
 
   useEffect(() => {
@@ -34,14 +42,48 @@ export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying 
 
   const formattedTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
 
+  const handleCheckAvailability = () => {
+    if (onCheckAvailabilityAgain) {
+      onCheckAvailabilityAgain();
+    } else {
+      navigate('/rooms');
+    }
+  };
+
+  // Distinct verification/reconciliation state when payment is in flight at expiration boundary
+  if (isVerifying) {
+    return (
+      <div className="p-3.5 bg-blue-50 dark:bg-blue-950/30 border border-blue-300 dark:border-blue-700 rounded-xl text-xs font-semibold text-blue-900 dark:text-blue-200 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <RefreshCw className="w-4 h-4 animate-spin text-blue-600 flex-shrink-0" />
+          <div>
+            <p className="font-bold text-xs">Payment verification in progress...</p>
+            <p className="text-[11px] opacity-85">Reconciling with payment gateway. Please do not close or refresh this window.</p>
+          </div>
+        </div>
+        <Badge variant="outline" className="border-blue-400 text-blue-700 dark:text-blue-300">Verifying</Badge>
+      </div>
+    );
+  }
+
   if (isExpired) {
     return (
-      <div className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-semibold text-red-800 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5">
-          <AlertTriangle className="w-4 h-4 text-red-600" />
-          <span>Reservation hold expired ({formattedTime})</span>
-        </span>
-        <Badge variant="danger">Expired</Badge>
+      <div className="p-4 bg-red-50 dark:bg-red-950/30 border border-red-300 dark:border-red-800 rounded-xl text-xs font-semibold text-red-900 dark:text-red-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0" />
+          <div>
+            <p className="font-bold text-sm">Your room hold has expired. Please check availability again.</p>
+            <p className="text-[11px] opacity-85">Rooms are no longer reserved and have been released back to general availability.</p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={handleCheckAvailability}
+          className="whitespace-nowrap py-2 px-3.5 text-xs font-bold border-red-300 dark:border-red-700 text-red-800 dark:text-red-200 hover:bg-red-100 dark:hover:bg-red-900/40"
+        >
+          Check Availability Again
+        </Button>
       </div>
     );
   }
@@ -60,7 +102,7 @@ export default function HoldCountdown({ expiresAt, onExpire = null, isVerifying 
         <Clock className="w-4 h-4 flex-shrink-0" />
         <div>
           <p className="font-bold text-xs">
-            {isUrgent ? 'Hold expiring soon!' : 'Temporary Reservation Hold Active'}
+            {`Room held for ${formattedTime}`}
           </p>
           <p className="text-[11px] opacity-85">
             Complete Razorpay payment to lock in your physical room reservation.

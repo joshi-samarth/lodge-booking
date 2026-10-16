@@ -12,7 +12,8 @@ import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
-import { Check, ArrowLeft, Camera } from 'lucide-react';
+import AmenitySelector from '../../components/amenities/AmenitySelector.jsx';
+import { ArrowLeft, Camera, ExternalLink } from 'lucide-react';
 
 export default function AdminLodgePage() {
   const queryClient = useQueryClient();
@@ -123,13 +124,6 @@ export default function AdminLodgePage() {
     saveLodgeMutation.mutate(formData);
   };
 
-  const handleAmenityToggle = (id) => {
-    setUserSelectedAmenityIds((prev) => {
-      const current = prev ?? [];
-      return current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
-    });
-  };
-
   const handleSaveAmenities = () => {
     if (!lodgeId || isLodgeAmenitiesLoading) return;
     setFeedback(null);
@@ -148,15 +142,15 @@ export default function AdminLodgePage() {
       <div>
         <Link
           to="/admin/lodges"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-forest-950 transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           Back to Lodges Overview
         </Link>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-forest-950">Lodge Information</h1>
-            <p className="text-xs text-muted mt-1">
+            <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">Lodge Information</h1>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
               {primaryLodge
                 ? 'View and update property details, contact info, check-in/out times, and property amenities.'
                 : 'Initialize property details for your lodge.'}
@@ -186,9 +180,11 @@ export default function AdminLodgePage() {
       )}
 
       {/* Lodge Details Form */}
-      <Card className="p-6 sm:p-8 border-sand">
+      <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <h2 className="font-serif text-base font-bold text-forest-950 pb-2 border-b border-sand">Basic Details & Contact</h2>
+          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            Basic Details &amp; Contact
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Input
@@ -241,7 +237,9 @@ export default function AdminLodgePage() {
             {...register('description')}
           />
 
-          <h2 className="font-serif text-base font-bold text-forest-950 pt-4 pb-2 border-b border-sand">Address & Location</h2>
+          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pt-4 pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            Address &amp; Location
+          </h2>
 
           <Input
             label="Address Line *"
@@ -265,7 +263,7 @@ export default function AdminLodgePage() {
               error={errors.googleMapsUrl?.message}
               {...register('googleMapsUrl')}
             />
-            <p className="text-[11px] text-muted">
+            <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
               Open Google Maps, find your lodge, click Share, then Copy Link.
             </p>
             {primaryLodge?.googleMapsUrl && (
@@ -274,18 +272,18 @@ export default function AdminLodgePage() {
                   href={primaryLodge.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center text-xs font-semibold text-gold-700 hover:underline gap-1"
+                  className="inline-flex items-center text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline gap-1"
                 >
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-                  </svg>
+                  <ExternalLink className="w-3.5 h-3.5" />
                   Open Saved Location in Google Maps
                 </a>
               </div>
             )}
           </div>
 
-          <h2 className="font-serif text-base font-bold text-forest-950 pt-4 pb-2 border-b border-sand">House Rules</h2>
+          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pt-4 pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
+            House Rules
+          </h2>
 
           <Textarea
             label="House Rules (Optional)"
@@ -308,48 +306,24 @@ export default function AdminLodgePage() {
         </form>
       </Card>
 
-      {/* Lodge Property-Wide Amenities Section */}
+      {/* Lodge Property-Wide Amenities Section (Reference Bug Fixed) */}
       {primaryLodge && (
-        <Card className="p-6 sm:p-8 border-sand space-y-6">
+        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div>
-            <h2 className="font-serif text-base font-bold text-forest-950">Property-Wide Amenities</h2>
-            <p className="text-xs text-muted mt-1">
-              Select amenities provided property-wide (e.g. Free Parking, Lounge Wi-Fi, Garden).
+            <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+              Property-Wide Amenities
+            </h2>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
+              Select amenities provided property-wide (e.g. Free Parking, High-Speed Wi-Fi, Swimming Pool, Power Backup).
             </p>
           </div>
 
-          {allAmenities.length === 0 ? (
-            <p className="text-xs text-muted py-4">No global amenities created yet.</p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {allAmenities.map((amenity) => {
-                const isSelected = selectedAmenityIds.includes(amenity.id);
-                return (
-                  <button
-                    key={amenity.id}
-                    type="button"
-                    onClick={() => handleAmenityToggle(amenity.id)}
-                    className={`flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs font-semibold transition-all ${
-                      isSelected
-                        ? 'bg-gold-50 border-gold-300 text-gold-950 shadow-xs'
-                        : 'bg-white border-sand text-charcoal hover:border-gold-300'
-                    }`}
-                  >
-                    <div
-                      className={`w-5 h-5 rounded-md flex items-center justify-center border text-xs ${
-                        isSelected
-                          ? 'bg-gold-600 border-gold-600 text-white'
-                          : 'bg-white border-sand'
-                      }`}
-                    >
-                      {isSelected && <Check className="w-3.5 h-3.5" />}
-                    </div>
-                    <span className="truncate">{amenity.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          <AmenitySelector
+            amenities={allAmenities}
+            selectedIds={selectedAmenityIds}
+            onChange={setUserSelectedAmenityIds}
+            disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
+          />
 
           <div className="flex justify-end pt-2">
             <Button
@@ -368,4 +342,3 @@ export default function AdminLodgePage() {
     </div>
   );
 }
-

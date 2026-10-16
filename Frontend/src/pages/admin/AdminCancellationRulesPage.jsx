@@ -164,9 +164,9 @@ export default function AdminCancellationRulesPage() {
 
   if (isLodgeLoading) {
     return (
-      <Card className="p-12 text-center border-sand">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-        <p className="text-xs font-semibold text-muted">Loading lodge policy settings...</p>
+      <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading lodge policy settings...</p>
       </Card>
     );
   }
@@ -176,8 +176,8 @@ export default function AdminCancellationRulesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Cancellation Policy & Refund Rules</h1>
-          <p className="text-muted text-xs mt-1">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Cancellation Policy & Refund Rules</h1>
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
             Configure tiered refund percentages based on notice duration before guest check-in.
           </p>
         </div>
@@ -194,8 +194,8 @@ export default function AdminCancellationRulesPage() {
         <div
           className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800/60'
+              : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-900/60'
           }`}
         >
           <span>{feedback.message}</span>
@@ -211,23 +211,23 @@ export default function AdminCancellationRulesPage() {
 
       {/* Rules Table / Cards */}
       {isRulesLoading ? (
-        <Card className="p-12 text-center border-sand">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-          <p className="text-xs font-semibold text-muted">Loading cancellation rules...</p>
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading cancellation rules...</p>
         </Card>
       ) : isError ? (
-        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
+        <Card className="p-6 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40">
           <h3 className="font-bold text-base mb-1">Error Loading Rules</h3>
           <p className="text-xs">{error?.response?.data?.message || 'Could not fetch cancellation rules.'}</p>
         </Card>
       ) : sortedRules.length === 0 ? (
-        <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
-            <FileText className="w-6 h-6 text-gold-700" />
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
+            <FileText className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
           </div>
           <div>
-            <h3 className="font-serif text-base font-bold text-forest-950">No Cancellation Rules Configured</h3>
-            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
+            <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Cancellation Rules Configured</h3>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto mt-1">
               Add refund percentage rules based on minimum notice hours prior to check-in (e.g. 168 hrs = 100% refund, 24 hrs = 50% refund).
             </p>
           </div>
@@ -385,7 +385,7 @@ export default function AdminCancellationRulesPage() {
             {...register('refundPercentage')}
           />
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-sand">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>

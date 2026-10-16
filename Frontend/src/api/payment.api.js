@@ -20,6 +20,15 @@ export const paymentApi = {
   },
 
   /**
+   * Report payment failure to release booking hold promptly (POST /payments/failure)
+   * @param {Object} data { razorpay_order_id, error_description }
+   */
+  async recordPaymentFailure(data) {
+    const response = await apiClient.post('/payments/failure', data);
+    return response.data;
+  },
+
+  /**
    * Process admin refund via Razorpay & update ledger (POST /admin/bookings/:bookingId/refund)
    * @param {string} bookingId
    * @param {Object} data { amount, reason }

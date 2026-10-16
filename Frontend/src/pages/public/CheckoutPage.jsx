@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useBooking } from '../../hooks/useBooking.js';
 import { bookingApi } from '../../api/booking.api.js';
@@ -26,6 +26,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAuth();
   const {
     selectedRooms,
@@ -67,6 +68,7 @@ export default function CheckoutPage() {
   const [flowState, setFlowState] = useState('REVIEW');
   const [isCreatingHold, setIsCreatingHold] = useState(false);
   const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
+  const [isHoldExpired, setIsHoldExpired] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   // Persisted idempotency key for booking creation retries
@@ -265,10 +267,21 @@ export default function CheckoutPage() {
       };
 
       const razorpayInstance = new window.Razorpay(options);
-      razorpayInstance.on('payment.failed', function (response) {
-        setErrorMessage(response.error?.description || 'Payment transaction failed');
+      razorpayInstance.on('payment.failed', async function (response) {
+        const errorDesc = response.error?.description || 'Payment transaction failed';
+        setErrorMessage(errorDesc);
         setFlowState('FAILED');
         setIsOpeningCheckout(false);
+        try {
+          await paymentApi.recordPaymentFailure({
+            razorpay_order_id: response.error?.metadata?.order_id || order.razorpayOrderId,
+            error_description: errorDesc,
+          });
+          queryClient.invalidateQueries({ queryKey: ['public-room-availability'] });
+          queryClient.invalidateQueries({ queryKey: ['availability'] });
+        } catch {
+          // Ignore network errors reporting failure
+        }
       });
 
       razorpayInstance.open();
@@ -373,9 +386,18 @@ export default function CheckoutPage() {
               expiresAt={createdBooking.expiresAt}
               isVerifying={flowState === 'VERIFYING'}
               onExpire={() => {
+                setIsHoldExpired(true);
+                queryClient.invalidateQueries({ queryKey: ['public-room-availability'] });
+                queryClient.invalidateQueries({ queryKey: ['availability'] });
                 if (flowState !== 'VERIFYING') {
-                  setErrorMessage('Your reservation hold timer has expired. Please create a new search.');
+                  setErrorMessage('Your room hold has expired. Please check availability again.');
                 }
+              }}
+              onCheckAvailabilityAgain={() => {
+                clearRoomSelection();
+                queryClient.invalidateQueries({ queryKey: ['public-room-availability'] });
+                queryClient.invalidateQueries({ queryKey: ['availability'] });
+                navigate('/rooms');
               }}
             />
           )}
@@ -514,10 +536,14 @@ export default function CheckoutPage() {
                   type="button"
                   variant="primary"
                   onClick={handleLaunchRazorpay}
-                  disabled={isOpeningCheckout}
+                  disabled={isOpeningCheckout || isHoldExpired}
                   className="w-full py-3.5 text-xs font-bold uppercase tracking-wider shadow-sm"
                 >
-                  {isOpeningCheckout ? 'Launching Gateway...' : `Pay ${formatCurrency(authoritativeTotal)} via Razorpay →`}
+                  {isOpeningCheckout
+                    ? 'Launching Gateway...'
+                    : isHoldExpired
+                    ? 'Hold Expired'
+                    : `Pay ${formatCurrency(authoritativeTotal)} via Razorpay →`}
                 </Button>
               )}
             </Card>

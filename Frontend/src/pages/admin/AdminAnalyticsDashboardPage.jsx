@@ -136,7 +136,7 @@ export default function AdminAnalyticsDashboardPage() {
               variant="outline"
               size="sm"
               onClick={handleRefreshAll}
-              className="border-rose-300 text-rose-800 bg-white"
+              className="border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200 bg-white dark:bg-rose-950/60 hover:bg-rose-50 dark:hover:bg-rose-900/40"
             >
               Retry Failed Requests
             </Button>
