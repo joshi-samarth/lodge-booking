@@ -48,6 +48,27 @@ export class PaymentController {
   }
 
   /**
+   * POST /payments/failure
+   * Safely release hold and mark payment failed upon definitive payment failure
+   */
+  async recordPaymentFailure(req, res, next) {
+    try {
+      const { razorpay_order_id, error_description } = req.body;
+      const result = await paymentService.recordPaymentFailure({
+        providerOrderId: razorpay_order_id,
+        errorDescription: error_description,
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  }
+
+  /**
    * POST /webhooks/razorpay
    * Public webhook endpoint for Razorpay payment/refund notifications
    */

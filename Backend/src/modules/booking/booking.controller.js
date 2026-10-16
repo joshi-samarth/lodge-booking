@@ -71,7 +71,12 @@ export class BookingController {
    */
   cancelBooking = asyncHandler(async (req, res) => {
     const reason = req.body ? req.body.reason : undefined;
-    const result = await bookingService.cancelBooking(req.user, req.params.bookingId, reason);
+    const clientAmount = req.body
+      ? req.body.amount !== undefined
+        ? req.body.amount
+        : req.body.refundAmount
+      : undefined;
+    const result = await bookingService.cancelBooking(req.user, req.params.bookingId, reason, clientAmount);
 
     res.status(200).json({
       success: true,

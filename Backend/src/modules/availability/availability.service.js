@@ -79,10 +79,7 @@ export class AvailabilityService {
               { status: { in: ["CONFIRMED", "COMPLETED"] } },
               {
                 status: "PENDING",
-                OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gt: new Date() } },
-                ],
+                expiresAt: { gt: new Date() },
               },
             ],
           },

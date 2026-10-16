@@ -80,10 +80,7 @@ export class RoomBlockService {
               { status: { in: ["CONFIRMED", "COMPLETED"] } },
               {
                 status: "PENDING",
-                OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gt: now } },
-                ],
+                expiresAt: { gt: now },
               },
             ],
           },
@@ -172,10 +169,7 @@ export class RoomBlockService {
               { status: { in: ["CONFIRMED", "COMPLETED"] } },
               {
                 status: "PENDING",
-                OR: [
-                  { expiresAt: null },
-                  { expiresAt: { gt: now } },
-                ],
+                expiresAt: { gt: now },
               },
             ],
           },

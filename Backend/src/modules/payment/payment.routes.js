@@ -28,6 +28,17 @@ paymentRouter.post(
 );
 
 /**
+ * @route POST /payments/failure
+ * @desc Record definitive payment failure and release unpaid hold promptly
+ * @access Private (Authenticated CUSTOMER)
+ */
+paymentRouter.post(
+  "/failure",
+  authenticate,
+  paymentController.recordPaymentFailure
+);
+
+/**
  * @route POST /webhooks/razorpay
  * @desc Razorpay webhook listener for payment/refund events
  * @access Public (Signature verified via rawBody)

@@ -1,0 +1,363 @@
+import { test, describe, before, after } from "node:test";
+import assert from "node:assert/strict";
+import supertest from "supertest";
+import app from "../src/app.js";
+import { prisma } from "../src/config/prisma.js";
+import argon2 from "argon2";
+import { generateAccessToken } from "../src/utils/token.js";
+import { bookingService } from "../src/modules/booking/booking.service.js";
+import { razorpayClient } from "../src/modules/payment/payment.service.js";
+
+const request = supertest(app);
+
+describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
+  let adminUser;
+  let adminToken;
+  let customer1;
+  let customer1Token;
+  let customer2;
+  let customer2Token;
+  let lodge;
+  let roomType;
+  let room1;
+  let room2;
+
+  before(async () => {
+    const hash = await argon2.hash("Password123!");
+
+    // Clean up any existing test records for these emails
+    await prisma.user.deleteMany({
+      where: { email: { in: ["b19.admin@example.com", "b19.cust1@example.com", "b19.cust2@example.com"] } },
+    });
+
+    adminUser = await prisma.user.create({
+      data: {
+        name: "B19 Admin",
+        email: "b19.admin@example.com",
+        passwordHash: hash,
+        role: "ADMIN",
+        emailVerified: true,
+      },
+    });
+    adminToken = generateAccessToken({ sub: adminUser.id, role: adminUser.role });
+
+    customer1 = await prisma.user.create({
+      data: {
+        name: "B19 Customer 1",
+        email: "b19.cust1@example.com",
+        passwordHash: hash,
+        role: "CUSTOMER",
+        emailVerified: true,
+      },
+    });
+    customer1Token = generateAccessToken({ sub: customer1.id, role: customer1.role });
+
+    customer2 = await prisma.user.create({
+      data: {
+        name: "B19 Customer 2",
+        email: "b19.cust2@example.com",
+        passwordHash: hash,
+        role: "CUSTOMER",
+        emailVerified: true,
+      },
+    });
+    customer2Token = generateAccessToken({ sub: customer2.id, role: customer2.role });
+
+    lodge = await prisma.lodge.create({
+      data: {
+        name: "B19 Heritage Inn",
+        description: "Boutique test lodge for refund verification",
+        phone: "+919876543999",
+        email: "heritage@lodge.com",
+        addressLine: "456 Palace Road",
+        city: "Jaipur",
+        state: "Rajasthan",
+        country: "India",
+        pincode: "302001",
+        checkInTime: "14:00",
+        checkOutTime: "11:00",
+      },
+    });
+
+    // Create restrictive customer cancellation rules:
+    // >= 48 hours -> 100%
+    // >= 24 hours -> 50%
+    // < 24 hours  -> 0%
+    await prisma.cancellationRule.createMany({
+      data: [
+        { lodgeId: lodge.id, minHoursBeforeCheckIn: 48, refundPercentage: 100 },
+        { lodgeId: lodge.id, minHoursBeforeCheckIn: 24, refundPercentage: 50 },
+      ],
+    });
+
+    roomType = await prisma.roomType.create({
+      data: {
+        lodgeId: lodge.id,
+        name: "Deluxe Suite B19",
+        slug: `deluxe-suite-b19-${Date.now()}`,
+        basePrice: 5000,
+        maxOccupancy: 2,
+      },
+    });
+
+    room1 = await prisma.room.create({
+      data: {
+        lodgeId: lodge.id,
+        roomTypeId: roomType.id,
+        roomNumber: "1901",
+        name: "Heritage Room 1901",
+        floor: 1,
+        pricePerNight: 5000,
+        maxAdults: 2,
+        maxChildren: 1,
+        status: "AVAILABLE",
+      },
+    });
+
+    room2 = await prisma.room.create({
+      data: {
+        lodgeId: lodge.id,
+        roomTypeId: roomType.id,
+        roomNumber: "1902",
+        name: "Heritage Room 1902",
+        floor: 1,
+        pricePerNight: 5000,
+        maxAdults: 2,
+        maxChildren: 1,
+        status: "AVAILABLE",
+      },
+    });
+  });
+
+  after(async () => {
+    await prisma.refund.deleteMany({ where: { payment: { booking: { contactEmail: "b19.cust1@example.com" } } } });
+    await prisma.payment.deleteMany({ where: { booking: { contactEmail: "b19.cust1@example.com" } } });
+    await prisma.bookingRoom.deleteMany({ where: { booking: { contactEmail: "b19.cust1@example.com" } } });
+    await prisma.booking.deleteMany({ where: { contactEmail: "b19.cust1@example.com" } });
+
+    await prisma.room.deleteMany({ where: { lodgeId: lodge.id } });
+    await prisma.roomType.deleteMany({ where: { id: roomType.id } });
+    await prisma.cancellationRule.deleteMany({ where: { lodgeId: lodge.id } });
+    await prisma.lodge.deleteMany({ where: { id: lodge.id } });
+    await prisma.user.deleteMany({ where: { email: { in: ["b19.admin@example.com", "b19.cust1@example.com", "b19.cust2@example.com"] } } });
+    await prisma.$disconnect();
+  });
+
+  async function createConfirmedPaidBooking(checkIn, checkOut, targetRoom = room1) {
+    const bookRes = await request
+      .post("/bookings")
+      .set("Authorization", `Bearer ${customer1Token}`)
+      .send({
+        checkInDate: checkIn,
+        checkOutDate: checkOut,
+        rooms: [{ roomId: targetRoom.id, adults: 2, children: 0 }],
+        contactName: "B19 Customer",
+        contactEmail: "b19.cust1@example.com",
+        contactPhone: "+919876543210",
+      });
+
+    assert.equal(bookRes.status, 201);
+    const booking = bookRes.body.data;
+
+    const orderRes = await request
+      .post(`/bookings/${booking.id}/payment-order`)
+      .set("Authorization", `Bearer ${customer1Token}`);
+    assert.equal(orderRes.status, 201);
+
+    const providerOrderId = orderRes.body.data.razorpayOrderId;
+    const providerPaymentId = `pay_test_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+
+    const verifyRes = await request
+      .post("/payments/verify")
+      .set("Authorization", `Bearer ${customer1Token}`)
+      .send({
+        razorpay_order_id: providerOrderId,
+        razorpay_payment_id: providerPaymentId,
+        razorpay_signature: "mock_test_signature",
+      });
+    assert.equal(verifyRes.status, 200);
+
+    return booking;
+  }
+
+  // ── 1. Admin Preview ignores restrictive policy ───────────────────────────
+  test("1. Admin Cancellation Preview: Entitles 100% full refund even within customer 0% cutoff", async () => {
+    // Check-in tomorrow (within 24 hours -> customer gets 0%)
+    const tomorrow = new Date(Date.now() + 12 * 60 * 60 * 1000);
+    const checkIn = tomorrow.toISOString().split("T")[0];
+    const dayAfter = new Date(Date.now() + 36 * 60 * 60 * 1000);
+    const checkOut = dayAfter.toISOString().split("T")[0];
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    // Customer preview gets 0% refund
+    const custPrev = await request
+      .get(`/bookings/${booking.id}/cancellation-preview`)
+      .set("Authorization", `Bearer ${customer1Token}`);
+    assert.equal(custPrev.status, 200);
+    assert.equal(custPrev.body.data.refundPercentage, 0);
+    assert.equal(custPrev.body.data.estimatedRefundAmount, 0);
+
+    // Admin preview gets 100% FULL REFUND entitlement
+    const adminPrev = await request
+      .get(`/bookings/${booking.id}/cancellation-preview`)
+      .set("Authorization", `Bearer ${adminToken}`);
+    assert.equal(adminPrev.status, 200);
+    assert.equal(adminPrev.body.data.refundPercentage, 100);
+    assert.equal(adminPrev.body.data.refundEntitlement, "FULL_REFUND");
+    assert.equal(adminPrev.body.data.cancellationActor, "ADMIN");
+    assert.equal(adminPrev.body.data.estimatedRefundAmount, 5000);
+  });
+
+  // ── 2. Admin Cancellation creates pending unfulfilled obligation ────────────
+  test("2. Admin Cancellation: Cancels booking and creates unfulfilled PENDING refund without automatic Razorpay dispatch", async () => {
+    const tomorrow = new Date(Date.now() + 12 * 60 * 60 * 1000);
+    const checkIn = tomorrow.toISOString().split("T")[0];
+    const dayAfter = new Date(Date.now() + 36 * 60 * 60 * 1000);
+    const checkOut = dayAfter.toISOString().split("T")[0];
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room2);
+
+    // Admin cancels booking
+    const cancelRes = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Lodge maintenance emergency" });
+
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.body.data.status, "CANCELLED");
+    assert.equal(cancelRes.body.data.cancellationActor, "ADMIN");
+    assert.equal(cancelRes.body.data.refundPercentage, 100);
+    assert.equal(cancelRes.body.data.estimatedRefundAmount, 5000);
+
+    // Verify refund in database: Status is PENDING with NO providerRefundId (awaiting admin explicit initiation)
+    const refund = await prisma.refund.findFirst({
+      where: { payment: { bookingId: booking.id } },
+    });
+    assert.ok(refund);
+    assert.equal(refund.status, "PENDING");
+    assert.equal(refund.providerRefundId, null);
+    assert.equal(Number(refund.amount), 5000);
+
+    // Now Admin explicitly initiates the full refund via POST /admin/bookings/:bookingId/refund
+    const refundRes = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Lodge maintenance emergency" });
+
+    assert.equal(refundRes.status, 200);
+    assert.equal(refundRes.body.data.refundRecord.status, "SUCCESS");
+    assert.ok(refundRes.body.data.refundRecord.providerRefundId);
+
+    // Verify refund in DB is now SUCCESS with providerRefundId
+    const updatedRefund = await prisma.refund.findUnique({
+      where: { id: refund.id },
+    });
+    assert.equal(updatedRefund.status, "SUCCESS");
+    assert.ok(updatedRefund.providerRefundId);
+  });
+
+  // ── 3. Tampering rejected: Admin cannot override calculated refund amount ───
+  test("3. Admin Tampering Rejected: Providing arbitrary refundAmount different from backend is rejected with 400", async () => {
+    const checkIn = "2029-08-01";
+    const checkOut = "2029-08-02";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    // Admin attempts to cancel with tampered amount
+    const cancelTamper = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Tampered cancellation", amount: 9999 });
+    assert.equal(cancelTamper.status, 400);
+
+    // Admin cancels normally
+    await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Normal cancellation" });
+
+    // Admin attempts to process refund with tampered amount
+    const refundTamper = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ amount: 2000, reason: "Tampered refund amount" });
+    assert.equal(refundTamper.status, 400);
+  });
+
+  // ── 4. Customer Tampering Rejected: Customer cannot tamper cancellation amount
+  test("4. Customer Tampering Rejected: Customer sending modified amount in body is rejected with 400", async () => {
+    const checkIn = "2029-09-01";
+    const checkOut = "2029-09-02";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room2);
+
+    const cancelTamper = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${customer1Token}`)
+      .send({ amount: 9999, reason: "Customer tamper" });
+
+    assert.equal(cancelTamper.status, 400);
+  });
+
+  // ── 5. Zero-Refund Customer Cancellation: No Razorpay call or false pending refund
+  test("5. Zero-Refund Customer Cancellation: Within 0% cutoff, records cancellation with 0 refund and creates no refund record", async () => {
+    const tomorrow = new Date(Date.now() + 10 * 60 * 60 * 1000);
+    const checkIn = tomorrow.toISOString().split("T")[0];
+    const dayAfter = new Date(Date.now() + 34 * 60 * 60 * 1000);
+    const checkOut = dayAfter.toISOString().split("T")[0];
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    const cancelRes = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${customer1Token}`)
+      .send({ reason: "Emergency cancellation" });
+
+    assert.equal(cancelRes.status, 200);
+    assert.equal(cancelRes.body.data.refundPercentage, 0);
+    assert.equal(cancelRes.body.data.estimatedRefundAmount, 0);
+
+    // Check that NO refund record was created
+    const refunds = await prisma.refund.findMany({
+      where: { payment: { bookingId: booking.id } },
+    });
+    assert.equal(refunds.length, 0);
+  });
+
+  // ── 6. Booking Ownership Verification ───────────────────────────────────────
+  test("6. Booking Ownership: Customer cannot view preview or cancel another customer's booking", async () => {
+    const checkIn = "2029-10-01";
+    const checkOut = "2029-10-02";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room2);
+
+    // Customer 2 attempts to preview Customer 1's booking
+    const prevRes = await request
+      .get(`/bookings/${booking.id}/cancellation-preview`)
+      .set("Authorization", `Bearer ${customer2Token}`);
+    assert.equal(prevRes.status, 404);
+
+    // Customer 2 attempts to cancel Customer 1's booking
+    const cancelRes = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${customer2Token}`)
+      .send({ reason: "Malicious cancellation attempt" });
+    assert.equal(cancelRes.status, 404);
+  });
+
+  // ── 7. Admin-Only Endpoint Authorization ────────────────────────────────────
+  test("7. Admin Authorization: Non-admin users cannot call POST /admin/bookings/:bookingId/refund", async () => {
+    const checkIn = "2029-11-01";
+    const checkOut = "2029-11-02";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    const res = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${customer1Token}`)
+      .send({ reason: "Customer attempting admin action" });
+
+    assert.equal(res.status, 403);
+  });
+});

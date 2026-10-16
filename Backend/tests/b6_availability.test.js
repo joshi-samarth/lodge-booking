@@ -201,6 +201,7 @@ describe("B1 Availability Module Integration Tests", () => {
         status: "PENDING",
         subtotal: "15000.00",
         totalAmount: "15000.00",
+        expiresAt: new Date(Date.now() + 10 * 60 * 1000),
       },
     });
     await prisma.bookingRoom.create({

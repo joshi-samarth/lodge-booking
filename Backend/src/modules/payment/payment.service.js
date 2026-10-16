@@ -482,42 +482,10 @@ export class PaymentService {
         }
 
         // Check Late Payment / Expired Hold / Cancelled Booking
-        const isExpired = (txBooking.status === "PENDING" && txBooking.expiresAt && now > txBooking.expiresAt) || txBooking.status === "EXPIRED";
-        const isCancelled = txBooking.status === "CANCELLED";
-
-        if (isExpired || isCancelled) {
-          logger.warn(
-            { event: "payment.late_captured", bookingId, status: txBooking.status, isExpired, isCancelled },
-            "Payment captured for an expired or cancelled booking hold. Queueing refund obligation."
-          );
-
-          await tx.payment.updateMany({
-            where: { id: paymentId },
-            data: {
-              status: "SUCCESS",
-              providerPaymentId,
-              capturedAt: now,
-            },
-          });
-
-          await tx.refund.create({
-            data: {
-              paymentId,
-              amount: new Prisma.Decimal(capturedAmount.toString()),
-              refundPercentage: new Prisma.Decimal("100.00"),
-              status: "PENDING",
-              reason: "Late payment captured after reservation hold expired / cancelled",
-            },
-          });
-
-          return {
-            success: false,
-            bookingStatus: txBooking.status,
-            paymentStatus: "CAPTURED",
-            isLatePayment: true,
-            message: "Payment captured after hold expired. Room unavailable; automatic refund queued.",
-          };
-        }
+        const isLatePayment =
+          (txBooking.status === "PENDING" && txBooking.expiresAt && now > txBooking.expiresAt) ||
+          txBooking.status === "EXPIRED" ||
+          txBooking.status === "CANCELLED";
 
         // Recheck RoomBlock maintenance overlaps
         const overlappingBlock = await tx.roomBlock.findFirst({
@@ -527,31 +495,6 @@ export class PaymentService {
             endDate: { gt: txBooking.checkInDate },
           },
         });
-
-        if (overlappingBlock) {
-          await tx.payment.updateMany({
-            where: { id: paymentId },
-            data: { status: "SUCCESS", providerPaymentId, capturedAt: now },
-          });
-
-          await tx.refund.create({
-            data: {
-              paymentId,
-              amount: new Prisma.Decimal(capturedAmount.toString()),
-              refundPercentage: new Prisma.Decimal("100.00"),
-              status: "PENDING",
-              reason: "Payment captured during maintenance block conflict",
-            },
-          });
-
-          return {
-            success: false,
-            bookingStatus: txBooking.status,
-            paymentStatus: "CAPTURED",
-            isLatePayment: true,
-            message: "Room is blocked for maintenance. Automatic refund queued.",
-          };
-        }
 
         // Recheck overlapping confirmed bookings for other users
         const overlappingBooking = await tx.bookingRoom.findFirst({
@@ -566,28 +509,60 @@ export class PaymentService {
           },
         });
 
-        if (overlappingBooking) {
+        // Recheck overlapping active unpaid holds from another customer
+        const overlappingActiveHold = await tx.bookingRoom.findFirst({
+          where: {
+            roomId: { in: sortedRoomIds },
+            bookingId: { not: bookingId },
+            booking: {
+              status: "PENDING",
+              expiresAt: { gt: now },
+              checkInDate: { lt: txBooking.checkOutDate },
+              checkOutDate: { gt: txBooking.checkInDate },
+            },
+          },
+        });
+
+        // If inventory conflict exists, do not confirm! Late payment or conflict -> full refund
+        if (overlappingBlock || overlappingBooking || (isLatePayment && overlappingActiveHold)) {
+          const reason = overlappingBlock
+            ? "Payment captured during maintenance block conflict"
+            : overlappingBooking
+            ? "Payment captured during room conflict with another confirmed stay"
+            : "Payment captured after reservation hold expired and room was held by another customer";
+
+          logger.warn(
+            { event: "payment.inventory_conflict", bookingId, status: txBooking.status, isLatePayment, reason },
+            "Room inventory cannot be allocated. Marking payment SUCCESS and queueing full refund obligation."
+          );
+
           await tx.payment.updateMany({
             where: { id: paymentId },
-            data: { status: "SUCCESS", providerPaymentId, capturedAt: now },
+            data: {
+              status: "SUCCESS",
+              providerPaymentId,
+              capturedAt: now,
+            },
           });
 
-          await tx.refund.create({
+          const createdRefund = await tx.refund.create({
             data: {
               paymentId,
               amount: new Prisma.Decimal(capturedAmount.toString()),
               refundPercentage: new Prisma.Decimal("100.00"),
               status: "PENDING",
-              reason: "Payment captured during room conflict with another confirmed stay",
+              reason,
             },
           });
 
           return {
             success: false,
             bookingStatus: txBooking.status,
-            paymentStatus: "CAPTURED",
-            isLatePayment: true,
-            message: "Room has already been confirmed for another stay. Automatic refund queued.",
+            paymentStatus: "SUCCESS",
+            isLatePayment,
+            inventoryUnavailable: true,
+            refundCreatedId: createdRefund.id,
+            message: `${reason}. Automatic full refund queued.`,
           };
         }
 
@@ -693,6 +668,92 @@ export class PaymentService {
         timeout: 10000,
       }
     );
+
+    if (confirmationResult?.refundCreatedId) {
+      try {
+        const razorpayRefund = await razorpayClient.createRefund(
+          providerPaymentId || _providerOrderId || "pay_mock_123",
+          {
+            amount: Math.round(capturedAmount * 100),
+            notes: {
+              bookingId,
+              reason: confirmationResult.message || "Late payment or inventory conflict automatic refund",
+            },
+          }
+        );
+        const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
+        await prisma.refund.update({
+          where: { id: confirmationResult.refundCreatedId },
+          data: {
+            providerRefundId: razorpayRefund.id,
+            status: isProcessed ? "SUCCESS" : "PENDING",
+            completedAt: isProcessed ? new Date() : null,
+          },
+        });
+      } catch (refundErr) {
+        logger.error(
+          { event: "payment.refund.dispatch_failed", error: refundErr.message, refundId: confirmationResult.refundCreatedId },
+          "Failed to immediately dispatch refund to Razorpay; will be reconciled"
+        );
+      }
+    }
+
+    return confirmationResult;
+  }
+
+  /**
+   * Safely release hold and mark payment failed upon definitive payment failure
+   */
+  async recordPaymentFailure({ providerOrderId, errorDescription }) {
+    if (!providerOrderId) return { success: false, message: "Missing order ID" };
+
+    const payment = await prisma.payment.findUnique({
+      where: { providerOrderId },
+      include: {
+        booking: {
+          include: {
+            payments: true,
+          },
+        },
+      },
+    });
+
+    if (!payment) return { success: false, message: "Payment not found" };
+
+    // Update payment record to FAILED
+    await prisma.payment.updateMany({
+      where: { providerOrderId },
+      data: { status: "FAILED" },
+    });
+
+    // Check if there are other payments on this booking that can still succeed
+    const otherActivePayments = payment.booking.payments.filter(
+      (p) => p.id !== payment.id && ["CREATED", "PENDING", "SUCCESS"].includes(p.status)
+    );
+
+    // If no other payments and booking is still PENDING, safely release the hold immediately
+    if (otherActivePayments.length === 0 && payment.booking.status === "PENDING") {
+      await prisma.booking.update({
+        where: { id: payment.bookingId },
+        data: {
+          status: "CANCELLED",
+          cancelledAt: new Date(),
+          cancellationReason: errorDescription
+            ? `Reservation hold released due to payment failure: ${errorDescription}`
+            : "Reservation hold released due to payment failure",
+        },
+      });
+
+      logger.info(
+        { event: "booking.hold.released_on_failure", bookingId: payment.bookingId, providerOrderId },
+        `Released booking hold ${payment.booking.bookingNumber} following definitive payment failure`
+      );
+    }
+
+    return {
+      success: true,
+      released: otherActivePayments.length === 0 && payment.booking.status === "PENDING",
+    };
   }
 
   /**
@@ -754,9 +815,9 @@ export class PaymentService {
       const paymentEntity = body.payload?.payment?.entity || {};
       const orderId = paymentEntity.order_id;
       if (orderId) {
-        await prisma.payment.updateMany({
-          where: { providerOrderId: orderId },
-          data: { status: "FAILED" },
+        await this.recordPaymentFailure({
+          providerOrderId: orderId,
+          errorDescription: paymentEntity.error_description || body.payload?.payment?.entity?.error_reason,
         });
       }
     } else if (eventType === "refund.processed" || eventType === "refund.speed_processed") {
@@ -943,25 +1004,31 @@ export class PaymentService {
     const otherPendingRefunds = existingRefunds.filter((r) => r.status === "PENDING" && r.providerRefundId);
     const otherPendingTotal = otherPendingRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
 
+    const maxRefundable = totalCaptured - completedTotal - otherPendingTotal;
+
     let targetRefundRecord = null;
     let targetRefundAmount = 0;
 
     if (unfulfilledRefund) {
-      // Fulfill existing unexecuted pending refund obligation from customer cancellation
+      // Fulfill existing unexecuted pending refund obligation from admin cancellation or failed customer dispatch
       targetRefundRecord = unfulfilledRefund;
-      targetRefundAmount = refundAmount !== undefined ? Number(refundAmount) : Number(unfulfilledRefund.amount);
+      targetRefundAmount = Number(unfulfilledRefund.amount);
     } else {
-      const maxRefundable = totalCaptured - completedTotal - otherPendingTotal;
       if (maxRefundable <= 0) {
         throw new AppError("Payment for this booking has already been fully refunded", 400);
       }
-      targetRefundAmount = refundAmount !== undefined ? Number(refundAmount) : maxRefundable;
-      if (targetRefundAmount <= 0 || targetRefundAmount > maxRefundable) {
-        throw new AppError(
-          `Requested refund amount (${targetRefundAmount}) exceeds maximum refundable balance (${maxRefundable})`,
-          400
-        );
+      targetRefundAmount = maxRefundable;
+    }
+
+    // RULE 3: Refund amounts are strictly calculated by backend. Reject tampering if provided.
+    if (refundAmount !== undefined && refundAmount !== null) {
+      if (Math.abs(Number(refundAmount) - targetRefundAmount) > 0.01) {
+        throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
       }
+    }
+
+    if (targetRefundAmount <= 0) {
+      throw new AppError("Payment for this booking has already been fully refunded", 400);
     }
 
     const refundPaise = Math.round(targetRefundAmount * 100);

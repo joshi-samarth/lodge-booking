@@ -368,6 +368,115 @@ export class BookingService {
               );
             }
 
+            // Check for an existing active hold owned by this user for the exact same stay
+            const existingUserHold = await tx.booking.findFirst({
+              where: {
+                userId,
+                status: "PENDING",
+                expiresAt: { gt: now },
+                checkInDate: reqCheckIn,
+                checkOutDate: reqCheckOut,
+              },
+              include: {
+                bookingRooms: {
+                  include: {
+                    room: {
+                      include: {
+                        roomType: { select: { id: true, name: true, slug: true } },
+                      },
+                    },
+                  },
+                },
+              },
+              orderBy: { createdAt: "desc" },
+            });
+
+            if (existingUserHold) {
+              const holdRoomIds = existingUserHold.bookingRooms.map((br) => br.roomId).sort();
+              const isExactSameRooms =
+                holdRoomIds.length === sortedRoomIds.length &&
+                holdRoomIds.every((id, idx) => id === sortedRoomIds[idx]);
+
+              if (isExactSameRooms) {
+                logger.info(
+                  { event: "booking.hold.reused", bookingId: existingUserHold.id, userId },
+                  `Reusing existing active booking hold ${existingUserHold.bookingNumber} for user`
+                );
+
+                const existingSubtotal = Number(existingUserHold.subtotal);
+                const reusedResponseData = {
+                  id: existingUserHold.id,
+                  bookingNumber: existingUserHold.bookingNumber,
+                  userId: existingUserHold.userId,
+                  status: existingUserHold.status,
+                  contactName: existingUserHold.contactName,
+                  contactPhone: existingUserHold.contactPhone,
+                  contactEmail: existingUserHold.contactEmail,
+                  checkIn,
+                  checkOut,
+                  nights,
+                  guestCount: existingUserHold.guestCount || guestCount,
+                  subtotal: existingSubtotal,
+                  totalAmount: Number(existingUserHold.totalAmount),
+                  expiresAt: existingUserHold.expiresAt ? existingUserHold.expiresAt.toISOString() : null,
+                  specialRequest: existingUserHold.specialRequest,
+                  rooms: existingUserHold.bookingRooms.map((br) => ({
+                    id: br.room.id,
+                    roomNumber: br.room.roomNumber,
+                    name: br.room.name,
+                    pricePerNight: Number(br.pricePerNight),
+                    roomType: br.room.roomType,
+                  })),
+                };
+
+                if (idempotencyKey) {
+                  const keyExpiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+                  await tx.idempotencyKey.upsert({
+                    where: {
+                      userId_key: {
+                        userId,
+                        key: idempotencyKey,
+                      },
+                    },
+                    update: {
+                      requestHash,
+                      responseBody: JSON.stringify(reusedResponseData),
+                      statusCode: 200,
+                      expiresAt: keyExpiresAt,
+                    },
+                    create: {
+                      userId,
+                      key: idempotencyKey,
+                      requestHash,
+                      responseBody: JSON.stringify(reusedResponseData),
+                      statusCode: 200,
+                      expiresAt: keyExpiresAt,
+                    },
+                  });
+                }
+
+                return reusedResponseData;
+              }
+            }
+
+            // Release any older unconfirmed pending holds owned by this user that overlap these rooms
+            await tx.booking.updateMany({
+              where: {
+                userId,
+                status: "PENDING",
+                checkInDate: { lt: reqCheckOut },
+                checkOutDate: { gt: reqCheckIn },
+                bookingRooms: {
+                  some: { roomId: { in: sortedRoomIds } },
+                },
+              },
+              data: {
+                status: "CANCELLED",
+                cancelledAt: now,
+                cancellationReason: "Superseded by new booking hold",
+              },
+            });
+
             const overlappingBooking = await tx.bookingRoom.findFirst({
               where: {
                 roomId: { in: sortedRoomIds },
@@ -378,10 +487,8 @@ export class BookingService {
                     { status: { in: ["CONFIRMED", "COMPLETED"] } },
                     {
                       status: "PENDING",
-                      OR: [
-                        { expiresAt: null },
-                        { expiresAt: { gt: now } },
-                      ],
+                      expiresAt: { gt: now },
+                      userId: { not: userId },
                     },
                   ],
                 },
@@ -1013,6 +1120,39 @@ export class BookingService {
 
     const payment = booking.payments[0] || null;
 
+    if (user.role === "ADMIN") {
+      const totalCaptured = payment ? Number(payment.amount) : 0;
+      const completedRefunds = (payment?.refunds || [])
+        .filter((r) => r.status === "SUCCESS" || r.status === "PROCESSED")
+        .reduce((sum, r) => sum + Number(r.amount), 0);
+      const pendingRefunds = (payment?.refunds || [])
+        .filter((r) => r.status === "PENDING")
+        .reduce((sum, r) => sum + Number(r.amount), 0);
+      const remainingEligible = Math.max(0, totalCaptured - completedRefunds - pendingRefunds);
+
+      const isCancellable =
+        booking.status !== "CANCELLED" &&
+        booking.status !== "COMPLETED" &&
+        (!booking.stayStatus || booking.stayStatus === "NOT_CHECKED_IN");
+
+      return {
+        isCancellable,
+        reason: isCancellable ? null : "Booking cannot be cancelled at this time",
+        hoursBeforeCheckIn: null,
+        applicableRule: null,
+        refundPercentage: 100,
+        estimatedRefundAmount: remainingEligible,
+        policyMessage: "Admin cancellation entitles 100% full refund of eligible captured payment.",
+        cancellationType: "ADMIN_CANCELLATION",
+        cancellationActor: "ADMIN",
+        refundEntitlement: "FULL_REFUND",
+        maxRefundable: remainingEligible,
+        capturedAmount: totalCaptured,
+        alreadyRefunded: completedRefunds + pendingRefunds,
+        policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
+      };
+    }
+
     return evaluateCancellationPolicy(booking, lodge, cancellationRules, payment);
   }
 
@@ -1021,8 +1161,9 @@ export class BookingService {
    * @param {Object} user
    * @param {string} bookingId
    * @param {string} [reason]
+   * @param {number} [clientAmount]
    */
-  async cancelBooking(user, bookingId, reason) {
+  async cancelBooking(user, bookingId, reason, clientAmount) {
     const existingBooking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
@@ -1067,20 +1208,55 @@ export class BookingService {
       throw new AppError(`Cannot cancel booking with stay status ${existingBooking.stayStatus}`, 400);
     }
 
-    const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
-    const lodge = lodgeId
-      ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
-      : null;
-
-    const cancellationRules = lodgeId
-      ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
-      : [];
-
+    const isAdmin = user.role === "ADMIN";
     const payment = existingBooking.payments[0] || null;
-    const policyEval = evaluateCancellationPolicy(existingBooking, lodge, cancellationRules, payment);
+    const totalCaptured = payment ? Number(payment.amount) : 0;
+    const completedRefunds = (payment?.refunds || [])
+      .filter((r) => r.status === "SUCCESS" || r.status === "PROCESSED")
+      .reduce((sum, r) => sum + Number(r.amount), 0);
+    const inFlightPending = (payment?.refunds || [])
+      .filter((r) => r.status === "PENDING")
+      .reduce((sum, r) => sum + Number(r.amount), 0);
+    const adminRemainingEligible = Math.max(0, totalCaptured - completedRefunds - inFlightPending);
 
-    if (!policyEval.isCancellable) {
-      throw new AppError(policyEval.reason || "Booking cannot be cancelled at this time", 400);
+    let policyEval;
+    if (isAdmin) {
+      // RULE 2: When an ADMIN cancels a booking, the refund entitlement is 100% of the eligible amount actually paid and captured for that booking, irrespective of the customer's cancellation policy.
+      policyEval = {
+        isCancellable: true,
+        reason: null,
+        refundPercentage: 100,
+        estimatedRefundAmount: adminRemainingEligible,
+        policyMessage: "Admin cancellation entitles 100% full refund of eligible captured payment.",
+        cancellationType: "ADMIN_CANCELLATION",
+        cancellationActor: "ADMIN",
+        refundEntitlement: "FULL_REFUND",
+      };
+    } else {
+      // RULE 1: When a CUSTOMER cancels a booking, the backend determines eligible refund from policy snapshot
+      const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
+      const lodge = lodgeId
+        ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
+        : null;
+
+      const cancellationRules = lodgeId
+        ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
+        : [];
+
+      policyEval = evaluateCancellationPolicy(existingBooking, lodge, cancellationRules, payment);
+
+      if (!policyEval.isCancellable) {
+        throw new AppError(policyEval.reason || "Booking cannot be cancelled at this time", 400);
+      }
+      policyEval.cancellationType = "CUSTOMER_CANCELLATION";
+      policyEval.cancellationActor = "CUSTOMER";
+    }
+
+    // RULE 3: Refund amounts are NEVER editable by customer or admin. Backend is the only authority.
+    if (clientAmount !== undefined && clientAmount !== null) {
+      if (Math.abs(Number(clientAmount) - policyEval.estimatedRefundAmount) > 0.01) {
+        throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
+      }
     }
 
     const sortedRoomIds = existingBooking.bookingRooms.map((br) => br.roomId).sort();
@@ -1128,9 +1304,28 @@ export class BookingService {
 
         const cancellationReasonText = reason
           ? reason.trim()
-          : user.role === "ADMIN"
+          : isAdmin
           ? "Cancelled by Admin"
           : "Cancelled by Customer";
+
+        // Snapshot preservation: record cancellation actor and entitlement
+        const existingSnapshot =
+          typeof txBooking.cancellationPolicySnapshot === "object" && txBooking.cancellationPolicySnapshot !== null
+            ? txBooking.cancellationPolicySnapshot
+            : {};
+
+        const updatedSnapshot = {
+          ...existingSnapshot,
+          cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
+          cancellationType: isAdmin ? "ADMIN_CANCELLATION" : "CUSTOMER_CANCELLATION",
+          cancelledByUserId: user.id,
+          cancelledAt: now.toISOString(),
+          cancellationReason: cancellationReasonText,
+          refundPercentage: policyEval.refundPercentage,
+          refundAmount: policyEval.estimatedRefundAmount,
+          refundEntitlement: isAdmin ? "FULL_REFUND" : "POLICY_CALCULATED",
+          capturedAmount: totalCaptured,
+        };
 
         // Step 3: Update booking status to CANCELLED and set cancellation metadata
         const updatedBooking = await tx.booking.update({
@@ -1139,6 +1334,7 @@ export class BookingService {
             status: "CANCELLED",
             cancelledAt: now,
             cancellationReason: cancellationReasonText,
+            cancellationPolicySnapshot: updatedSnapshot,
           },
         });
 
@@ -1158,6 +1354,7 @@ export class BookingService {
               cancellationDate: now,
               refundAmount: policyEval.estimatedRefundAmount,
               refundPercentage: policyEval.refundPercentage,
+              cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
             },
             deduplicationKey: `BOOKING_CANCELLED:${bookingId}`,
           },
@@ -1166,6 +1363,7 @@ export class BookingService {
 
         let createdRefund = null;
         // Step 4: If confirmed booking with payment had refund obligation, persist PENDING refund record
+        // Phase C3: If estimatedRefundAmount === 0, no refund record is created
         if (payment && policyEval.estimatedRefundAmount > 0) {
           createdRefund = await tx.refund.create({
             data: {
@@ -1190,6 +1388,7 @@ export class BookingService {
                 refundId: createdRefund.id,
                 refundAmount: policyEval.estimatedRefundAmount,
                 status: "INITIATED",
+                cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
               },
               deduplicationKey: `REFUND_INITIATED:${createdRefund.id}`,
             },
@@ -1203,6 +1402,8 @@ export class BookingService {
           status: updatedBooking.status,
           cancelledAt: updatedBooking.cancelledAt.toISOString(),
           cancellationReason: updatedBooking.cancellationReason,
+          cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
+          cancellationType: isAdmin ? "ADMIN_CANCELLATION" : "CUSTOMER_CANCELLATION",
           refundPercentage: policyEval.refundPercentage,
           refundAmount: policyEval.estimatedRefundAmount,
           estimatedRefundAmount: policyEval.estimatedRefundAmount,
@@ -1216,8 +1417,10 @@ export class BookingService {
       }
     );
 
-    // Step 5: Post-commit Razorpay refund dispatch if refund obligation exists
-    if (result.createdRefundId && payment && (payment.providerPaymentId || payment.providerOrderId)) {
+    // Step 5: Post-commit Razorpay refund dispatch:
+    // Automatic refund ONLY for customer cancellation (RULE 1)!
+    // For ADMIN cancellation (RULE 2), the pending refund record remains unfulfilled until admin explicitly initiates it via admin portal.
+    if (!isAdmin && result.createdRefundId && payment && (payment.providerPaymentId || payment.providerOrderId)) {
       try {
         const refundPaise = Math.round(result.estimatedRefundAmount * 100);
         const providerTargetId = payment.providerPaymentId || payment.providerOrderId;
@@ -1710,6 +1913,11 @@ export class BookingService {
       where: {
         status: "PENDING",
         expiresAt: { lt: referenceTime },
+        payments: {
+          none: {
+            status: "SUCCESS",
+          },
+        },
       },
       select: { id: true, bookingNumber: true },
     });

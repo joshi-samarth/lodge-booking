@@ -134,6 +134,8 @@ export const cancelBookingSchema = z.object({
   body: z
     .object({
       reason: z.string().trim().max(500, "Cancellation reason cannot exceed 500 characters").optional().nullable(),
+      amount: z.coerce.number().optional().nullable(),
+      refundAmount: z.coerce.number().optional().nullable(),
     })
     .optional()
     .nullable(),
