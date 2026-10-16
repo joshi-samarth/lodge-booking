@@ -128,8 +128,8 @@ export default function AdminAmenitiesPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Amenity Catalog</h1>
-          <p className="text-muted text-xs mt-1">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Amenity Catalog</h1>
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
             Define global property and in-room features (Wi-Fi, AC, Parking, Swimming Pool).
           </p>
         </div>
@@ -146,8 +146,8 @@ export default function AdminAmenitiesPage() {
         <div
           className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
           }`}
         >
           <span>{feedback.message}</span>
@@ -163,23 +163,23 @@ export default function AdminAmenitiesPage() {
 
       {/* Main Content */}
       {isLoading ? (
-        <Card className="p-12 text-center border-sand">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-          <p className="text-xs font-semibold text-muted">Loading amenities catalog...</p>
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading amenities catalog...</p>
         </Card>
       ) : isError ? (
-        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
+        <Card className="p-6 border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/30">
           <h3 className="font-bold text-base mb-1">Error Loading Amenities</h3>
           <p className="text-xs">{error?.response?.data?.message || 'Could not fetch amenity list.'}</p>
         </Card>
       ) : amenities.length === 0 ? (
-        <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
-            <Sparkles className="w-6 h-6 text-gold-700" />
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#C7B6A0] flex items-center justify-center mx-auto">
+            <Sparkles className="w-6 h-6 text-[#B77952]" />
           </div>
           <div>
-            <h3 className="font-serif text-base font-bold text-forest-950">No Amenities Added Yet</h3>
-            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
+            <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Amenities Added Yet</h3>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto mt-1">
               Create your first amenity (e.g. Wi-Fi, Parking, TV) to assign to rooms and property.
             </p>
           </div>
@@ -192,26 +192,26 @@ export default function AdminAmenitiesPage() {
           {amenities.map((amenity) => (
             <Card
               key={amenity.id}
-              className="p-5 border-sand flex items-center justify-between"
+              className="p-5 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] flex items-center justify-between shadow-xs"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-gold-50 border border-gold-200 text-gold-800 flex items-center justify-center font-bold text-sm">
+                <div className="w-10 h-10 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] dark:text-[#C7B6A0] flex items-center justify-center font-bold text-sm">
                   {amenity.icon ? (
                     <span className="text-xs font-mono">{amenity.icon.substring(0, 3)}</span>
                   ) : (
-                    <Sparkles className="w-4 h-4 text-gold-700" />
+                    <Sparkles className="w-4 h-4 text-[#B77952]" />
                   )}
                 </div>
                 <div>
-                  <h3 className="font-serif font-bold text-forest-950 text-sm">{amenity.name}</h3>
-                  {amenity.icon && <p className="text-[10px] text-muted font-mono">Icon: {amenity.icon}</p>}
+                  <h3 className="font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{amenity.name}</h3>
+                  {amenity.icon && <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] font-mono">Icon: {amenity.icon}</p>}
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => openEditModal(amenity)}
-                  className="p-2 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
+                  className="p-2 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                   title="Edit Amenity"
                 >
                   <Pencil className="w-3.5 h-3.5" />
@@ -219,7 +219,7 @@ export default function AdminAmenitiesPage() {
                 <button
                   type="button"
                   onClick={() => setDeletingAmenity(amenity)}
-                  className="p-2 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                  className="p-2 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded transition-colors cursor-pointer"
                   title="Delete Amenity"
                 >
                   <Trash2 className="w-3.5 h-3.5" />

@@ -58,9 +58,9 @@ export default function AdminLayout() {
   const isLodgeActive = location.pathname.startsWith('/admin/lodge');
 
   return (
-    <div className="min-h-screen bg-[#F7F5F0] dark:bg-[#101A20] flex flex-col md:flex-row font-sans text-[#1F3442] dark:text-[#F7F5F0] transition-colors duration-200">
+    <div className="fixed inset-0 overflow-hidden bg-[#F7F5F0] dark:bg-[#101A20] flex flex-col md:flex-row font-sans text-[#1F3442] dark:text-[#F7F5F0] transition-colors duration-200">
       {/* Mobile Top Header */}
-      <div className="md:hidden bg-[#1F3442] text-white px-4 py-3 flex items-center justify-between shadow-sm border-b border-[#2B3D47]">
+      <div className="md:hidden bg-[#1F3442] text-white px-4 py-3 flex items-center justify-between shadow-sm border-b border-[#2B3D47] sticky top-0 z-30 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-lg bg-[#B77952] text-white flex items-center justify-center font-bold text-sm">
             <Hotel className="w-4 h-4" />
@@ -86,11 +86,11 @@ export default function AdminLayout() {
       {/* Sidebar Navigation */}
       <aside
         className={`${
-          mobileMenuOpen ? 'block' : 'hidden'
-        } md:block w-full md:w-64 bg-[#1F3442] dark:bg-[#101A20] text-[#CDD5D8] shrink-0 flex flex-col border-r border-[#2B3D47] dark:border-[#40515A] transition-colors duration-200 z-30`}
+          mobileMenuOpen ? 'flex' : 'hidden'
+        } md:flex w-full md:w-64 h-full bg-[#1F3442] dark:bg-[#101A20] text-[#CDD5D8] shrink-0 flex-col border-r border-[#2B3D47] dark:border-[#40515A] transition-colors duration-200 z-30`}
       >
         {/* Logo Banner */}
-        <div className="p-6 hidden md:flex items-center gap-3 border-b border-[#2B3D47] dark:border-[#40515A]">
+        <div className="p-6 hidden md:flex items-center gap-3 border-b border-[#2B3D47] dark:border-[#40515A] shrink-0">
           <div className="w-9 h-9 rounded-lg bg-[#B77952] text-white flex items-center justify-center font-bold shadow-xs">
             <Hotel className="w-5 h-5" />
           </div>
@@ -102,8 +102,8 @@ export default function AdminLayout() {
           </div>
         </div>
 
-        {/* Navigation List */}
-        <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        {/* Navigation List - independently scrollable if screen height is small */}
+        <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const isActive =
               item.path === '/admin/lodges'
@@ -137,8 +137,8 @@ export default function AdminLayout() {
           })}
         </nav>
 
-        {/* User Info & Sign Out Footer */}
-        <div className="p-4 border-t border-[#2B3D47] dark:border-[#40515A] space-y-3">
+        {/* User Info & Sign Out Footer - strictly pinned to bottom of sidebar */}
+        <div className="p-4 border-t border-[#2B3D47] dark:border-[#40515A] space-y-3 shrink-0">
           <div className="flex items-center gap-2.5 px-2">
             <div className="w-8 h-8 rounded-full bg-[#B77952] text-white flex items-center justify-center font-bold text-xs shrink-0">
               {user?.name?.charAt(0).toUpperCase() || 'A'}
@@ -161,10 +161,10 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      {/* Main Content Area - independently scrollable with full height */}
+      <main className="flex-1 h-full flex flex-col min-w-0 overflow-y-auto">
         {/* Top Header Bar */}
-        <header className="hidden md:flex items-center justify-between px-8 py-3.5 bg-white dark:bg-[#1B2A32] border-b border-[#DCD7CF] dark:border-[#40515A] shadow-xs transition-colors duration-200 sticky top-0 z-20">
+        <header className="hidden md:flex items-center justify-between px-8 py-3.5 bg-white dark:bg-[#1B2A32] border-b border-[#DCD7CF] dark:border-[#40515A] shadow-xs transition-colors duration-200 sticky top-0 z-20 shrink-0">
           {/* Search Bar matching Reference Image */}
           <form onSubmit={handleSearchSubmit} className="relative w-80 max-w-sm">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#38444B]/50 dark:text-[#CDD5D8]/50" />
@@ -194,7 +194,7 @@ export default function AdminLayout() {
         </header>
 
         {/* Dynamic Route Content */}
-        <div className="p-4 sm:p-6 lg:p-8 flex-1">
+        <div className="p-4 sm:p-6 lg:p-8 pb-24 flex-1">
           <Outlet />
         </div>
       </main>

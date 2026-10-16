@@ -202,7 +202,7 @@ export default function AdminMaintenancePage() {
       )}
 
       {/* Room Selection Bar */}
-      <Card className="p-5 border-sand flex flex-col md:flex-row gap-4 items-center justify-between">
+      <Card className="p-5 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="w-full md:w-80">
           <Select
             label="Select Physical Room"
@@ -216,52 +216,52 @@ export default function AdminMaintenancePage() {
         </div>
 
         {activeRoom && (
-          <div className="flex items-center gap-4 bg-ivory p-3 rounded-xl border border-sand w-full md:w-auto">
+          <div className="flex items-center gap-4 bg-[#FAF8F4] dark:bg-[#101A20] p-3 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] w-full md:w-auto">
             <div>
-              <p className="text-[10px] text-muted font-bold uppercase tracking-wider">Status</p>
+              <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] font-bold uppercase tracking-wider">Status</p>
               <div className="mt-0.5">
                 <Badge status={activeRoom.status} />
               </div>
             </div>
-            <div className="border-l border-sand pl-4">
-              <p className="text-[10px] text-muted font-bold uppercase tracking-wider">Active Blocks</p>
-              <p className="text-xs font-serif font-bold text-forest-950">{sortedBlocks.length} Windows</p>
+            <div className="border-l border-[#DCD7CF] dark:border-[#40515A] pl-4">
+              <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] font-bold uppercase tracking-wider">Active Blocks</p>
+              <p className="text-xs font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0]">{sortedBlocks.length} Windows</p>
             </div>
           </div>
         )}
       </Card>
 
       {/* Maintenance Info Banner */}
-      <Card className="bg-gold-50/60 border-gold-200/80 p-4 text-xs text-gold-950 space-y-1">
-        <div className="flex items-center gap-2 font-bold text-gold-950 font-serif">
-          <CalendarDays className="w-4 h-4 text-gold-900 flex-shrink-0" />
+      <Card className="bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 p-4 text-xs text-amber-950 dark:text-amber-200 space-y-1">
+        <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-200 font-serif">
+          <CalendarDays className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
           <span>Date Range &amp; Maintenance Rules</span>
         </div>
-        <p className="text-gold-900">
-          • Blocks use half-open intervals <code className="font-mono bg-gold-100 px-1 rounded">[startDate, endDate)</code>.
+        <p className="text-amber-900 dark:text-amber-300">
+          • Blocks use half-open intervals <code className="font-mono bg-amber-100 dark:bg-amber-900/50 px-1 rounded">[startDate, endDate)</code>.
           A block from <strong>Oct 10 to Oct 12</strong> blocks nights Oct 10 & Oct 11; checkout is Oct 12.
         </p>
       </Card>
 
       {/* Main Blocks Table */}
       {isBlocksLoading ? (
-        <Card className="p-12 text-center border-sand">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gold-500 border-t-transparent mb-3" />
-          <p className="text-xs font-semibold text-muted">Loading maintenance schedule...</p>
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+          <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading maintenance schedule...</p>
         </Card>
       ) : isError ? (
-        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50">
+        <Card className="p-6 border-rose-200 text-rose-700 bg-rose-50 dark:bg-rose-950/30">
           <h3 className="font-bold text-base mb-1">Error Loading Blocks</h3>
           <p className="text-xs">{error?.response?.data?.message || 'Could not fetch maintenance schedule.'}</p>
         </Card>
       ) : sortedBlocks.length === 0 ? (
-        <Card className="p-12 text-center border-sand space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-sand/40 text-gold-700 flex items-center justify-center mx-auto">
-            <Wrench className="w-6 h-6 text-gold-700" />
+        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center mx-auto border border-[#DCD7CF] dark:border-[#40515A]">
+            <Wrench className="w-6 h-6 text-[#B77952]" />
           </div>
           <div>
-            <h3 className="font-serif text-base font-bold text-forest-950">No Maintenance Blocks Scheduled</h3>
-            <p className="text-xs text-muted max-w-sm mx-auto mt-1">
+            <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Maintenance Blocks Scheduled</h3>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto mt-1">
               Room {activeRoom?.roomNumber} has no scheduled maintenance blocks.
             </p>
           </div>
@@ -270,33 +270,33 @@ export default function AdminMaintenancePage() {
           </Button>
         </Card>
       ) : (
-        <Card className="border-sand overflow-hidden">
+        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] uppercase tracking-wider font-semibold">
+                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-white dark:text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3.5 px-4">Start Date (Check-in)</th>
                   <th className="py-3.5 px-4">End Date (Check-out)</th>
                   <th className="py-3.5 px-4">Reason / Notes</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sand text-xs text-charcoal">
+              <tbody className="divide-y divide-[#DCD7CF] dark:divide-[#40515A] text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                 {sortedBlocks.map((block) => {
                   const start = new Date(block.startDate).toISOString().split('T')[0];
                   const end = new Date(block.endDate).toISOString().split('T')[0];
                   return (
-                    <tr key={block.id} className="hover:bg-sand/20 transition-colors">
-                      <td className="py-4 px-4 font-mono font-bold text-forest-950">{start}</td>
-                      <td className="py-4 px-4 font-mono font-bold text-forest-950">{end}</td>
-                      <td className="py-4 px-4 font-medium text-charcoal">
-                        {block.reason || <span className="text-muted italic">No reason specified</span>}
+                    <tr key={block.id} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
+                      <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">{start}</td>
+                      <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">{end}</td>
+                      <td className="py-4 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">
+                        {block.reason || <span className="text-[#38444B] dark:text-[#CDD5D8] italic">No reason specified</span>}
                       </td>
                       <td className="py-4 px-4 text-right space-x-1">
                         <button
                           type="button"
                           onClick={() => openEditModal(block)}
-                          className="p-1.5 text-muted hover:text-forest-950 hover:bg-sand/30 rounded transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                           title="Edit Block Dates"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -304,7 +304,7 @@ export default function AdminMaintenancePage() {
                         <button
                           type="button"
                           onClick={() => setDeletingBlock(block)}
-                          className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                           title="Delete Block"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

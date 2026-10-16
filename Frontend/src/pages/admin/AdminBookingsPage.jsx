@@ -87,12 +87,12 @@ export default function AdminBookingsPage() {
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-4 border-sand bg-white shadow-xs">
+      <Card className="p-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
           {/* Search Input */}
           <div className="relative flex-1">
             <svg
-              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#38444B] dark:text-[#CDD5D8]"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -104,13 +104,13 @@ export default function AdminBookingsPage() {
               placeholder="Search reference, guest name, email, or phone..."
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-xs border border-sand rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-500 bg-ivory/50"
+              className="w-full pl-9 pr-4 py-2 text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-lg focus:outline-none focus:ring-1 focus:ring-[#B77952] bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0]"
             />
             {searchInput && (
               <button
                 type="button"
                 onClick={() => setSearchInput('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-charcoal text-xs font-bold p-1"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] text-xs font-bold p-1 cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -119,14 +119,14 @@ export default function AdminBookingsPage() {
 
           {/* Status Filter Dropdown */}
           <div className="flex items-center gap-2">
-            <label htmlFor="status-filter" className="text-xs font-semibold text-muted whitespace-nowrap">
+            <label htmlFor="status-filter" className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] whitespace-nowrap">
               Status:
             </label>
             <select
               id="status-filter"
               value={statusFilter}
               onChange={handleStatusChange}
-              className="text-xs border border-sand rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-gold-500 font-medium text-forest-950"
+              className="text-xs border border-[#DCD7CF] dark:border-[#40515A] rounded-lg px-3 py-2 bg-white dark:bg-[#101A20] focus:outline-none focus:ring-1 focus:ring-[#B77952] font-medium text-[#1F3442] dark:text-[#F7F5F0]"
             >
               <option value="ALL">All Statuses</option>
               <option value="PENDING">Pending Hold</option>
@@ -146,10 +146,10 @@ export default function AdminBookingsPage() {
       )}
 
       {/* Desktop Table View */}
-      <div className="hidden md:block bg-white rounded-xl border border-sand shadow-xs overflow-x-auto">
+      <div className="hidden md:block bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="bg-forest-950 text-ivory text-[11px] font-bold uppercase tracking-wider">
+            <tr className="bg-[#1F3442] dark:bg-[#101A20] text-white dark:text-[#F7F5F0] text-[11px] font-bold uppercase tracking-wider">
               <th className="py-3 px-4">Booking Ref</th>
               <th className="py-3 px-4">Customer</th>
               <th className="py-3 px-4">Room(s)</th>
@@ -160,7 +160,7 @@ export default function AdminBookingsPage() {
               <th className="py-3 px-4 text-center">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-sand/60 text-xs">
+          <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs">
             {isLoading ? (
               Array.from({ length: 5 }).map((_, idx) => (
                 <tr key={idx} className="animate-pulse">
@@ -176,9 +176,9 @@ export default function AdminBookingsPage() {
               ))
             ) : bookings.length === 0 ? (
               <tr>
-                <td colSpan="8" className="py-12 text-center text-muted">
-                  <p className="font-serif text-base font-bold text-forest-950">No reservations found</p>
-                  <p className="text-xs text-muted mt-1">Try resetting your search query or status filter.</p>
+                <td colSpan="8" className="py-12 text-center text-[#38444B] dark:text-[#CDD5D8]">
+                  <p className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No reservations found</p>
+                  <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">Try resetting your search query or status filter.</p>
                 </td>
               </tr>
             ) : (
@@ -188,33 +188,33 @@ export default function AdminBookingsPage() {
                   .join(', ');
 
                 return (
-                  <tr key={b.id} className="hover:bg-ivory/50 transition-colors">
-                    <td className="py-3.5 px-4 font-mono font-bold text-forest-900">
+                  <tr key={b.id} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
+                    <td className="py-3.5 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                       {b.bookingNumber}
                     </td>
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-forest-950">{b.customer?.name || 'Guest'}</div>
-                      <div className="text-[11px] text-muted truncate max-w-[180px]">
+                      <div className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{b.customer?.name || 'Guest'}</div>
+                      <div className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] truncate max-w-[180px]">
                         {b.customer?.email}
                       </div>
                       {b.customer?.phone && (
-                        <div className="text-[10px] text-muted">{b.customer.phone}</div>
+                        <div className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">{b.customer.phone}</div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-medium text-charcoal">
+                    <td className="py-3.5 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">
                       {roomList || 'N/A'}
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-muted font-medium">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-[#38444B] dark:text-[#CDD5D8] font-medium">
                       {b.checkIn}
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-muted font-medium">
+                    <td className="py-3.5 px-4 whitespace-nowrap text-[#38444B] dark:text-[#CDD5D8] font-medium">
                       {b.checkOut}
-                      <span className="text-[10px] text-muted block">({b.nights} {b.nights === 1 ? 'night' : 'nights'})</span>
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block">({b.nights} {b.nights === 1 ? 'night' : 'nights'})</span>
                     </td>
                     <td className="py-3.5 px-4">
                       <BookingStatusBadge status={b.status} />
                     </td>
-                    <td className="py-3.5 px-4 text-right font-serif font-bold text-forest-950">
+                    <td className="py-3.5 px-4 text-right font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                       ₹{b.totalAmount ? b.totalAmount.toLocaleString('en-IN') : '0'}
                     </td>
                     <td className="py-3.5 px-4 text-center">
@@ -222,7 +222,7 @@ export default function AdminBookingsPage() {
                         type="button"
                         variant="outline"
                         onClick={() => navigate(`/admin/bookings/${b.id}`)}
-                        className="text-[11px] py-1 px-2.5 border-sand hover:bg-gold-50 text-forest-900"
+                        className="text-[11px] py-1 px-2.5 border-[#DCD7CF] dark:border-[#40515A] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] text-[#1F3442] dark:text-[#F7F5F0]"
                       >
                         Details &rarr;
                       </Button>
@@ -246,8 +246,8 @@ export default function AdminBookingsPage() {
             </Card>
           ))
         ) : bookings.length === 0 ? (
-          <Card className="p-8 text-center text-muted">
-            <p className="font-serif text-base font-bold text-forest-950">No reservations found</p>
+          <Card className="p-8 text-center text-[#38444B] dark:text-[#CDD5D8]">
+            <p className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No reservations found</p>
             <p className="text-xs mt-1">Try changing search query or status filter.</p>
           </Card>
         ) : (
@@ -257,28 +257,28 @@ export default function AdminBookingsPage() {
               .join(', ');
 
             return (
-              <Card key={b.id} className="p-4 space-y-3 border-sand bg-white">
-                <div className="flex items-center justify-between border-b border-sand/40 pb-2">
-                  <span className="font-mono font-bold text-xs text-forest-950">{b.bookingNumber}</span>
+              <Card key={b.id} className="p-4 space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
+                <div className="flex items-center justify-between border-b border-[#DCD7CF]/40 dark:border-[#40515A]/40 pb-2">
+                  <span className="font-mono font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">{b.bookingNumber}</span>
                   <BookingStatusBadge status={b.status} />
                 </div>
 
                 <div className="text-xs space-y-1">
-                  <p className="font-semibold text-forest-950">{b.customer?.name}</p>
-                  <p className="text-muted text-[11px]">{b.customer?.email} {b.customer?.phone ? `• ${b.customer.phone}` : ''}</p>
-                  <p className="text-charcoal font-medium">Rooms: {roomList || 'N/A'}</p>
-                  <p className="text-muted text-[11px]">Dates: {b.checkIn} to {b.checkOut} ({b.nights} night{b.nights > 1 ? 's' : ''})</p>
+                  <p className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{b.customer?.name}</p>
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">{b.customer?.email} {b.customer?.phone ? `• ${b.customer.phone}` : ''}</p>
+                  <p className="text-[#1F3442] dark:text-[#F7F5F0] font-medium">Rooms: {roomList || 'N/A'}</p>
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">Dates: {b.checkIn} to {b.checkOut} ({b.nights} night{b.nights > 1 ? 's' : ''})</p>
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-sand/40">
-                  <span className="font-serif font-bold text-sm text-forest-950">
+                <div className="flex items-center justify-between pt-2 border-t border-[#DCD7CF]/40 dark:border-[#40515A]/40">
+                  <span className="font-serif font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
                     ₹{b.totalAmount ? b.totalAmount.toLocaleString('en-IN') : '0'}
                   </span>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => navigate(`/admin/bookings/${b.id}`)}
-                    className="text-xs py-1 px-3 border-sand"
+                    className="text-xs py-1 px-3 border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0]"
                   >
                     View Details &rarr;
                   </Button>
@@ -291,10 +291,10 @@ export default function AdminBookingsPage() {
 
       {/* Pagination Controls */}
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between bg-white px-4 py-3 rounded-lg border border-sand">
-          <p className="text-xs text-muted">
-            Showing Page <span className="font-bold text-forest-950">{pagination.page}</span> of{' '}
-            <span className="font-bold text-forest-950">{pagination.totalPages}</span> ({pagination.totalItems} total bookings)
+        <div className="flex items-center justify-between bg-white dark:bg-[#1B2A32] px-4 py-3 rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+            Showing Page <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{pagination.page}</span> of{' '}
+            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{pagination.totalPages}</span> ({pagination.totalItems} total bookings)
           </p>
           <div className="flex items-center gap-2">
             <Button

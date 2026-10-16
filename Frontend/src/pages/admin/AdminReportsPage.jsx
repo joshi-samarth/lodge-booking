@@ -126,14 +126,14 @@ export default function AdminReportsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-forest text-ivory flex items-center justify-center shadow-xs">
-              <FileText className="w-4 h-4 text-gold-400" />
+            <div className="w-8 h-8 rounded-lg bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] flex items-center justify-center shadow-xs">
+              <FileText className="w-4 h-4" />
             </div>
-            <h1 className="font-serif text-2xl font-bold text-charcoal">
+            <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               Lodge Reporting & Exports
             </h1>
           </div>
-          <p className="text-xs text-muted mt-1">
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
             Generate authoritative financial, reservation, and room inventory reports with official RFC 4180 CSV exports.
           </p>
         </div>

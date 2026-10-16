@@ -236,32 +236,32 @@ export default function AdminCancellationRulesPage() {
           </Button>
         </Card>
       ) : (
-        <Card className="border-sand overflow-hidden">
-          <div className="px-5 py-4 border-b border-border dark:border-navy-700 flex items-center justify-between bg-surface dark:bg-navy-800">
-            <h2 className="text-sm font-bold text-navy dark:text-ivory">Configured Refund Tiers ({sortedRules.length})</h2>
-            <span className="text-[10px] text-slate dark:text-slate-light uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
+        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#DCD7CF] dark:border-[#40515A] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#101A20]">
+            <h2 className="text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">Configured Refund Tiers ({sortedRules.length})</h2>
+            <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] uppercase tracking-wider font-semibold">
+                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold border-b border-[#DCD7CF] dark:border-[#40515A]">
                   <th className="py-3.5 px-4">Minimum Notice</th>
                   <th className="py-3.5 px-4">Duration Threshold</th>
                   <th className="py-3.5 px-4">Refund Percentage</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border dark:divide-navy-700 text-xs text-slate-dark dark:text-ivory">
+              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                 {sortedRules.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-sand/10 dark:hover:bg-navy-700/40 transition-colors">
-                    <td className="py-4 px-4 font-mono font-bold text-navy dark:text-ivory">
+                  <tr key={rule.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
+                    <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                       {rule.minHoursBeforeCheckIn} Hours
                     </td>
-                    <td className="py-4 px-4 font-semibold text-copper dark:text-copper-light">
+                    <td className="py-4 px-4 font-semibold text-[#B77952] dark:text-[#C7B6A0]">
                       {formatHoursDuration(rule.minHoursBeforeCheckIn)}
                     </td>
                     <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold bg-success/10 text-success border border-success/30">
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold bg-[#1EAA64]/10 text-[#1EAA64] border border-[#1EAA64]/30">
                         {rule.refundPercentage}% Refund
                       </span>
                     </td>
@@ -269,7 +269,7 @@ export default function AdminCancellationRulesPage() {
                       <button
                         type="button"
                         onClick={() => openEditModal(rule)}
-                        className="p-1.5 text-slate dark:text-slate-light hover:text-navy dark:hover:text-ivory hover:bg-sand/30 rounded transition-colors"
+                        className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                         title="Edit Rule"
                       >
                         <Pencil className="w-3.5 h-3.5" />
@@ -277,7 +277,7 @@ export default function AdminCancellationRulesPage() {
                       <button
                         type="button"
                         onClick={() => setDeletingRule(rule)}
-                        className="p-1.5 text-slate dark:text-slate-light hover:text-rose-600 hover:bg-rose-50 rounded transition-colors"
+                        className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded transition-colors cursor-pointer"
                         title="Delete Rule"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

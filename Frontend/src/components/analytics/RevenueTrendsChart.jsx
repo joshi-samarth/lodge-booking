@@ -39,7 +39,7 @@ function CustomRevenueTooltip({ active, payload, label }) {
 export default function RevenueTrendsChart({ trends, isLoading }) {
   if (isLoading) {
     return (
-      <div className="bg-white rounded-xl border border-sand p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-24" />
@@ -62,49 +62,49 @@ export default function RevenueTrendsChart({ trends, isLoading }) {
   const allZeroes = hasData && chartData.every((d) => d.capturedAmount === 0 && d.refundedAmount === 0);
 
   return (
-    <div className="bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700 p-6 shadow-xs space-y-4 flex flex-col justify-between">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border dark:border-navy-700 pb-4">
+    <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-4 flex flex-col justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
         <div>
-          <h3 className="text-lg font-bold text-navy dark:text-ivory">Revenue Trends</h3>
-          <p className="text-xs text-slate dark:text-slate-light">
+          <h3 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">Revenue Trends</h3>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
             Captured payments, completed refunds, and net cash collected (cash basis).
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span className="font-semibold text-navy dark:text-ivory">Net Total:</span>
-          <span className="font-bold text-copper dark:text-copper-light px-2.5 py-1 rounded-md bg-copper/10 border border-copper/20">
+          <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">Net Total:</span>
+          <span className="font-bold text-[#B77952] dark:text-[#D79B72] px-2.5 py-1 rounded-md bg-[#B77952]/10 border border-[#B77952]/20">
             {formatCurrencyINR(trends?.totals?.netCollectedAmount)}
           </span>
         </div>
       </div>
 
       {!hasData ? (
-        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-slate dark:text-slate-light">
+        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-[#38444B] dark:text-[#CDD5D8]">
           <p className="text-sm font-medium">No revenue records found for this period.</p>
           <p className="text-xs opacity-70 mt-1">Try selecting a wider date range.</p>
         </div>
       ) : allZeroes ? (
-        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-slate dark:text-slate-light bg-sand-light/50 dark:bg-navy-850 rounded-lg border border-dashed border-border dark:border-navy-700">
-          <p className="text-sm font-medium text-navy dark:text-ivory">No captured payments or refunds in this period</p>
-          <p className="text-xs text-slate dark:text-slate-light mt-1">Net cash collection is ₹0.00 across all intervals.</p>
+        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-[#38444B] dark:text-[#CDD5D8] bg-[#FAF8F4] dark:bg-[#101A20] rounded-lg border border-dashed border-[#DCD7CF] dark:border-[#40515A]">
+          <p className="text-sm font-medium text-[#1F3442] dark:text-[#F7F5F0]">No captured payments or refunds in this period</p>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">Net cash collection is ₹0.00 across all intervals.</p>
         </div>
       ) : (
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DCD7CF" opacity={0.4} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#A0AAB0" opacity={0.25} />
               <XAxis
                 dataKey="label"
-                stroke="#38444B"
+                stroke="#8A99A2"
                 fontSize={11}
                 tickLine={false}
-                axisLine={{ stroke: '#DCD7CF' }}
+                axisLine={{ stroke: '#40515A' }}
               />
               <YAxis
-                stroke="#38444B"
+                stroke="#8A99A2"
                 fontSize={11}
                 tickLine={false}
-                axisLine={{ stroke: '#DCD7CF' }}
+                axisLine={{ stroke: '#40515A' }}
                 tickFormatter={(val) => `₹${val >= 1000 ? `${(val / 1000).toFixed(0)}k` : val}`}
               />
               <Tooltip content={<CustomRevenueTooltip />} />
@@ -132,9 +132,9 @@ export default function RevenueTrendsChart({ trends, isLoading }) {
                 type="monotone"
                 dataKey="netCollectedAmount"
                 name="Net Collected"
-                stroke="#1F3442"
+                stroke="#1EAA64"
                 strokeWidth={2.5}
-                dot={{ r: 3, fill: '#1F3442' }}
+                dot={{ r: 3, fill: '#1EAA64' }}
                 activeDot={{ r: 5 }}
               />
             </ComposedChart>

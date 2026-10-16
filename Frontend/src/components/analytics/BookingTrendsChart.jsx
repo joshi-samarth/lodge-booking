@@ -36,7 +36,7 @@ function CustomBookingTooltip({ active, payload, label }) {
 export default function BookingTrendsChart({ trends, isLoading }) {
   if (isLoading) {
     return (
-      <div className="bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700 p-6 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <Skeleton className="h-5 w-40" />
           <Skeleton className="h-4 w-24" />
@@ -59,51 +59,51 @@ export default function BookingTrendsChart({ trends, isLoading }) {
   const allZeroes = hasData && chartData.every((d) => d.created === 0 && d.confirmed === 0 && d.cancelled === 0);
 
   return (
-    <div className="bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700 p-6 shadow-xs space-y-4 flex flex-col justify-between">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border dark:border-navy-700 pb-4">
+    <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-4 flex flex-col justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
         <div>
-          <h3 className="text-lg font-bold text-navy dark:text-ivory">Booking Activity & Trends</h3>
-          <p className="text-xs text-slate dark:text-slate-light">
+          <h3 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">Booking Activity & Trends</h3>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
             Bookings created vs. actual confirmation and cancellation events occurring in each period.
           </p>
         </div>
         <div className="flex items-center gap-3 text-xs">
-          <span className="inline-flex items-center gap-1 text-slate dark:text-slate-light">
-            Total Created: <strong className="text-navy dark:text-ivory font-bold">{trends?.totals?.bookingsCreated?.total ?? 0}</strong>
+          <span className="inline-flex items-center gap-1 text-[#38444B] dark:text-[#CDD5D8]">
+            Total Created: <strong className="text-[#1F3442] dark:text-[#F7F5F0] font-bold">{trends?.totals?.bookingsCreated?.total ?? 0}</strong>
           </span>
-          <span className="inline-flex items-center gap-1 text-slate dark:text-slate-light">
-            Confirmed: <strong className="text-success font-bold">{trends?.totals?.transitions?.confirmedInPeriod ?? 0}</strong>
+          <span className="inline-flex items-center gap-1 text-[#38444B] dark:text-[#CDD5D8]">
+            Confirmed: <strong className="text-[#1EAA64] font-bold">{trends?.totals?.transitions?.confirmedInPeriod ?? 0}</strong>
           </span>
         </div>
       </div>
 
       {!hasData ? (
-        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-slate dark:text-slate-light">
+        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-[#38444B] dark:text-[#CDD5D8]">
           <p className="text-sm font-medium">No booking activity recorded for this period.</p>
           <p className="text-xs opacity-70 mt-1">Try expanding the date interval.</p>
         </div>
       ) : allZeroes ? (
-        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-slate dark:text-slate-light bg-sand-light/50 dark:bg-navy-850 rounded-lg border border-dashed border-border dark:border-navy-700">
-          <p className="text-sm font-medium text-navy dark:text-ivory">No booking creation or transition events in this period</p>
-          <p className="text-xs text-slate dark:text-slate-light mt-1">Zero reservations created, confirmed, or cancelled.</p>
+        <div className="h-72 flex flex-col items-center justify-center text-center p-6 text-[#38444B] dark:text-[#CDD5D8] bg-[#FAF8F4] dark:bg-[#101A20] rounded-lg border border-dashed border-[#DCD7CF] dark:border-[#40515A]">
+          <p className="text-sm font-medium text-[#1F3442] dark:text-[#F7F5F0]">No booking creation or transition events in this period</p>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">Zero reservations created, confirmed, or cancelled.</p>
         </div>
       ) : (
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#DCD7CF" opacity={0.4} />
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#A0AAB0" opacity={0.25} />
               <XAxis
                 dataKey="label"
-                stroke="#38444B"
+                stroke="#8A99A2"
                 fontSize={11}
                 tickLine={false}
-                axisLine={{ stroke: '#DCD7CF' }}
+                axisLine={{ stroke: '#40515A' }}
               />
               <YAxis
-                stroke="#38444B"
+                stroke="#8A99A2"
                 fontSize={11}
                 tickLine={false}
-                axisLine={{ stroke: '#DCD7CF' }}
+                axisLine={{ stroke: '#40515A' }}
                 allowDecimals={false}
               />
               <Tooltip content={<CustomBookingTooltip />} />
@@ -116,7 +116,7 @@ export default function BookingTrendsChart({ trends, isLoading }) {
               <Bar
                 dataKey="created"
                 name="Bookings Created"
-                fill="#1F3442"
+                fill="#B77952"
                 radius={[4, 4, 0, 0]}
                 maxBarSize={28}
               />

@@ -195,9 +195,9 @@ export default function AdminAnalyticsDashboardPage() {
       </section>
 
       {/* Governance & Accounting Standards Disclosures */}
-      <div className="rounded-xl border border-sand bg-white p-5 text-xs text-muted space-y-2">
-        <div className="flex items-center gap-2 font-semibold text-forest-950">
-          <ShieldCheck className="w-4 h-4 text-emerald-700" />
+      <div className="rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] p-5 text-xs text-[#38444B] dark:text-[#CDD5D8] space-y-2 mb-6">
+        <div className="flex items-center gap-2 font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+          <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
           <span>Accounting & Analytics Standards Note</span>
         </div>
         <p className="leading-relaxed">

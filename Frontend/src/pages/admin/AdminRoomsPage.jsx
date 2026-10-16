@@ -300,8 +300,8 @@ export default function AdminRoomsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-forest-950 tracking-tight">Physical Room Inventory</h1>
-          <p className="text-muted text-xs mt-1">
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Physical Room Inventory</h1>
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
             Manage physical rooms, operational status, nightly pricing, and assigned amenities.
           </p>
         </div>
@@ -331,7 +331,7 @@ export default function AdminRoomsPage() {
       )}
 
       {/* Filter Bar */}
-      <Card className="p-4 border-sand flex flex-col md:flex-row gap-4 items-center justify-between">
+      <Card className="p-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] flex flex-col md:flex-row gap-4 items-center justify-between">
         <div className="w-full md:w-72">
           <Input
             placeholder="Search by room # or name..."
@@ -373,7 +373,7 @@ export default function AdminRoomsPage() {
                 setSelectedTypeFilter('');
                 setSelectedStatusFilter('');
               }}
-              className="text-xs text-gold-700 font-semibold hover:underline px-2"
+              className="text-xs text-[#B77952] dark:text-[#D79B72] font-semibold hover:underline px-2 cursor-pointer"
             >
               Reset Filters
             </button>
@@ -414,11 +414,11 @@ export default function AdminRoomsPage() {
           )}
         </Card>
       ) : (
-        <Card className="border-sand overflow-hidden">
+        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] uppercase tracking-wider font-semibold">
+                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-white dark:text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold">
                   <th className="py-3.5 px-4">Room #</th>
                   <th className="py-3.5 px-4">Name & Category</th>
                   <th className="py-3.5 px-4">Price / Night</th>
@@ -428,32 +428,32 @@ export default function AdminRoomsPage() {
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sand text-xs text-charcoal">
+              <tbody className="divide-y divide-[#DCD7CF] dark:divide-[#40515A] text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                 {filteredRooms.map((room) => {
                   const roomType = roomTypes.find((rt) => rt.id === room.roomTypeId) || room.roomType;
                   return (
-                    <tr key={room.id} className="hover:bg-sand/20 transition-colors">
-                      <td className="py-4 px-4 font-bold text-forest-950">
-                        <span className="inline-block px-2.5 py-1 bg-sand/40 border border-sand rounded-md font-mono text-xs text-forest-900">
+                    <tr key={room.id} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
+                      <td className="py-4 px-4 font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                        <span className="inline-block px-2.5 py-1 bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] rounded-md font-mono text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                           {room.roomNumber}
                         </span>
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-bold text-forest-950 text-sm">{room.name}</p>
-                        <p className="text-xs text-gold-700 font-medium">
+                        <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{room.name}</p>
+                        <p className="text-xs text-[#B77952] dark:text-[#D79B72] font-medium">
                           {roomType ? roomType.name : 'Unassigned Category'}
                         </p>
                       </td>
-                      <td className="py-4 px-4 font-serif font-bold text-forest-950 text-sm">
+                      <td className="py-4 px-4 font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">
                         ₹{Number(room.pricePerNight).toLocaleString('en-IN')}
                       </td>
                       <td className="py-4 px-4">
-                        <p className="font-medium text-charcoal">{room.maxOccupancy} Guests</p>
-                        <p className="text-[10px] text-muted">
+                        <p className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">{room.maxOccupancy} Guests</p>
+                        <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
                           {room.maxAdults} Adults, {room.maxChildren} Children
                         </p>
                       </td>
-                      <td className="py-4 px-4 text-muted">
+                      <td className="py-4 px-4 text-[#38444B] dark:text-[#CDD5D8]">
                         {room.floor !== null && room.floor !== undefined ? `Floor ${room.floor}` : 'N/A'}
                       </td>
                       <td className="py-4 px-4">
@@ -474,7 +474,7 @@ export default function AdminRoomsPage() {
                             onChange={(e) =>
                               statusMutation.mutate({ id: room.id, status: e.target.value })
                             }
-                            className="text-[10px] font-medium border border-sand rounded px-1.5 py-0.5 bg-white text-charcoal focus:outline-none"
+                            className="text-[10px] font-medium border border-[#DCD7CF] dark:border-[#40515A] rounded px-1.5 py-0.5 bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none"
                             title="Quick Status Change"
                           >
                             <option value="ACTIVE">ACTIVE</option>
@@ -486,14 +486,14 @@ export default function AdminRoomsPage() {
                       <td className="py-4 px-4 text-right space-x-1">
                         <Link
                           to={`/admin/rooms/${room.id}/images`}
-                          className="inline-block p-1.5 text-muted hover:text-gold-700 hover:bg-gold-50 rounded transition-colors"
+                          className="inline-block p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors"
                           title="Manage Room Photos"
                         >
                           <Camera className="w-3.5 h-3.5" />
                         </Link>
                         <Link
                           to={`/admin/rooms/${room.id}/maintenance`}
-                          className="inline-block p-1.5 text-muted hover:text-amber-700 hover:bg-amber-50 rounded transition-colors"
+                          className="inline-block p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors"
                           title="Manage Room Maintenance"
                         >
                           <Wrench className="w-3.5 h-3.5" />
@@ -501,7 +501,7 @@ export default function AdminRoomsPage() {
                         <button
                           type="button"
                           onClick={() => openEditModal(room)}
-                          className="p-1.5 text-muted hover:text-forest-900 hover:bg-forest-50 rounded transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                           title="Edit Details & Amenities"
                         >
                           <Pencil className="w-3.5 h-3.5" />
@@ -509,7 +509,7 @@ export default function AdminRoomsPage() {
                         <button
                           type="button"
                           onClick={() => setDeletingRoom(room)}
-                          className="p-1.5 text-muted hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
                           title="Delete Room"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -532,8 +532,8 @@ export default function AdminRoomsPage() {
       >
         <form onSubmit={handleSubmit(handleSaveRoom)} className="space-y-6">
           {/* Section 1: Basic Information */}
-          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
+            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
               1. Basic Information
             </legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -582,8 +582,8 @@ export default function AdminRoomsPage() {
           </fieldset>
 
           {/* Section 2: Pricing */}
-          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
+            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
               2. Pricing
             </legend>
             <Input
@@ -597,8 +597,8 @@ export default function AdminRoomsPage() {
           </fieldset>
 
           {/* Section 3: Occupancy */}
-          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
+            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
               3. Occupancy Capacity
             </legend>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -626,8 +626,8 @@ export default function AdminRoomsPage() {
           </fieldset>
 
           {/* Section 4: Room Features & Amenities */}
-          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
+            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
               4. Room Features & Amenities
             </legend>
             <Input
@@ -638,28 +638,28 @@ export default function AdminRoomsPage() {
             />
 
             <div>
-              <label className="block text-xs font-bold text-forest-950 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider mb-2">
                 Assigned In-Room Amenities
               </label>
               {amenities.length === 0 ? (
-                <p className="text-xs text-muted italic">No amenities found in global catalog.</p>
+                <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] italic">No amenities found in global catalog.</p>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white rounded-xl border border-sand">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A]">
                   {amenities.map((amenity) => {
                     const isChecked = selectedAmenityIds.includes(amenity.id);
                     return (
                       <label
                         key={amenity.id}
                         className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${isChecked
-                            ? 'bg-gold-50 text-gold-950 border border-gold-200'
-                            : 'hover:bg-sand/30 text-charcoal'
+                            ? 'bg-[#B77952]/10 text-[#B77952] dark:text-[#C7B6A0] border border-[#B77952]/30'
+                            : 'hover:bg-[#FAF8F4] dark:hover:bg-[#243640] text-[#1F3442] dark:text-[#F7F5F0]'
                           }`}
                       >
                         <input
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleAmenityToggle(amenity.id)}
-                          className="rounded border-sand text-gold-600 focus:ring-gold-500"
+                          className="rounded border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] focus:ring-[#B77952]"
                         />
                         <span className="truncate">{amenity.name}</span>
                       </label>
@@ -671,8 +671,8 @@ export default function AdminRoomsPage() {
           </fieldset>
 
           {/* Section 5: Status */}
-          <fieldset className="p-4 rounded-xl border border-sand bg-ivory/50 space-y-4">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-gold-700 bg-white border border-sand rounded-md">
+          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
+            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
               5. Operational Status
             </legend>
             <Select

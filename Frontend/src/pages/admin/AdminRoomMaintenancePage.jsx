@@ -140,18 +140,18 @@ export default function AdminRoomMaintenancePage() {
 
   if (isRoomLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading room information...</p>
+      <div className="bg-white dark:bg-[#1B2A32] p-12 text-center rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
+        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+        <p className="text-sm font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading room information...</p>
       </div>
     );
   }
 
   if (isRoomError || !room) {
     return (
-      <div className="bg-rose-50 p-8 rounded-2xl border border-rose-200 text-rose-900 space-y-4 text-center max-w-xl mx-auto">
+      <div className="bg-rose-50 dark:bg-rose-950/30 p-8 rounded-2xl border border-rose-200 dark:border-rose-900/50 text-rose-900 dark:text-rose-200 space-y-4 text-center max-w-xl mx-auto">
         <h2 className="text-lg font-bold">Physical Room Not Found</h2>
-        <p className="text-sm text-rose-700">The requested room could not be loaded.</p>
+        <p className="text-sm text-rose-700 dark:text-rose-300">The requested room could not be loaded.</p>
         <Link to="/admin/rooms">
           <Button type="button">Back to Physical Rooms</Button>
         </Link>
@@ -164,20 +164,20 @@ export default function AdminRoomMaintenancePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-purple-600 mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#C7B6A0] mb-1">
             <Link to="/admin/rooms" className="hover:underline">
               Rooms Inventory
             </Link>
             <span>/</span>
-            <span className="text-slate-500">Room {room.roomNumber} Maintenance</span>
+            <span className="text-[#38444B] dark:text-[#CDD5D8]">Room {room.roomNumber} Maintenance</span>
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
               Maintenance Schedule — Room {room.roomNumber}
             </h1>
             <Badge status={room.status} />
           </div>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="text-[#38444B] dark:text-[#CDD5D8] text-sm mt-1">
             {room.name} ({room.roomType?.name || 'Standard'}) • Max Occupancy: {room.maxOccupancy}
           </p>
         </div>
@@ -198,8 +198,8 @@ export default function AdminRoomMaintenancePage() {
         <div
           className={`p-4 rounded-xl text-sm font-medium flex items-center justify-between ${
             feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800'
+              : 'bg-rose-50 dark:bg-rose-950/30 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
           }`}
         >
           <span>{feedback.message}</span>
@@ -214,9 +214,9 @@ export default function AdminRoomMaintenancePage() {
       )}
 
       {/* Range Semantics Banner */}
-      <div className="bg-purple-50/80 border border-purple-200/80 p-4 rounded-2xl text-xs text-purple-900 space-y-1">
-        <div className="flex items-center gap-2 font-bold text-purple-950">
-          <svg className="w-4 h-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+      <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 p-4 rounded-2xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
+        <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
+          <svg className="w-4 h-4 text-[#B77952]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -226,26 +226,26 @@ export default function AdminRoomMaintenancePage() {
           </svg>
           <span>Half-Open Range Semantics [startDate, endDate)</span>
         </div>
-        <p>
+        <p className="text-amber-800 dark:text-amber-300">
           End Date is non-inclusive (check-out date). Setting Start: 2026-10-10 & End: 2026-10-12 blocks nights 10 & 11.
         </p>
       </div>
 
       {/* Main Blocks Table */}
       {isBlocksLoading ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-          <p className="text-sm font-semibold text-slate-600">Loading maintenance schedule...</p>
+        <div className="bg-white dark:bg-[#1B2A32] p-12 text-center rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
+          <p className="text-sm font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading maintenance schedule...</p>
         </div>
       ) : isBlocksError ? (
-        <div className="bg-rose-50 p-6 rounded-2xl border border-rose-200 text-rose-700">
+        <div className="bg-rose-50 dark:bg-rose-950/30 p-6 rounded-2xl border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200">
           <h3 className="font-bold text-base mb-1">Error Loading Blocks</h3>
           <p className="text-sm">{blocksError?.response?.data?.message || 'Could not fetch blocks.'}</p>
         </div>
       ) : sortedBlocks.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 shadow-xs space-y-4">
-          <h3 className="text-base font-bold text-slate-800">No Scheduled Maintenance Blocks</h3>
-          <p className="text-sm text-slate-500">
+        <div className="bg-white dark:bg-[#1B2A32] p-12 text-center rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs space-y-4">
+          <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Scheduled Maintenance Blocks</h3>
+          <p className="text-sm text-[#38444B] dark:text-[#CDD5D8]">
             Room {room.roomNumber} has no maintenance dates reserved. Click &quot;Schedule Block&quot; to add one.
           </p>
           <Button type="button" onClick={openCreateModal}>
@@ -253,31 +253,31 @@ export default function AdminRoomMaintenancePage() {
           </Button>
         </div>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div className="bg-white dark:bg-[#1B2A32] rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-slate-50/80 border-b border-slate-200 text-[11px] uppercase tracking-wider font-bold text-slate-500">
+                <tr className="bg-[#FAF8F4] dark:bg-[#101A20] border-b border-[#DCD7CF] dark:border-[#40515A] text-[11px] uppercase tracking-wider font-bold text-[#38444B] dark:text-[#CDD5D8]">
                   <th className="py-3.5 px-4">Start Date</th>
                   <th className="py-3.5 px-4">End Date</th>
                   <th className="py-3.5 px-4">Reason / Notes</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                 {sortedBlocks.map((block) => {
                   const start = new Date(block.startDate).toISOString().split('T')[0];
                   const end = new Date(block.endDate).toISOString().split('T')[0];
                   return (
-                    <tr key={block.id} className="hover:bg-slate-50/60 transition-colors">
-                      <td className="py-4 px-4 font-bold text-slate-900 font-mono">{start}</td>
-                      <td className="py-4 px-4 font-bold text-slate-900 font-mono">{end}</td>
-                      <td className="py-4 px-4 font-medium text-slate-800">{block.reason || 'N/A'}</td>
+                    <tr key={block.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
+                      <td className="py-4 px-4 font-bold font-mono text-[#1F3442] dark:text-[#F7F5F0]">{start}</td>
+                      <td className="py-4 px-4 font-bold font-mono text-[#1F3442] dark:text-[#F7F5F0]">{end}</td>
+                      <td className="py-4 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">{block.reason || 'N/A'}</td>
                       <td className="py-4 px-4 text-right space-x-2">
                         <button
                           type="button"
                           onClick={() => openEditModal(block)}
-                          className="p-1.5 text-slate-400 hover:text-purple-600 hover:bg-purple-50 rounded-lg transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#C7B6A0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded-lg transition-colors cursor-pointer"
                           title="Edit Block"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -292,7 +292,7 @@ export default function AdminRoomMaintenancePage() {
                         <button
                           type="button"
                           onClick={() => setDeletingBlock(block)}
-                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
                           title="Delete Block"
                         >
                           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">

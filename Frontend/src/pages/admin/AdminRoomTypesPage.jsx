@@ -148,27 +148,27 @@ export default function AdminRoomTypesPage() {
           </Button>
         </Card>
       ) : (
-        <Card className="border-sand overflow-hidden">
+        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory text-[11px] font-semibold uppercase tracking-wider">
+                <tr className="bg-[#FAF8F4] dark:bg-[#101A20] text-[#38444B] dark:text-[#CDD5D8] text-[11px] font-semibold uppercase tracking-wider border-b border-[#DCD7CF] dark:border-[#40515A]">
                   <th className="py-3.5 px-6">Category Name</th>
                   <th className="py-3.5 px-6">Slug</th>
                   <th className="py-3.5 px-6">Created Date</th>
                   <th className="py-3.5 px-6 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-sand text-xs font-medium text-charcoal">
+              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs font-medium text-[#1F3442] dark:text-[#F7F5F0]">
                 {roomTypes.map((rt) => (
-                  <tr key={rt.id} className="hover:bg-sand/20 transition-colors">
-                    <td className="py-4 px-6 font-bold text-forest-950 text-sm">{rt.name}</td>
+                  <tr key={rt.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
+                    <td className="py-4 px-6 font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{rt.name}</td>
                     <td className="py-4 px-6">
-                      <span className="font-mono text-xs px-2 py-0.5 bg-sand/40 border border-sand text-forest-900 rounded-md">
+                      <span className="font-mono text-xs px-2 py-0.5 bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] dark:text-[#C7B6A0] rounded-md">
                         {rt.slug}
                       </span>
                     </td>
-                    <td className="py-4 px-6 text-xs text-muted">
+                    <td className="py-4 px-6 text-xs text-[#38444B] dark:text-[#CDD5D8]">
                       {new Date(rt.createdAt).toLocaleDateString('en-US', {
                         month: 'short',
                         day: 'numeric',
@@ -180,7 +180,7 @@ export default function AdminRoomTypesPage() {
                         type="button"
                         variant="secondary"
                         onClick={() => openEditModal(rt)}
-                        className="py-1 px-2.5 text-xs bg-sand/40 hover:bg-sand/60 text-charcoal border-sand"
+                        className="py-1 px-2.5 text-xs"
                       >
                         Edit
                       </Button>

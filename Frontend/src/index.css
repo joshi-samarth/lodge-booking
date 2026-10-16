@@ -41,7 +41,17 @@
   /* Theme-adaptive aliases */
   --color-charcoal: var(--text-primary);
   --color-forest: var(--primary-action);
+  --color-forest-950: var(--text-primary);
+  --color-forest-900: var(--text-primary);
   --color-muted: var(--text-secondary);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
 }
 
 :root {
