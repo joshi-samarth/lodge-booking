@@ -7,6 +7,7 @@ import AdminLayout from './layouts/AdminLayout.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 
 import HomePage from './pages/public/HomePage.jsx';
+import LodgeDetailsPage from './pages/public/LodgeDetailsPage.jsx';
 import PublicRoomsPage from './pages/public/PublicRoomsPage.jsx';
 import PublicRoomDetailsPage from './pages/public/PublicRoomDetailsPage.jsx';
 import CheckoutPage from './pages/public/CheckoutPage.jsx';
@@ -70,6 +71,7 @@ export default function App() {
                 {/* Public Customer Website Routes */}
                 <Route element={<PublicLayout />}>
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/lodge" element={<LodgeDetailsPage />} />
                   <Route path="/rooms" element={<PublicRoomsPage />} />
                   <Route path="/rooms/:roomId" element={<PublicRoomDetailsPage />} />
                   <Route path="/checkout" element={<CheckoutPage />} />

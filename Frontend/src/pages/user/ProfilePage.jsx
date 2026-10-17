@@ -31,6 +31,18 @@ import {
   Info,
 } from 'lucide-react';
 
+const COUNTRY_CODES = [
+  { code: '+91', country: 'IN', label: '+91 (India)' },
+  { code: '+1', country: 'US', label: '+1 (USA/Canada)' },
+  { code: '+44', country: 'GB', label: '+44 (UK)' },
+  { code: '+61', country: 'AU', label: '+61 (Australia)' },
+  { code: '+971', country: 'AE', label: '+971 (UAE)' },
+  { code: '+65', country: 'SG', label: '+65 (Singapore)' },
+  { code: '+49', country: 'DE', label: '+49 (Germany)' },
+  { code: '+33', country: 'FR', label: '+33 (France)' },
+  { code: '+81', country: 'JP', label: '+81 (Japan)' },
+];
+
 export default function ProfilePage() {
   const { user: authUser, logout, fetchProfile } = useAuth();
   const queryClient = useQueryClient();
@@ -38,6 +50,7 @@ export default function ProfilePage() {
 
   // Profile form state
   const [name, setName] = useState('');
+  const [countryCode, setCountryCode] = useState('+91');
   const [phone, setPhone] = useState('');
   const [formErrors, setFormErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState('');
@@ -65,7 +78,18 @@ export default function ProfilePage() {
   useEffect(() => {
     if (currentUser) {
       setName(currentUser.name || '');
-      setPhone(currentUser.phone || '');
+      const rawPhone = currentUser.phone || '';
+      if (rawPhone) {
+        const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
+        if (matched) {
+          setCountryCode(matched.code);
+          setPhone(rawPhone.slice(matched.code.length).trim());
+        } else {
+          setPhone(rawPhone);
+        }
+      } else {
+        setPhone('');
+      }
     }
   }, [currentUser]);
 
@@ -95,11 +119,12 @@ export default function ProfilePage() {
     }
 
     if (phone && phone.trim()) {
-      const cleaned = phone.trim().replace(/[\s-]/g, '');
+      const fullPhone = phone.trim().startsWith('+') ? phone.trim() : `${countryCode}${phone.trim()}`;
+      const cleaned = fullPhone.replace(/[\s-]/g, '');
       const phoneRegex = /^(\+?[1-9]\d{6,14}|[6-9]\d{9})$/;
       if (!phoneRegex.test(cleaned)) {
         errors.phone =
-          'Please enter a valid 10-digit mobile number or international number with country code (e.g. +91 98765 43210)';
+          'Please enter a valid 10-digit mobile number or international phone number';
       }
     }
 
@@ -134,9 +159,13 @@ export default function ProfilePage() {
       return;
     }
 
+    const combinedPhone = phone.trim()
+      ? (phone.trim().startsWith('+') ? phone.trim() : `${countryCode} ${phone.trim()}`)
+      : null;
+
     updateMutation.mutate({
       name: name.trim(),
-      phone: phone ? phone.trim() : null,
+      phone: combinedPhone,
     });
   };
 
@@ -386,39 +415,57 @@ export default function ProfilePage() {
                 </p>
               </div>
 
-              {/* Phone Number */}
+              {/* Mobile Phone Number & Country Code */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label
                     htmlFor="profile-phone"
                     className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]"
                   >
-                    Mobile Phone Number
+                    Mobile Number &amp; Country Code
                   </label>
                   <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                    Indian & International formats supported
+                    Indian &amp; International formats supported
                   </span>
                 </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#38444B] dark:text-[#CDD5D8]">
-                    <Phone className="w-4 h-4" />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label htmlFor="profile-country-code" className="sr-only">Country Code</label>
+                    <select
+                      id="profile-country-code"
+                      value={countryCode}
+                      onChange={(e) => setCountryCode(e.target.value)}
+                      disabled={updateMutation.isPending}
+                      className="w-full py-2.5 px-3 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-sm font-medium bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:border-[#B77952] focus:ring-1 focus:ring-[#B77952]"
+                    >
+                      {COUNTRY_CODES.map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <input
-                    id="profile-phone"
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      if (formErrors.phone) setFormErrors((prev) => ({ ...prev, phone: null }));
-                    }}
-                    placeholder="+91 98765 43210 or 9876543210"
-                    disabled={updateMutation.isPending}
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-sm font-medium transition-colors bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] ${
-                      formErrors.phone
-                        ? 'border-red-500 focus:ring-1 focus:ring-red-500'
-                        : 'border-[#DCD7CF] dark:border-[#40515A] focus:border-[#B77952] focus:ring-1 focus:ring-[#B77952]'
-                    }`}
-                  />
+                  <div className="sm:col-span-2 relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#38444B] dark:text-[#CDD5D8]">
+                      <Phone className="w-4 h-4" />
+                    </div>
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        if (formErrors.phone) setFormErrors((prev) => ({ ...prev, phone: null }));
+                      }}
+                      placeholder="98765 43210"
+                      disabled={updateMutation.isPending}
+                      className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-sm font-medium transition-colors bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] ${
+                        formErrors.phone
+                          ? 'border-red-500 focus:ring-1 focus:ring-red-500'
+                          : 'border-[#DCD7CF] dark:border-[#40515A] focus:border-[#B77952] focus:ring-1 focus:ring-[#B77952]'
+                      }`}
+                    />
+                  </div>
                 </div>
                 {formErrors.phone ? (
                   <p className="mt-1 text-xs text-red-600 dark:text-red-400 font-medium">
@@ -428,7 +475,7 @@ export default function ProfilePage() {
                   <p className="mt-1.5 text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-start gap-1.5">
                     <Info className="w-3.5 h-3.5 text-[#B77952] shrink-0 mt-0.5" />
                     <span>
-                      SMS OTP verification for edited mobile numbers is currently not enabled in this environment. Your number will be safely stored for booking coordination.
+                      Your country code and phone number are safely saved to your profile and will be prefilled on your next reservation.
                     </span>
                   </p>
                 )}

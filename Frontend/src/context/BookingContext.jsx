@@ -31,9 +31,36 @@ function getDefaultSearchCriteria() {
   };
 }
 
+function getDefaultSelectedRooms() {
+  try {
+    const saved = sessionStorage.getItem('lodge_selected_rooms');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return [];
+}
+
 export function BookingProvider({ children }) {
   const [searchCriteria, setSearchCriteriaState] = useState(getDefaultSearchCriteria);
-  const [selectedRooms, setSelectedRooms] = useState([]);
+  const [selectedRooms, setSelectedRoomsState] = useState(getDefaultSelectedRooms);
+
+  const saveSelectedRooms = useCallback((updater) => {
+    setSelectedRoomsState((prev) => {
+      const next = typeof updater === 'function' ? updater(prev) : updater;
+      try {
+        sessionStorage.setItem('lodge_selected_rooms', JSON.stringify(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
 
   const nights = useMemo(() => {
     if (!searchCriteria.checkIn || !searchCriteria.checkOut) return 1;
@@ -67,31 +94,31 @@ export function BookingProvider({ children }) {
   }, []);
 
   const addRoomSelection = useCallback((room) => {
-    setSelectedRooms((prev) => {
+    saveSelectedRooms((prev) => {
       if (prev.some((r) => r.id === room.id)) {
         return prev;
       }
       return [...prev, room];
     });
-  }, []);
+  }, [saveSelectedRooms]);
 
   const removeRoomSelection = useCallback((roomId) => {
-    setSelectedRooms((prev) => prev.filter((r) => r.id !== roomId));
-  }, []);
+    saveSelectedRooms((prev) => prev.filter((r) => r.id !== roomId));
+  }, [saveSelectedRooms]);
 
   const toggleRoomSelection = useCallback((room) => {
-    setSelectedRooms((prev) => {
+    saveSelectedRooms((prev) => {
       const exists = prev.some((r) => r.id === room.id);
       if (exists) {
         return prev.filter((r) => r.id !== room.id);
       }
       return [...prev, room];
     });
-  }, []);
+  }, [saveSelectedRooms]);
 
   const clearRoomSelection = useCallback(() => {
-    setSelectedRooms([]);
-  }, []);
+    saveSelectedRooms([]);
+  }, [saveSelectedRooms]);
 
   const isRoomSelected = useCallback(
     (roomId) => {

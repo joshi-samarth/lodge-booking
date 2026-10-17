@@ -9,18 +9,34 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
 import { useBooking } from '../../hooks/useBooking.js';
+import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
+import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
-import { DoorOpen, CheckCircle2, AlertCircle, Clock, Sparkles, Building, Check, ArrowLeft, BedDouble } from 'lucide-react';
+import {
+  DoorOpen,
+  CheckCircle2,
+  AlertCircle,
+  Clock,
+  Sparkles,
+  Building,
+  Check,
+  ArrowLeft,
+  BedDouble,
+  Users,
+  ShieldCheck,
+  Calendar,
+} from 'lucide-react';
 
 export default function PublicRoomDetailsPage() {
   const { roomId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const checkInParam = searchParams.get('checkIn') || '';
   const checkOutParam = searchParams.get('checkOut') || '';
@@ -69,7 +85,7 @@ export default function PublicRoomDetailsPage() {
   const images = imagesData?.data || [];
   const activeImage = images[selectedImageIndex] || images[0];
 
-  // 3. Fetch Assigned Room Amenities
+  // 3. Fetch Assigned Room Amenities (Dedicated In-Room)
   const { data: roomAmenitiesData } = useQuery({
     queryKey: ['public-room-amenities', roomId],
     queryFn: () => roomApi.getRoomAmenities(roomId),
@@ -116,6 +132,29 @@ export default function PublicRoomDetailsPage() {
 
   const currentQueryString = searchParams.toString();
 
+  const handleReserveRoom = () => {
+    if (!hasValidDates) {
+      const searchEl = document.getElementById('room-booking-search');
+      if (searchEl) searchEl.scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    if (isRoomAvailableForDates === false) return;
+
+    if (!isSelected) {
+      toggleRoomSelection({
+        ...room,
+        pricePerNight: pricePerNightNum,
+        estimatedSubtotal: estimatedStaySubtotal,
+      });
+    }
+
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/checkout' } });
+    } else {
+      navigate('/checkout');
+    }
+  };
+
   if (isRoomLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-20 space-y-6">
@@ -136,7 +175,7 @@ export default function PublicRoomDetailsPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon={<DoorOpen className="w-8 h-8 text-[#B78A50]" />}
+          icon={<DoorOpen className="w-8 h-8 text-[#B77952]" />}
           title="Physical Room Not Found"
           description="The room you are looking for is unavailable or has been unlisted."
           actionLabel="Back to Rooms Listing"
@@ -147,7 +186,7 @@ export default function PublicRoomDetailsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Header Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
         <div className="space-y-1">
@@ -158,74 +197,92 @@ export default function PublicRoomDetailsPage() {
             <span>/</span>
             <span className="text-[#38444B] dark:text-[#CDD5D8]">Room {room.roomNumber}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
-            Room {room.roomNumber} — {room.name}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
+              Room {room.roomNumber} — {room.name}
+            </h1>
+            <Badge variant="copper">{room.roomType?.name || 'Standard Room'}</Badge>
+          </div>
           <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs font-medium">
-            Category: {room.roomType?.name || 'Standard Room'} • Floor {room.floor || 1}
+            Floor {room.floor || 1} • Max Occupancy: {room.maxOccupancy} Persons ({room.maxAdults} Adults, {room.maxChildren} Children)
           </p>
         </div>
 
-        {/* Pricing Badge Banner */}
-        <div className="flex items-center gap-4 bg-[#F0EBE4] dark:bg-[#1B2A32] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] sm:self-start">
+        {/* Pricing & Fast Action Banner */}
+        <div className="flex flex-wrap items-center gap-3 bg-[#F0EBE4] dark:bg-[#1B2A32] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] sm:self-start shadow-xs">
           <div>
             <span className="text-xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">{formatCurrency(pricePerNightNum)}</span>
             <span className="text-xs text-[#38444B] dark:text-[#CDD5D8]"> / night</span>
             {hasValidDates && (
-              <p className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">
-                Subtotal ({nights} {nights === 1 ? 'night' : 'nights'}): {formatCurrency(estimatedStaySubtotal)}
+              <p className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] mt-0.5">
+                Stay Total ({nights} {nights === 1 ? 'night' : 'nights'}): {formatCurrency(estimatedStaySubtotal)}
               </p>
             )}
           </div>
 
-          <Button
-            type="button"
-            variant={isSelected ? 'secondary' : 'primary'}
-            disabled={hasValidDates && isRoomAvailableForDates === false}
-            onClick={() =>
-              toggleRoomSelection({
-                ...room,
-                pricePerNight: pricePerNightNum,
-                estimatedSubtotal: estimatedStaySubtotal,
-              })
-            }
-            className="py-2.5 px-5 text-xs shadow-xs font-bold"
-          >
-            {isSelected ? (
-              <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> Selected</span>
-            ) : hasValidDates && isRoomAvailableForDates === false ? (
-              'Unavailable for Dates'
-            ) : (
-              '+ Select Room'
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={isSelected ? 'secondary' : 'outline'}
+              disabled={hasValidDates && isRoomAvailableForDates === false}
+              onClick={() =>
+                toggleRoomSelection({
+                  ...room,
+                  pricePerNight: pricePerNightNum,
+                  estimatedSubtotal: estimatedStaySubtotal,
+                })
+              }
+              className="py-2.5 px-4 text-xs font-semibold"
+            >
+              {isSelected ? (
+                <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> Selected</span>
+              ) : (
+                '+ Select Room'
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="primary"
+              disabled={hasValidDates && isRoomAvailableForDates === false}
+              onClick={handleReserveRoom}
+              className="py-2.5 px-5 text-xs font-bold shadow-xs"
+            >
+              {hasValidDates && isRoomAvailableForDates === false
+                ? 'Unavailable for Dates'
+                : 'Reserve Room'}
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Embedded Date Search Box */}
-      <BookingSearch
-        initialCheckIn={checkInParam}
-        initialCheckOut={checkOutParam}
-        initialAdults={Number(adultsParam)}
-        initialChildren={Number(childrenParam)}
-        onSearch={(searchData) => {
-          setSearchParams(new URLSearchParams(searchData.queryString));
-        }}
-      />
+      <div id="room-booking-search">
+        <BookingSearch
+          initialCheckIn={checkInParam}
+          initialCheckOut={checkOutParam}
+          initialAdults={Number(adultsParam)}
+          initialChildren={Number(childrenParam)}
+          onSearch={(searchData) => {
+            setSearchParams(new URLSearchParams(searchData.queryString));
+          }}
+          variant="card"
+        />
+      </div>
 
-      {/* Date Availability Indicator Banner */}
+      {/* Real-time Date Availability Indicator Banner */}
       {hasValidDates && (
         <div
-          className={`p-4 rounded-2xl border text-xs font-semibold flex items-center justify-between gap-4 ${
+          className={`p-4 rounded-xl border text-xs font-semibold flex items-center justify-between gap-4 shadow-xs ${
             isCheckingAvailability
-              ? 'bg-amber-50 border-amber-200 text-amber-800'
+              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
               : isRoomAvailableForDates
-              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              : 'bg-rose-50 border-rose-200 text-rose-800'
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200'
+              : 'bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200'
           }`}
         >
           <div className="flex items-center gap-3">
-            <span className="p-2 rounded-xl bg-white/80 shadow-xs">
+            <span className="p-2 rounded-lg bg-white/80 dark:bg-[#1B2A32] shadow-xs">
               {isCheckingAvailability ? (
                 <Clock className="w-5 h-5 text-amber-600 animate-spin" />
               ) : isRoomAvailableForDates ? (
@@ -237,14 +294,14 @@ export default function PublicRoomDetailsPage() {
             <div>
               <p className="font-bold text-sm">
                 {isCheckingAvailability
-                  ? 'Checking availability status...'
+                  ? 'Checking availability status with backend...'
                   : isRoomAvailableForDates
                   ? `Room ${room.roomNumber} is AVAILABLE for ${checkInParam} to ${checkOutParam} (${nights} ${nights === 1 ? 'Night' : 'Nights'}).`
                   : `Room ${room.roomNumber} is UNAVAILABLE for ${checkInParam} to ${checkOutParam}.`}
               </p>
               <p className="text-xs opacity-90 mt-0.5">
                 {isRoomAvailableForDates
-                  ? `Stay Subtotal: ${formatCurrency(estimatedStaySubtotal)} for ${nights} ${nights === 1 ? 'night' : 'nights'}`
+                  ? `Stay Subtotal: ${formatCurrency(estimatedStaySubtotal)} • Real inventory confirmed`
                   : 'This room is either booked or blocked for maintenance during these dates. Select different dates above.'}
               </p>
             </div>
@@ -253,21 +310,11 @@ export default function PublicRoomDetailsPage() {
           {isRoomAvailableForDates && (
             <Button
               type="button"
-              variant={isSelected ? 'forest' : 'gold'}
-              onClick={() =>
-                toggleRoomSelection({
-                  ...room,
-                  pricePerNight: pricePerNightNum,
-                  estimatedSubtotal: estimatedStaySubtotal,
-                })
-              }
-              className="text-xs py-2 px-4 flex-shrink-0"
+              variant="primary"
+              onClick={handleReserveRoom}
+              className="text-xs py-2 px-4 shrink-0 font-bold"
             >
-              {isSelected ? (
-                <span className="inline-flex items-center gap-1.5"><Check className="w-3.5 h-3.5" /> In Selection</span>
-              ) : (
-                'Select Room'
-              )}
+              Reserve Room →
             </Button>
           )}
         </div>
@@ -277,7 +324,7 @@ export default function PublicRoomDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Photo Gallery (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-4/3 w-full rounded-3xl overflow-hidden bg-[#252A27] border border-[#EDE6DB] dark:border-[#40515A] shadow-md flex items-center justify-center">
+          <div className="aspect-4/3 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center">
             {activeImage ? (
               <img
                 src={activeImage.url}
@@ -290,7 +337,7 @@ export default function PublicRoomDetailsPage() {
                 className="w-full h-full object-cover transition-all duration-300"
               />
             ) : null}
-            <div className={`image-fallback-placeholder w-full h-full flex flex-col items-center justify-center text-[#717A74] ${activeImage ? 'hidden' : 'flex'}`}>
+            <div className={`image-fallback-placeholder w-full h-full flex flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8] ${activeImage ? 'hidden' : 'flex'}`}>
               <BedDouble className="w-12 h-12 text-[#B77952] mb-2 opacity-50" />
               <span className="text-xs font-semibold">No photo available</span>
             </div>
@@ -298,15 +345,15 @@ export default function PublicRoomDetailsPage() {
 
           {/* Thumbnails */}
           {images.length > 1 && (
-            <div className="flex items-center gap-3 overflow-x-auto pb-2">
+            <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
               {images.map((img, idx) => (
                 <button
                   key={img.id}
                   type="button"
                   onClick={() => setSelectedImageIndex(idx)}
-                  className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all flex-shrink-0 cursor-pointer ${
+                  className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     selectedImageIndex === idx
-                      ? 'border-[#B78A50] ring-2 ring-[#B78A50]/30 scale-105'
+                      ? 'border-[#B77952] ring-2 ring-[#B77952]/40 scale-102'
                       : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                 >
@@ -320,7 +367,7 @@ export default function PublicRoomDetailsPage() {
         {/* Right Column: Room Details & Summary Sidebar (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           {/* Room Overview */}
-          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
+          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
             <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Overview</h3>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
               {room.description || 'This physical room offers high quality furnishings, daily housekeeping support, and comfortable sleeping arrangements for guests.'}
@@ -328,7 +375,7 @@ export default function PublicRoomDetailsPage() {
           </Card>
 
           {/* Specifications */}
-          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
+          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
             <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Details &amp; Capacity</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
@@ -350,16 +397,16 @@ export default function PublicRoomDetailsPage() {
             </div>
           </Card>
 
-          {/* Amenities Sections */}
+          {/* Amenities Sections with Strict Separation */}
           <div className="space-y-4">
-            {/* In-Room Amenities */}
+            {/* Dedicated In-Room Amenities */}
             {roomAmenities.length > 0 && (
-              <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A]">
+              <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
                 <div className="flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[#B77952]" />
                   <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">In-Room Amenities</h3>
                 </div>
-                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Dedicated facilities inside this physical room</p>
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Dedicated facilities located strictly inside this physical room</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   {roomAmenities.map((amenity) => (
                     <div
@@ -376,7 +423,7 @@ export default function PublicRoomDetailsPage() {
 
             {/* Common Lodge Amenities */}
             {room?.lodgeAmenities && room.lodgeAmenities.length > 0 && (
-              <Card className="space-y-3 bg-white dark:bg-[#1B2A32] border-[#DCD7CF] dark:border-[#40515A]">
+              <Card className="space-y-3 bg-white dark:bg-[#1B2A32] border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
                 <div className="flex items-center gap-2">
                   <Building className="w-4 h-4 text-[#B77952]" />
                   <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Common Property Amenities</h3>
@@ -409,7 +456,13 @@ export default function PublicRoomDetailsPage() {
               totalEstimatedSubtotal={totalEstimatedSubtotal}
               onRemoveRoom={removeRoomSelection}
               onClearSelection={clearRoomSelection}
-              onProceed={() => navigate('/checkout')}
+              onProceed={() => {
+                if (!isAuthenticated) {
+                  navigate('/login', { state: { from: '/checkout' } });
+                } else {
+                  navigate('/checkout');
+                }
+              }}
             />
           )}
         </div>
@@ -417,13 +470,28 @@ export default function PublicRoomDetailsPage() {
 
       {/* Cancellation Rules Section */}
       {sortedCancellationRules.length > 0 && (
-        <Card className="space-y-4 p-6 sm:p-8">
-          <h3 className="text-lg font-bold text-navy dark:text-ivory">Lodge Cancellation Policy for this Room</h3>
+        <Card className="space-y-4 p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#B77952]" />
+            <h3 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+              Lodge Cancellation Policy for this Room
+            </h3>
+          </div>
+          <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+            Refund percentages are backend-calculated based on hours remaining before check-in time.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {sortedCancellationRules.map((rule) => (
-              <div key={rule.id} className="p-4 rounded-xl bg-sand-light/50 dark:bg-navy-900/60 border border-border dark:border-navy-700 text-xs space-y-1">
-                <p className="font-semibold text-copper dark:text-copper-light">{formatHoursDuration(rule.minHoursBeforeCheckIn)}</p>
-                <p className="text-navy dark:text-ivory font-bold text-base">{rule.refundPercentage}% Refund</p>
+              <div
+                key={rule.id}
+                className="p-4 rounded-xl bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-1"
+              >
+                <p className="font-semibold text-[#B77952] dark:text-[#D79B72]">
+                  {formatHoursDuration(rule.minHoursBeforeCheckIn)}
+                </p>
+                <p className="text-[#1F3442] dark:text-[#F7F5F0] font-bold text-base">
+                  {rule.refundPercentage}% Refund
+                </p>
               </div>
             ))}
           </div>

@@ -1,26 +1,41 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { roomApi } from '../../api/room.api.js';
+import { roomTypeApi } from '../../api/roomType.api.js';
+import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
 import { useBooking } from '../../hooks/useBooking.js';
+import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
-import Modal from '../../components/ui/Modal.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
 import BookingSummary from '../../components/booking/BookingSummary.jsx';
-import { AlertTriangle, DoorOpen, CheckCircle2, Sparkles, X, Check, BedDouble } from 'lucide-react';
+import {
+  AlertTriangle,
+  DoorOpen,
+  CheckCircle2,
+  Sparkles,
+  X,
+  Check,
+  BedDouble,
+  Users,
+  Wifi,
+  ShieldCheck,
+  Layers,
+} from 'lucide-react';
 
 export default function PublicRoomsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   const {
     searchCriteria,
@@ -37,7 +52,7 @@ export default function PublicRoomsPage() {
   const checkOutParam = searchParams.get('checkOut') || searchCriteria.checkOut || '';
   const adultsParam = searchParams.get('adults') || String(searchCriteria.adults || 2);
   const childrenParam = searchParams.get('children') || String(searchCriteria.children || 0);
-  const roomTypeIdParam = searchParams.get('roomTypeId') || searchCriteria.roomTypeId || '';
+  const roomTypeIdParam = searchParams.get('roomTypeId') || '';
   const pageParam = Number(searchParams.get('page')) || 1;
 
   const hasValidDates =
@@ -46,8 +61,6 @@ export default function PublicRoomsPage() {
     checkOutParam > checkInParam;
 
   const nights = hasValidDates ? calculateNights(checkInParam, checkOutParam) : 1;
-
-  const [showNextStepModal, setShowNextStepModal] = useState(false);
 
   // Sync search criteria to context
   useEffect(() => {
@@ -81,7 +94,29 @@ export default function PublicRoomsPage() {
 
   const lodge = lodgeData;
 
-  // 2. Fetch Availability OR Public Rooms Catalog
+  // 2. Fetch Room Types for category filtering tabs
+  const { data: roomTypesData } = useQuery({
+    queryKey: ['public-room-types', lodge?.id],
+    queryFn: () => roomTypeApi.getRoomTypesByLodge(lodge?.id),
+    enabled: Boolean(lodge?.id),
+  });
+
+  const roomTypes = roomTypesData?.data || [];
+
+  // 3. Fetch Cancellation Rules for summary badge
+  const { data: cancellationData } = useQuery({
+    queryKey: ['public-cancellation-rules', lodge?.id],
+    queryFn: () => cancellationRuleApi.getCancellationRules(lodge?.id),
+    enabled: Boolean(lodge?.id),
+  });
+
+  const cancellationRules = cancellationData?.data || [];
+  const topCancellationRule = useMemo(() => {
+    if (!cancellationRules.length) return null;
+    return [...cancellationRules].sort((a, b) => b.refundPercentage - a.refundPercentage)[0];
+  }, [cancellationRules]);
+
+  // 4. Fetch Availability OR Public Rooms Catalog
   const {
     data: availabilityData,
     isLoading: isAvailabilityLoading,
@@ -109,7 +144,7 @@ export default function PublicRoomsPage() {
         page: pageParam,
         limit: 12,
       }),
-    enabled: Boolean(hasValidDates),
+    enabled: Boolean(hasValidDates && lodge?.id),
   });
 
   // Fallback public room catalog query (when no stay dates selected)
@@ -125,7 +160,7 @@ export default function PublicRoomsPage() {
         lodgeId: lodge?.id,
         roomTypeId: roomTypeIdParam || undefined,
       }),
-    enabled: !hasValidDates,
+    enabled: Boolean(!hasValidDates && lodge?.id),
   });
 
   const isLoading = hasValidDates ? isAvailabilityLoading : isCatalogLoading;
@@ -143,17 +178,37 @@ export default function PublicRoomsPage() {
     clearRoomSelection();
   };
 
+  const handleCategorySelect = (selectedTypeId) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (!selectedTypeId) {
+      nextParams.delete('roomTypeId');
+    } else {
+      nextParams.set('roomTypeId', selectedTypeId);
+    }
+    nextParams.delete('page');
+    setSearchParams(nextParams);
+  };
+
+  const handleProceedToCheckout = () => {
+    if (selectedRooms.length === 0) return;
+    if (!isAuthenticated) {
+      navigate('/login', { state: { from: '/checkout' } });
+    } else {
+      navigate('/checkout');
+    }
+  };
+
   const currentQueryString = searchParams.toString();
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
       {/* Page Title Header */}
       <PageHeader
-        title={hasValidDates ? 'Available Physical Rooms' : 'Physical Accommodations & Rates'}
+        title={hasValidDates ? 'Room Availability & Selection' : 'Physical Accommodations & Rates'}
         subtitle={
           hasValidDates
-            ? `Showing available rooms at ${lodge?.name || 'our lodge'} for ${checkInParam} to ${checkOutParam} (${nights} ${nights === 1 ? 'Night' : 'Nights'}).`
-            : `Explore physical room choices at ${lodge?.name || 'our lodge'}. Enter stay dates above to check real-time availability.`
+            ? `Showing verified available physical rooms at ${lodge?.name || 'our lodge'} for ${checkInParam} to ${checkOutParam} (${nights} ${nights === 1 ? 'Night' : 'Nights'}).`
+            : `Explore physical room choices at ${lodge?.name || 'our lodge'}. Enter stay dates below to check real-time availability.`
         }
       />
 
@@ -192,6 +247,40 @@ export default function PublicRoomsPage() {
         </div>
       )}
 
+      {/* Category Filter Tabs */}
+      {roomTypes.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-[#DCD7CF] dark:border-[#40515A]">
+          <button
+            type="button"
+            onClick={() => handleCategorySelect('')}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              !roomTypeIdParam
+                ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs'
+                : 'text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
+            }`}
+          >
+            All Room Types ({roomsList.length})
+          </button>
+          {roomTypes.map((type) => {
+            const isCategoryActive = roomTypeIdParam === type.id;
+            return (
+              <button
+                key={type.id}
+                type="button"
+                onClick={() => handleCategorySelect(type.id)}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                  isCategoryActive
+                    ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs'
+                    : 'text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
+                }`}
+              >
+                {type.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Main Grid: Rooms Catalog + Summary Sidebar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Physical Room Cards (8 cols if selection active, 12 if empty) */}
@@ -227,14 +316,12 @@ export default function PublicRoomsPage() {
               {roomsList.map((room) => {
                 const isSelected = isRoomSelected(room.id);
 
-                // Derived data
                 const primaryImg =
                   room.primaryImage?.url ||
                   room.images?.find((img) => img.isPrimary)?.url ||
                   room.images?.[0]?.url;
 
                 const roomTypeName = room.roomType?.name || 'Standard Room';
-
                 const nightlyPrice = Number(room.pricePerNight) || 0;
                 const estimatedSubtotal = room.estimatedSubtotal || (hasValidDates ? nightlyPrice * nights : nightlyPrice);
 
@@ -295,14 +382,33 @@ export default function PublicRoomsPage() {
                         <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1 line-clamp-2">
                           {room.description || 'Comfortable physical room with high quality bedding and amenities.'}
                         </p>
+
+                        {/* Bed Configuration & Capacity Specs */}
+                        <div className="flex flex-wrap items-center gap-3 pt-3 text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                          <span className="flex items-center gap-1 font-medium">
+                            <BedDouble className="w-3.5 h-3.5 text-[#B77952]" />
+                            {room.bedConfiguration || '1 King Bed'}
+                          </span>
+                          <span className="flex items-center gap-1 font-medium">
+                            <Users className="w-3.5 h-3.5 text-[#B77952]" />
+                            {room.maxAdults} Adults{room.maxChildren > 0 ? `, ${room.maxChildren} Ch.` : ''}
+                          </span>
+                          <span className="flex items-center gap-1 font-medium">
+                            <Wifi className="w-3.5 h-3.5 text-[#B77952]" />
+                            Wi-Fi
+                          </span>
+                        </div>
                       </div>
 
-                      {/* Capacity & Price */}
+                      {/* Pricing & Policy Breakdown */}
                       <div className="space-y-3 pt-3 border-t border-[#DCD7CF] dark:border-[#40515A]">
-                        <div className="flex items-center justify-between text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                          <span>Max Capacity:</span>
-                          <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                            {room.maxAdults} Adults{room.maxChildren > 0 ? `, ${room.maxChildren} Children` : ''}
+                        {/* Cancellation Policy summary badge */}
+                        <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
+                          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {topCancellationRule
+                              ? `Eligible for up to ${topCancellationRule.refundPercentage}% cancellation refund`
+                              : 'Clear cancellation policy applies'}
                           </span>
                         </div>
 
@@ -317,8 +423,10 @@ export default function PublicRoomsPage() {
 
                           {hasValidDates && (
                             <div className="flex items-baseline justify-between border-t border-[#DCD7CF] dark:border-[#40515A] pt-1 font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                              <span>Stay Subtotal ({nights} {nights === 1 ? 'night' : 'nights'}):</span>
-                              <span className="text-base font-extrabold">{formatCurrency(estimatedSubtotal)}</span>
+                              <span>Stay Total ({nights} {nights === 1 ? 'night' : 'nights'}):</span>
+                              <span className="text-base font-extrabold text-[#B77952] dark:text-[#D79B72]">
+                                {formatCurrency(estimatedSubtotal)}
+                              </span>
                             </div>
                           )}
                         </div>
@@ -338,7 +446,7 @@ export default function PublicRoomsPage() {
                             type="button"
                             variant={isSelected ? 'secondary' : 'primary'}
                             onClick={() => toggleRoomSelection({ ...room, pricePerNight: nightlyPrice, estimatedSubtotal })}
-                            className="w-full text-xs py-2 shadow-xs"
+                            className="w-full text-xs py-2 shadow-xs font-semibold"
                           >
                             {isSelected ? 'Deselect' : '+ Select Room'}
                           </Button>
@@ -353,8 +461,8 @@ export default function PublicRoomsPage() {
 
           {/* Pagination Controls */}
           {hasValidDates && pagination && pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between pt-6 border-t border-[#EDE6DB]">
-              <span className="text-xs font-semibold text-[#717A74]">
+            <div className="flex items-center justify-between pt-6 border-t border-[#DCD7CF] dark:border-[#40515A]">
+              <span className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">
                 Page {pagination.page} of {pagination.totalPages} ({pagination.totalItems} total physical rooms)
               </span>
 
@@ -402,44 +510,11 @@ export default function PublicRoomsPage() {
               totalEstimatedSubtotal={totalEstimatedSubtotal}
               onRemoveRoom={removeRoomSelection}
               onClearSelection={clearRoomSelection}
-              onProceed={() => navigate('/checkout')}
+              onProceed={handleProceedToCheckout}
             />
           </div>
         )}
       </div>
-
-      {/* Next Step Readiness Modal (F2 Handoff) */}
-      <Modal
-        isOpen={showNextStepModal}
-        onClose={() => setShowNextStepModal(false)}
-        title="Ready for Guest Booking Creation"
-      >
-        <div className="space-y-4 text-center py-2">
-          <div className="w-14 h-14 rounded-2xl bg-sand-light dark:bg-navy-800 text-copper flex items-center justify-center mx-auto border border-border dark:border-navy-700">
-            <CheckCircle2 className="w-8 h-8 text-success" />
-          </div>
-          <div>
-            <h3 className="text-base font-bold text-navy dark:text-ivory">Physical Room Selection Complete</h3>
-            <p className="text-xs text-slate dark:text-slate-light max-w-sm mx-auto mt-2 leading-relaxed">
-              You have selected <strong>{selectedRooms.length} {selectedRooms.length === 1 ? 'room' : 'rooms'}</strong> for {nights} {nights === 1 ? 'night' : 'nights'} ({checkInParam} to {checkOutParam}).
-            </p>
-            <p className="text-xs text-copper dark:text-copper-light font-bold mt-2">
-              Estimated Total: {formatCurrency(totalEstimatedSubtotal)}
-            </p>
-          </div>
-          <div className="p-3 bg-sand-light/50 dark:bg-navy-850 border border-border dark:border-navy-700 rounded-xl text-left text-xs text-slate dark:text-slate-light">
-            <p className="font-semibold text-navy dark:text-ivory">Guest Checkout Ready:</p>
-            <p className="mt-1">
-              Guest details submission, atomic transaction reservation hold, and secure checkout are ready.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-[#EDE6DB]/60 flex justify-center">
-            <Button type="button" variant="gold" onClick={() => setShowNextStepModal(false)}>
-              Back to Room Listings
-            </Button>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

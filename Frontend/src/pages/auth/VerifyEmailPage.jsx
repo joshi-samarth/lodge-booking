@@ -72,6 +72,7 @@ export default function VerifyEmailPage() {
           state: {
             email: email,
             message: 'Email verified successfully. Please sign in.',
+            from: location.state?.from,
           },
         });
       }, 1500);

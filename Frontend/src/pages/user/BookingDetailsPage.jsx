@@ -912,93 +912,138 @@ export default function BookingDetailsPage() {
           {/* Section: Review */}
           <ReviewSection booking={booking} queryClient={queryClient} />
 
-          {/* Section: Cancellation & Refund */}
-          <Card className="p-6 space-y-5 bg-white dark:bg-navy-800 border-border dark:border-navy-700">
-            <div className="flex items-center justify-between border-b border-border dark:border-navy-700 pb-3">
-              <h2 className="text-base font-bold text-navy dark:text-ivory">
-                {nextSection()}. Cancellation Policy &amp; Refund
-              </h2>
+          {/* Section: Cancellation & Refund (Screens 15, 16, 18) */}
+          <Card className="p-6 space-y-5 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
+            <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+              <div>
+                <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                  {nextSection()}. Cancellation Policy &amp; Refund Status
+                </h2>
+                <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+                  Screens 15 &amp; 16 — Backend-authoritative cancellation evaluation and provider refund tracking.
+                </p>
+              </div>
               {isCancelled && <Badge variant="danger">Cancelled</Badge>}
             </div>
 
             {isCancelled ? (
-              <div className="p-5 bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/50 rounded-xl space-y-3 text-xs text-rose-900 dark:text-rose-200">
+              /* SCREEN 16 — CANCELLATION CONFIRMATION & SCREEN 18 — REFUND STATUS */
+              <div className="p-5 bg-rose-50/70 dark:bg-rose-950/20 border border-rose-300 dark:border-rose-800 rounded-xl space-y-4 text-xs text-rose-900 dark:text-rose-200">
+                <div className="flex items-center gap-2 border-b border-rose-200 dark:border-rose-900/40 pb-2">
+                  <XCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+                      Screen 16 — Cancellation Confirmation Record
+                    </span>
+                    <h3 className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
+                      Reservation #{booking.bookingNumber} is Cancelled
+                    </h3>
+                  </div>
+                </div>
+
                 {isAdminCancellation ? (
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                      Your booking was cancelled by the property. A full refund of eligible captured payment is available.
+                      Your booking was cancelled by property management. A full refund of eligible captured payment is entitled.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                      Cancelled on {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}.
+                      Cancelled at: {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                      This reservation was cancelled on{' '}
+                      This reservation was cancelled by the guest on{' '}
                       {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                      Based on the cancellation policy applicable to your booking.
+                      Inventory has been released back to general lodge availability.
                     </p>
                   </div>
                 )}
 
                 {booking.cancellationReason && (
                   <p className="italic text-[#38444B] dark:text-[#CDD5D8] border-t border-rose-200/60 dark:border-rose-900/40 pt-2">
-                    Reason: "{booking.cancellationReason}"
+                    Recorded Reason: "{booking.cancellationReason}"
                   </p>
                 )}
 
-                {/* Actual Refund Stage Display */}
-                {refundRecord && (
-                  <div className="mt-3 p-3.5 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">Refund Stage:</span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                          refundStage === 'Refund completed'
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                            : refundStage === 'Refund failed / support required'
-                            ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
-                            : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
-                        }`}
-                      >
-                        {refundStage}
+                {/* SCREEN 18 — Detailed Refund Audit Trail */}
+                <div className="mt-3 p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
+                  <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
+                    <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[10px] tracking-wider flex items-center gap-1.5">
+                      <DollarSign className="w-3.5 h-3.5 text-[#B77952]" />
+                      Screen 18 — Provider Refund Audit Trail
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                        refundStage === 'Refund completed'
+                          ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                          : refundStage === 'Refund failed / support required'
+                          ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+                          : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
+                      }`}
+                    >
+                      {refundStage}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Calculated Refundable</span>
+                      <span className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
+                        {formatCurrency(Number(refundRecord?.amount || booking.refundAmount || 0))}
                       </span>
                     </div>
 
-                    {refundRecord.amount && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-[#38444B] dark:text-[#CDD5D8]">Refund Amount:</span>
-                        <span className="font-serif font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                          {formatCurrency(Number(refundRecord.amount))}
+                    <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Provider Status</span>
+                      <span className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
+                        {refundRecord?.status || (booking.refundAmount ? 'PROCESSING' : 'NON_REFUNDABLE')}
+                      </span>
+                    </div>
+
+                    {booking.refundReference && (
+                      <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] sm:col-span-2">
+                        <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Provider Refund Reference</span>
+                        <span className="font-mono font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
+                          {booking.refundReference}
                         </span>
                       </div>
                     )}
-
-                    <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] italic border-t border-[#DCD7CF]/50 dark:border-[#40515A]/50 pt-1.5">
-                      Standard banking processing times apply. Refunds typically reflect on your original payment method within 5–7 business days.
-                    </p>
                   </div>
-                )}
+
+                  <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] italic border-t border-[#DCD7CF]/50 dark:border-[#40515A]/50 pt-2">
+                    Note: Refund processing strictly honors banking reconciliation cycles. Never marked as completed until verified by payment gateway response.
+                  </p>
+                </div>
               </div>
             ) : isExpired ? (
               <Alert type="warning" message="This reservation hold expired before payment was completed. No charge was made." />
             ) : isPreviewLoading ? (
               <Skeleton variant="card" count={1} />
             ) : (
+              /* SCREEN 15 — CANCELLATION EVALUATION & ACTION */
               <div className="space-y-4">
                 {cancellationPreview ? (
-                  <div className="p-4 bg-sand-light/50 dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 space-y-3 text-xs">
-                    <p className="font-bold text-navy dark:text-ivory text-sm">
+                  <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
+                    <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
+                      <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[10px] tracking-wider">
+                        Screen 15 — Pre-Cancellation Eligibility Preview
+                      </span>
+                      <Badge variant={cancellationPreview.isCancellable ? 'forest' : 'neutral'}>
+                        {cancellationPreview.isCancellable ? 'Cancellation Permitted' : 'Non-Cancellable'}
+                      </Badge>
+                    </div>
+
+                    <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">
                       {cancellationPreview.policyMessage || 'Cancellation Policy Evaluation'}
                     </p>
 
                     {cancellationPreview.hoursBeforeCheckIn != null && (
-                      <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2 text-slate dark:text-slate-light">
-                        <span>Time to Check-In:</span>
-                        <span className="font-bold text-navy dark:text-ivory">
+                      <div className="flex justify-between border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60 pt-2 text-[#38444B] dark:text-[#CDD5D8]">
+                        <span>Time to Official Check-In:</span>
+                        <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                           {formatHoursDuration(cancellationPreview.hoursBeforeCheckIn)}
                         </span>
                       </div>
@@ -1006,15 +1051,15 @@ export default function BookingDetailsPage() {
 
                     {isConfirmed && (
                       <div className="grid grid-cols-2 gap-3 pt-2">
-                        <div className="p-3 bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700">
-                          <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">Refund Eligibility</p>
-                          <p className="font-bold text-base text-copper dark:text-copper-light">
+                        <div className="p-3 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A]">
+                          <p className="text-[#38444B] dark:text-[#CDD5D8] font-bold text-[10px] uppercase">Refund Entitlement</p>
+                          <p className="font-bold text-base text-[#B77952] dark:text-[#D79B72]">
                             {cancellationPreview.refundPercentage}% Refund
                           </p>
                         </div>
-                        <div className="p-3 bg-white dark:bg-navy-800 rounded-xl border border-border dark:border-navy-700">
-                          <p className="text-slate dark:text-slate-light font-semibold text-[10px] uppercase">Estimated Refund</p>
-                          <p className="font-bold text-base text-navy dark:text-ivory">
+                        <div className="p-3 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A]">
+                          <p className="text-[#38444B] dark:text-[#CDD5D8] font-bold text-[10px] uppercase">Calculated Refund</p>
+                          <p className="font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">
                             {formatCurrency(cancellationPreview.estimatedRefundAmount)}
                           </p>
                         </div>
@@ -1022,7 +1067,7 @@ export default function BookingDetailsPage() {
                     )}
                   </div>
                 ) : (isPending || isConfirmed) ? (
-                  <p className="text-xs text-slate dark:text-slate-light italic">Cancellation policy details are loading…</p>
+                  <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] italic">Cancellation policy details are loading…</p>
                 ) : null}
 
                 {isCancellable && (
@@ -1031,7 +1076,7 @@ export default function BookingDetailsPage() {
                       type="button"
                       variant="danger"
                       onClick={() => setShowCancelModal(true)}
-                      className="text-xs py-2.5 px-6 font-bold"
+                      className="text-xs py-2.5 px-6 font-bold cursor-pointer shadow-xs"
                       id="cancel-reservation-btn"
                     >
                       Cancel Reservation
@@ -1078,30 +1123,42 @@ export default function BookingDetailsPage() {
 
       </div>
 
-      {/* ── Cancellation Confirmation Modal ────────────────────────────────── */}
-      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Cancel This Reservation?">
+      {/* ── Screen 15: Cancellation Confirmation Modal ────────────────────────────────── */}
+      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Screen 15 — Confirm Reservation Cancellation">
         <div className="space-y-4 py-2">
           <Alert
             type="warning"
-            message="Cancellation cannot be undone once confirmed. Your physical room hold will be released immediately."
+            message="Cancellation cannot be undone. Your reserved physical room inventory will be unlocked and returned to public availability immediately."
           />
 
-          <div className="p-3 bg-sand-light dark:bg-navy-900/60 rounded-xl border border-border dark:border-navy-700 text-xs space-y-1">
-            <p className="font-bold text-navy dark:text-ivory">Booking Reference: #{booking.bookingNumber}</p>
-            <p className="text-slate dark:text-slate-light">Stay Dates: {booking.checkIn} → {booking.checkOut}</p>
+          <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-2">
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">Booking Reference:</span>
+              <span className="font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">#{booking.bookingNumber}</span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">Stay Dates:</span>
+              <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{booking.checkIn} → {booking.checkOut}</span>
+            </div>
+
             {cancellationPreview && isConfirmed && (
-              <div className="pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] space-y-0.5">
-                <p className="font-bold text-[#B77952] dark:text-[#E89569] text-xs">
-                  Refund amount: {formatCurrency(cancellationPreview.estimatedRefundAmount)} ({cancellationPreview.refundPercentage}%)
-                </p>
+              <div className="pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">Calculated Refund Entitlement:</span>
+                  <span className="font-serif font-black text-base text-[#B77952] dark:text-[#D79B72]">
+                    {formatCurrency(cancellationPreview.estimatedRefundAmount)} ({cancellationPreview.refundPercentage}%)
+                  </span>
+                </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic">
-                  Based on the cancellation policy applicable to your booking.
+                  Refund amounts are strictly calculated by backend policy and are non-editable.
+                  {cancellationPreview.estimatedRefundAmount === 0 && ' Non-refundable cancellation — ₹0.00 will be refunded.'}
                 </p>
               </div>
             )}
+
             {isPending && (
-              <p className="text-[#38444B] dark:text-[#CDD5D8] italic text-[11px] pt-1">
-                No payment has been captured. This hold will be released with no charge.
+              <p className="text-[#38444B] dark:text-[#CDD5D8] italic text-[11px] pt-1 border-t border-[#DCD7CF] dark:border-[#40515A]">
+                No payment was captured. This temporary hold will be released with zero charge.
               </p>
             )}
           </div>
@@ -1113,7 +1170,7 @@ export default function BookingDetailsPage() {
             <Textarea
               id="cancel-reason"
               label=""
-              placeholder="Please let us know why you are cancelling..."
+              placeholder="Please let us know why you are cancelling your stay..."
               value={cancellationReason}
               onChange={(e) => setCancellationReason(e.target.value)}
             />
@@ -1127,9 +1184,9 @@ export default function BookingDetailsPage() {
               variant="outline"
               onClick={() => setShowCancelModal(false)}
               disabled={isCancelling}
-              className="text-xs py-2 px-4"
+              className="text-xs py-2 px-4 font-semibold"
             >
-              Keep Reservation
+              Keep My Reservation
             </Button>
             <Button
               type="button"
@@ -1137,7 +1194,7 @@ export default function BookingDetailsPage() {
               onClick={handleConfirmCancellation}
               disabled={isCancelling}
               isLoading={isCancelling}
-              className="text-xs py-2 px-5 font-bold"
+              className="text-xs py-2 px-5 font-bold cursor-pointer"
               id="confirm-cancellation-btn"
             >
               Confirm Cancellation

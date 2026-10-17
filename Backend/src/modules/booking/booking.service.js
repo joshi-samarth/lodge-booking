@@ -991,6 +991,24 @@ export class BookingService {
       ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
       : [];
 
+    const notifications = await prisma.notificationOutbox.findMany({
+      where: {
+        aggregateType: "BOOKING",
+        aggregateId: booking.id,
+      },
+      select: {
+        id: true,
+        eventType: true,
+        status: true,
+        recipientEmail: true,
+        recipientName: true,
+        sentAt: true,
+        lastError: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
     const policyEval = evaluateCancellationPolicy(booking, lodge, cancellationRules, successfulPayment);
 
     return {
@@ -1022,6 +1040,16 @@ export class BookingService {
       cancellationReason: booking.cancellationReason,
       cancellationPolicySnapshot: booking.cancellationPolicySnapshot,
       cancellationPolicy: policyEval,
+      notifications: notifications.map((n) => ({
+        id: n.id,
+        eventType: n.eventType,
+        status: n.status,
+        recipientEmail: n.recipientEmail,
+        recipientName: n.recipientName,
+        sentAt: n.sentAt ? n.sentAt.toISOString() : null,
+        lastError: n.lastError,
+        createdAt: n.createdAt.toISOString(),
+      })),
       createdAt: booking.createdAt.toISOString(),
       updatedAt: booking.updatedAt.toISOString(),
       paymentState: successfulPayment ? "PAID" : booking.status === "PENDING" ? "UNPAID_HOLD" : "UNPAID",

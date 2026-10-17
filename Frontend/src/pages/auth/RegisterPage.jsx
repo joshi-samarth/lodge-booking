@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { registerFormSchema } from '../../schemas/auth.schema.js';
 import { authApi } from '../../api/auth.api.js';
 import { getErrorMessage } from '../../utils/error.js';
@@ -12,6 +12,7 @@ import Alert from '../../components/ui/Alert.jsx';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -36,9 +37,9 @@ export default function RegisterPage() {
       return authApi.register(apiPayload);
     },
     onSuccess: (_data, variables) => {
-      // Navigate to /verify-email passing email in router state
+      // Navigate to /verify-email passing email and return destination in router state
       navigate('/verify-email', {
-        state: { email: variables.email },
+        state: { email: variables.email, from: location.state?.from },
       });
     },
   });
@@ -139,7 +140,11 @@ export default function RegisterPage() {
 
       <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] text-center text-xs sm:text-sm">
         <span className="text-[#38444B] dark:text-[#CDD5D8]">Already have an account? </span>
-        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
+        <Link
+          to="/login"
+          state={{ from: location.state?.from }}
+          className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline"
+        >
           Sign In
         </Link>
       </div>

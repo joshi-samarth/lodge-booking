@@ -77,13 +77,18 @@ export default function PublicLayout() {
             >
               Rooms
             </NavLink>
-            <button
-              type="button"
-              onClick={() => scrollToSection('about')}
-              className="text-xs font-semibold tracking-wide text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] transition-colors cursor-pointer"
+            <NavLink
+              to="/lodge"
+              className={({ isActive }) =>
+                `text-xs font-semibold tracking-wide transition-colors ${
+                  isActive
+                    ? 'text-[#1F3442] dark:text-[#F7F5F0] font-bold border-b-2 border-[#B77952] pb-0.5'
+                    : 'text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0]'
+                }`
+              }
             >
-              About
-            </button>
+              Lodge Details
+            </NavLink>
             <button
               type="button"
               onClick={() => scrollToSection('facilities')}
@@ -155,8 +160,8 @@ export default function PublicLayout() {
                   </Button>
                 </Link>
                 <Link to="/rooms">
-                  <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs">
-                    Book Room
+                  <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs font-semibold">
+                    Check Availability
                   </Button>
                 </Link>
                 <Button
@@ -182,8 +187,8 @@ export default function PublicLayout() {
                   </Button>
                 </Link>
                 <Link to="/rooms">
-                  <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs">
-                    Book Room
+                  <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs font-semibold">
+                    Check Availability
                   </Button>
                 </Link>
               </div>
@@ -222,13 +227,13 @@ export default function PublicLayout() {
             >
               Rooms
             </NavLink>
-            <button
-              type="button"
-              onClick={() => scrollToSection('about')}
-              className="block w-full text-left text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] py-1.5"
+            <NavLink
+              to="/lodge"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] py-1.5"
             >
-              About
-            </button>
+              Lodge Details
+            </NavLink>
             <button
               type="button"
               onClick={() => scrollToSection('facilities')}

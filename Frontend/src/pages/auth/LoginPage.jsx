@@ -229,7 +229,11 @@ export default function LoginPage() {
 
       <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] text-center text-xs sm:text-sm">
         <span className="text-[#38444B] dark:text-[#CDD5D8]">Don't have an account? </span>
-        <Link to="/register" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
+        <Link
+          to="/register"
+          state={{ from: location.state?.from }}
+          className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline"
+        >
           Create Account
         </Link>
       </div>
