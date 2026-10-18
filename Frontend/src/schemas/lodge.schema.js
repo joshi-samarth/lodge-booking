@@ -49,6 +49,26 @@ export const lodgeFormSchema = z.object({
     .optional()
     .nullable()
     .refine((val) => isValidGoogleMapsUrl(val), 'Invalid Google Maps URL. Paste a valid share link (e.g. https://maps.app.goo.gl/... or https://maps.google.com/...)'),
+  latitude: z
+    .union([z.number(), z.string()])
+    .optional()
+    .nullable()
+    .refine((val) => {
+      if (val === undefined || val === null || val === '') return true;
+      const num = Number(val);
+      return !isNaN(num) && num >= -90 && num <= 90;
+    }, 'Latitude must be a valid number between -90 and 90')
+    .transform((val) => (val === undefined || val === null || val === '' ? null : Number(val))),
+  longitude: z
+    .union([z.number(), z.string()])
+    .optional()
+    .nullable()
+    .refine((val) => {
+      if (val === undefined || val === null || val === '') return true;
+      const num = Number(val);
+      return !isNaN(num) && num >= -180 && num <= 180;
+    }, 'Longitude must be a valid number between -180 and 180')
+    .transform((val) => (val === undefined || val === null || val === '' ? null : Number(val))),
   checkInTime: z.string().trim().min(1, 'Check-in time is required'),
   checkOutTime: z.string().trim().min(1, 'Check-out time is required'),
   houseRules: z.string().trim().optional().nullable(),

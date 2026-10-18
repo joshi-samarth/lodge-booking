@@ -63,6 +63,8 @@ export default function AdminLodgePage() {
       country: 'India',
       pincode: '',
       googleMapsUrl: '',
+      latitude: '',
+      longitude: '',
       checkInTime: '14:00',
       checkOutTime: '11:00',
       houseRules: '',
@@ -83,6 +85,8 @@ export default function AdminLodgePage() {
         country: primaryLodge.country || 'India',
         pincode: primaryLodge.pincode || '',
         googleMapsUrl: primaryLodge.googleMapsUrl || '',
+        latitude: primaryLodge.latitude ?? '',
+        longitude: primaryLodge.longitude ?? '',
         checkInTime: primaryLodge.checkInTime || '14:00',
         checkOutTime: primaryLodge.checkOutTime || '11:00',
         houseRules: primaryLodge.houseRules || '',
@@ -279,6 +283,23 @@ export default function AdminLodgePage() {
                 </a>
               </div>
             )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Latitude (Optional Coordinates)"
+              type="text"
+              placeholder="e.g. 32.2396"
+              error={errors.latitude?.message}
+              {...register('latitude')}
+            />
+            <Input
+              label="Longitude (Optional Coordinates)"
+              type="text"
+              placeholder="e.g. 77.1887"
+              error={errors.longitude?.message}
+              {...register('longitude')}
+            />
           </div>
 
           <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pt-4 pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">

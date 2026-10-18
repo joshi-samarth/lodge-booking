@@ -40,6 +40,7 @@ import AdminRoomMaintenancePage from './pages/admin/AdminRoomMaintenancePage.jsx
 import AdminAmenitiesPage from './pages/admin/AdminAmenitiesPage.jsx';
 import AdminMaintenancePage from './pages/admin/AdminMaintenancePage.jsx';
 import AdminCancellationRulesPage from './pages/admin/AdminCancellationRulesPage.jsx';
+import AdminProfilePage from './pages/admin/AdminProfilePage.jsx';
 
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
 import AdminRoute from './components/routes/AdminRoute.jsx';
@@ -47,6 +48,7 @@ import GuestRoute from './components/routes/GuestRoute.jsx';
 
 import { BookingProvider } from './context/BookingContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { ToastProvider } from './context/ToastContext.jsx';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,9 +66,10 @@ export default function App() {
     <GoogleOAuthProvider clientId={googleClientId}>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <AuthProvider>
-            <BookingProvider>
-              <BrowserRouter>
+          <ToastProvider>
+            <AuthProvider>
+              <BookingProvider>
+                <BrowserRouter>
               <Routes>
                 {/* Public Customer Website Routes */}
                 <Route element={<PublicLayout />}>
@@ -123,6 +126,7 @@ export default function App() {
                   <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />
                   <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
                   <Route path="/admin/cancellation-rules" element={<AdminCancellationRulesPage />} />
+                  <Route path="/admin/profile" element={<AdminProfilePage />} />
                 </Route>
               </Route>
             </Routes>
@@ -130,8 +134,9 @@ export default function App() {
           </BrowserRouter>
         </BookingProvider>
       </AuthProvider>
-      </ThemeProvider>
-      </QueryClientProvider>
+    </ToastProvider>
+  </ThemeProvider>
+</QueryClientProvider>
     </GoogleOAuthProvider>
   );
 }

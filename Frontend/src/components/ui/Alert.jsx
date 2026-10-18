@@ -1,16 +1,87 @@
-export default function Alert({ type = 'error', message, children }) {
-  if (!message && !children) return null;
+import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
-  const styles = {
-    error: 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border-rose-200 dark:border-rose-900/60',
-    success: 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border-emerald-200 dark:border-emerald-800/60',
-    info: 'bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 border-blue-200 dark:border-blue-900/60',
-    warning: 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 border-amber-200 dark:border-amber-900/60',
+export default function Alert({
+  type = 'error',
+  variant,
+  title,
+  message,
+  children,
+  action,
+  onClose,
+  className = '',
+}) {
+  const alertType = variant || type;
+  if (!message && !children && !title) return null;
+
+  const typeConfig = {
+    error: {
+      icon: AlertCircle,
+      role: 'alert',
+      ariaLive: 'assertive',
+      iconClass: 'text-rose-600 dark:text-rose-400',
+      containerClass:
+        'bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 border-rose-200 dark:border-rose-900/70',
+    },
+    danger: {
+      icon: AlertCircle,
+      role: 'alert',
+      ariaLive: 'assertive',
+      iconClass: 'text-rose-600 dark:text-rose-400',
+      containerClass:
+        'bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-100 border-rose-200 dark:border-rose-900/70',
+    },
+    success: {
+      icon: CheckCircle2,
+      role: 'status',
+      ariaLive: 'polite',
+      iconClass: 'text-emerald-600 dark:text-emerald-400',
+      containerClass:
+        'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-100 border-emerald-200 dark:border-emerald-800/70',
+    },
+    warning: {
+      icon: AlertTriangle,
+      role: 'alert',
+      ariaLive: 'polite',
+      iconClass: 'text-amber-600 dark:text-amber-400',
+      containerClass:
+        'bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-100 border-amber-200 dark:border-amber-800/70',
+    },
+    info: {
+      icon: Info,
+      role: 'status',
+      ariaLive: 'polite',
+      iconClass: 'text-[#B77952] dark:text-[#D79B72]',
+      containerClass:
+        'bg-[#F7F5F0] dark:bg-[#1B2A32] text-[#1F3442] dark:text-[#F7F5F0] border-[#DCD7CF] dark:border-[#40515A]',
+    },
   };
 
+  const current = typeConfig[alertType] || typeConfig.error;
+  const Icon = current.icon;
+
   return (
-    <div role="alert" className={`p-3.5 rounded-lg border text-xs sm:text-sm font-medium ${styles[type] || styles.error}`}>
-      {message || children}
+    <div
+      role={current.role}
+      aria-live={current.ariaLive}
+      className={`p-3.5 sm:p-4 rounded-xl border text-xs sm:text-sm font-medium flex items-start gap-3 transition-colors ${current.containerClass} ${className}`}
+    >
+      <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${current.iconClass}`} aria-hidden="true" />
+      <div className="flex-1 min-w-0">
+        {title && <h4 className="font-bold text-xs uppercase tracking-wider mb-0.5">{title}</h4>}
+        <div className="leading-relaxed">{message || children}</div>
+        {action && <div className="mt-2.5 pt-1">{action}</div>}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Dismiss alert"
+          className="p-1 rounded-md text-current opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/5 transition-opacity shrink-0"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
     </div>
   );
 }
+

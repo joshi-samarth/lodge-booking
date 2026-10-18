@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { roomApi } from '../../api/room.api.js';
+import { lodgeApi } from '../../api/lodge.api.js';
 import { imageApi } from '../../api/image.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
+import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import { useBooking } from '../../hooks/useBooking.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../../components/ui/Button.jsx';
@@ -93,6 +95,18 @@ export default function PublicRoomDetailsPage() {
   });
 
   const roomAmenities = roomAmenitiesData?.data || [];
+
+  // 3b. Fetch Common Lodge Amenities fallback if not directly included
+  const { data: lodgeAmenitiesFallback } = useQuery({
+    queryKey: ['public-lodge-amenities', lodgeId],
+    queryFn: () => lodgeApi.getLodgeAmenities(lodgeId),
+    enabled: Boolean(lodgeId && (!room?.lodgeAmenities || room.lodgeAmenities.length === 0)),
+  });
+
+  const effectiveLodgeAmenities =
+    room?.lodgeAmenities && room.lodgeAmenities.length > 0
+      ? room.lodgeAmenities
+      : lodgeAmenitiesFallback?.data || [];
 
   // 4. Fetch Lodge Cancellation Rules
   const { data: cancellationData } = useQuery({
@@ -408,21 +422,24 @@ export default function PublicRoomDetailsPage() {
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Dedicated facilities located strictly inside this physical room</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  {roomAmenities.map((amenity) => (
-                    <div
-                      key={amenity.id || amenity.amenityId}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-[#F0EBE4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] font-semibold border border-[#DCD7CF] dark:border-[#40515A]"
-                    >
-                      <Check className="w-3.5 h-3.5 text-[#1EAA64] shrink-0" />
-                      <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
-                    </div>
-                  ))}
+                  {roomAmenities.map((amenity) => {
+                    const IconComp = getAmenityIconComponent(amenity.icon, amenity.name || amenity.amenity?.name);
+                    return (
+                      <div
+                        key={amenity.id || amenity.amenityId}
+                        className="flex items-center gap-2 p-2 rounded-lg bg-[#F0EBE4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] font-semibold border border-[#DCD7CF] dark:border-[#40515A]"
+                      >
+                        <IconComp className="w-4 h-4 text-[#B77952] shrink-0" />
+                        <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </Card>
             )}
 
             {/* Common Lodge Amenities */}
-            {room?.lodgeAmenities && room.lodgeAmenities.length > 0 && (
+            {effectiveLodgeAmenities && effectiveLodgeAmenities.length > 0 && (
               <Card className="space-y-3 bg-white dark:bg-[#1B2A32] border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
                 <div className="flex items-center gap-2">
                   <Building className="w-4 h-4 text-[#B77952]" />
@@ -430,15 +447,18 @@ export default function PublicRoomDetailsPage() {
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Shared property-wide facilities available to all lodge guests</p>
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  {room.lodgeAmenities.map((amenity) => (
-                    <div
-                      key={amenity.id || amenity.amenityId}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] font-medium"
-                    >
-                      <Check className="w-3.5 h-3.5 text-[#1EAA64] shrink-0" />
-                      <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
-                    </div>
-                  ))}
+                  {effectiveLodgeAmenities.map((amenity) => {
+                    const IconComp = getAmenityIconComponent(amenity.icon, amenity.name || amenity.amenity?.name);
+                    return (
+                      <div
+                        key={amenity.id || amenity.amenityId}
+                        className="flex items-center gap-2 p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] font-medium"
+                      >
+                        <IconComp className="w-4 h-4 text-[#1EAA64] shrink-0" />
+                        <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
+                      </div>
+                    );
+                  })}
                 </div>
               </Card>
             )}

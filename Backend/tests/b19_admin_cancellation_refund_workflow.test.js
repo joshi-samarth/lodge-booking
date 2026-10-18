@@ -7,6 +7,8 @@ import argon2 from "argon2";
 import { generateAccessToken } from "../src/utils/token.js";
 import { bookingService } from "../src/modules/booking/booking.service.js";
 import { razorpayClient } from "../src/modules/payment/payment.service.js";
+import crypto from "node:crypto";
+import { config } from "../src/config/index.js";
 
 const request = supertest(app);
 
@@ -95,8 +97,6 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
         lodgeId: lodge.id,
         name: "Deluxe Suite B19",
         slug: `deluxe-suite-b19-${Date.now()}`,
-        basePrice: 5000,
-        maxOccupancy: 2,
       },
     });
 
@@ -108,9 +108,10 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
         name: "Heritage Room 1901",
         floor: 1,
         pricePerNight: 5000,
+        maxOccupancy: 3,
         maxAdults: 2,
         maxChildren: 1,
-        status: "AVAILABLE",
+        status: "ACTIVE",
       },
     });
 
@@ -122,9 +123,10 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
         name: "Heritage Room 1902",
         floor: 1,
         pricePerNight: 5000,
+        maxOccupancy: 3,
         maxAdults: 2,
         maxChildren: 1,
-        status: "AVAILABLE",
+        status: "ACTIVE",
       },
     });
   });
@@ -148,9 +150,10 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkInDate: checkIn,
-        checkOutDate: checkOut,
-        rooms: [{ roomId: targetRoom.id, adults: 2, children: 0 }],
+        checkIn,
+        checkOut,
+        roomIds: [targetRoom.id],
+        guestCount: 2,
         contactName: "B19 Customer",
         contactEmail: "b19.cust1@example.com",
         contactPhone: "+919876543210",
@@ -166,6 +169,11 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
 
     const providerOrderId = orderRes.body.data.razorpayOrderId;
     const providerPaymentId = `pay_test_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+    const secret = config.razorpay?.keySecret || "rzp_test_secret_12345";
+    const signature = crypto
+      .createHmac("sha256", secret)
+      .update(`${providerOrderId}|${providerPaymentId}`)
+      .digest("hex");
 
     const verifyRes = await request
       .post("/payments/verify")
@@ -173,7 +181,7 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
       .send({
         razorpay_order_id: providerOrderId,
         razorpay_payment_id: providerPaymentId,
-        razorpay_signature: "mock_test_signature",
+        razorpay_signature: signature,
       });
     assert.equal(verifyRes.status, 200);
 
@@ -246,8 +254,8 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
       .send({ reason: "Lodge maintenance emergency" });
 
     assert.equal(refundRes.status, 200);
-    assert.equal(refundRes.body.data.refundRecord.status, "SUCCESS");
-    assert.ok(refundRes.body.data.refundRecord.providerRefundId);
+    assert.equal(refundRes.body.data.refund.status, "SUCCESS");
+    assert.ok(refundRes.body.data.refund.providerRefundId);
 
     // Verify refund in DB is now SUCCESS with providerRefundId
     const updatedRefund = await prisma.refund.findUnique({
@@ -307,7 +315,7 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
     const dayAfter = new Date(Date.now() + 34 * 60 * 60 * 1000);
     const checkOut = dayAfter.toISOString().split("T")[0];
 
-    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room2);
 
     const cancelRes = await request
       .post(`/bookings/${booking.id}/cancel`)
@@ -359,5 +367,71 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
       .send({ reason: "Customer attempting admin action" });
 
     assert.equal(res.status, 403);
+  });
+
+  // ── 8. Checked-in and Completed Stay Ordinary Refund Restrictions ──────────────
+  test("8. Admin Restriction: Cannot initiate ordinary cancellation refund for CHECKED_IN or COMPLETED stays", async () => {
+    const checkIn = "2029-12-01";
+    const checkOut = "2029-12-02";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    // Update stay status to CHECKED_IN
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { stayStatus: "CHECKED_IN" },
+    });
+
+    const checkedInRefundRes = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Ordinary refund attempt on checked-in stay" });
+
+    assert.equal(checkedInRefundRes.status, 400);
+    assert.match(checkedInRefundRes.body.message, /Cannot initiate ordinary cancellation refund/);
+
+    // Update status to COMPLETED
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { status: "COMPLETED", stayStatus: "CHECKED_OUT" },
+    });
+
+    const completedRefundRes = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Ordinary refund attempt on completed stay" });
+
+    assert.equal(completedRefundRes.status, 400);
+    assert.match(completedRefundRes.body.message, /Cannot initiate ordinary cancellation refund/);
+  });
+
+  // ── 9. Legitimate Outstanding Refund Processing Preserved ────────────────────
+  test("9. Rule 6 Preservation: Legitimate pre-existing pending refund remains processable", async () => {
+    const checkIn = "2029-12-10";
+    const checkOut = "2029-12-12";
+
+    const booking = await createConfirmedPaidBooking(checkIn, checkOut, room1);
+
+    // Admin cancels booking pre-stay, creating an unfulfilled PENDING refund record
+    const cancelRes = await request
+      .post(`/bookings/${booking.id}/cancel`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Pre-stay administrative cancellation" });
+    assert.equal(cancelRes.status, 200);
+
+    // Verify unfulfilled pending refund exists
+    const pendingRefund = await prisma.refund.findFirst({
+      where: { payment: { bookingId: booking.id }, status: "PENDING" },
+    });
+    assert.ok(pendingRefund);
+
+    // Admin processes the legitimate pending refund obligation
+    const processRes = await request
+      .post(`/admin/bookings/${booking.id}/refund`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ reason: "Fulfilling legitimate pending refund obligation" });
+
+    assert.equal(processRes.status, 200);
+    assert.equal(processRes.body.success, true);
   });
 });

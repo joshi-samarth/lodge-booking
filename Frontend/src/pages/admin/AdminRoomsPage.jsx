@@ -15,6 +15,7 @@ import Badge from '../../components/ui/Badge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
+import AmenitySelector from '../../components/amenities/AmenitySelector.jsx';
 import { Link, useNavigate } from 'react-router-dom';
 import { DoorOpen, Camera, Wrench, Pencil, Trash2, Plus } from 'lucide-react';
 
@@ -58,6 +59,17 @@ export default function AdminRoomsPage() {
   });
 
   const amenities = amenitiesData?.data || [];
+
+  // 3b. Fetch Lodge-Wide Amenities for inheritance
+  const { data: lodgeAmenitiesData } = useQuery({
+    queryKey: ['lodge-amenities', lodge?.id],
+    queryFn: () => lodgeApi.getLodgeAmenities(lodge.id),
+    enabled: !!lodge?.id,
+  });
+
+  const inheritedAmenityIds = useMemo(() => {
+    return (lodgeAmenitiesData?.data || []).map((a) => a.id || a.amenityId).filter(Boolean);
+  }, [lodgeAmenitiesData]);
 
   // 4. Fetch Physical Rooms
   const {
@@ -148,11 +160,12 @@ export default function AdminRoomsPage() {
         savedRoom = res.data;
       }
 
-      // Step 2: Assign amenities
+      // Step 2: Assign amenities (save only room-specific, exclude inherited lodge amenities)
       let amenitySuccess = true;
       if (savedRoom?.id && amenityIds) {
         try {
-          await roomApi.updateRoomAmenities(savedRoom.id, amenityIds);
+          const roomSpecificAmenityIds = amenityIds.filter((id) => !inheritedAmenityIds.includes(id));
+          await roomApi.updateRoomAmenities(savedRoom.id, roomSpecificAmenityIds);
         } catch (amenityErr) {
           amenitySuccess = false;
           console.error('Amenity assignment failed:', amenityErr);
@@ -213,7 +226,7 @@ export default function AdminRoomsPage() {
       bedConfiguration: '1 King Bed',
       floor: 1,
       status: 'ACTIVE',
-      amenityIds: [],
+      amenityIds: [...inheritedAmenityIds],
     });
     setIsModalOpen(true);
   };
@@ -230,6 +243,8 @@ export default function AdminRoomsPage() {
       currentAmenityIds = (room.roomAmenities || []).map((ra) => ra.amenityId || ra.amenity?.id);
     }
 
+    const mergedAmenityIds = Array.from(new Set([...currentAmenityIds, ...inheritedAmenityIds]));
+
     reset({
       roomNumber: room.roomNumber || '',
       name: room.name || '',
@@ -242,7 +257,7 @@ export default function AdminRoomsPage() {
       bedConfiguration: room.bedConfiguration || '',
       floor: room.floor ?? '',
       status: room.status || 'ACTIVE',
-      amenityIds: currentAmenityIds.filter(Boolean),
+      amenityIds: mergedAmenityIds,
     });
   };
 
@@ -638,35 +653,19 @@ export default function AdminRoomsPage() {
             />
 
             <div>
-              <label className="block text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider mb-2">
-                Assigned In-Room Amenities
+              <label className="block text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider mb-1.5">
+                Room &amp; Property Amenities
               </label>
-              {amenities.length === 0 ? (
-                <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] italic">No amenities found in global catalog.</p>
-              ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-36 overflow-y-auto p-2.5 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A]">
-                  {amenities.map((amenity) => {
-                    const isChecked = selectedAmenityIds.includes(amenity.id);
-                    return (
-                      <label
-                        key={amenity.id}
-                        className={`flex items-center gap-2 p-2 rounded-lg text-xs font-medium cursor-pointer transition-colors ${isChecked
-                            ? 'bg-[#B77952]/10 text-[#B77952] dark:text-[#C7B6A0] border border-[#B77952]/30'
-                            : 'hover:bg-[#FAF8F4] dark:hover:bg-[#243640] text-[#1F3442] dark:text-[#F7F5F0]'
-                          }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isChecked}
-                          onChange={() => handleAmenityToggle(amenity.id)}
-                          className="rounded border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] focus:ring-[#B77952]"
-                        />
-                        <span className="truncate">{amenity.name}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
+              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mb-3">
+                Lodge-wide amenities are inherited automatically. Select any additional in-room amenities.
+              </p>
+              <AmenitySelector
+                amenities={amenities}
+                selectedIds={selectedAmenityIds}
+                inheritedIds={inheritedAmenityIds}
+                onChange={(ids) => setValue('amenityIds', ids, { shouldValidate: true })}
+                gridCols="grid-cols-1 sm:grid-cols-2 md:grid-cols-3"
+              />
             </div>
           </fieldset>
 

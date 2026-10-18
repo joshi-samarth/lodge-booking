@@ -524,12 +524,12 @@ export class PaymentService {
         });
 
         // If inventory conflict exists, do not confirm! Late payment or conflict -> full refund
-        if (overlappingBlock || overlappingBooking || (isLatePayment && overlappingActiveHold)) {
+        if (overlappingBlock || overlappingBooking || isLatePayment) {
           const reason = overlappingBlock
             ? "Payment captured during maintenance block conflict"
             : overlappingBooking
             ? "Payment captured during room conflict with another confirmed stay"
-            : "Payment captured after reservation hold expired and room was held by another customer";
+            : "Late payment captured after reservation hold expired";
 
           logger.warn(
             { event: "payment.inventory_conflict", bookingId, status: txBooking.status, isLatePayment, reason },
@@ -562,7 +562,7 @@ export class PaymentService {
             isLatePayment,
             inventoryUnavailable: true,
             refundCreatedId: createdRefund.id,
-            message: `${reason}. Automatic full refund queued.`,
+            message: `${reason}. Automatic refund queued.`,
           };
         }
 
@@ -1013,17 +1013,39 @@ export class PaymentService {
       // Fulfill existing unexecuted pending refund obligation from admin cancellation or failed customer dispatch
       targetRefundRecord = unfulfilledRefund;
       targetRefundAmount = Number(unfulfilledRefund.amount);
+
+      // RULE 3: For existing cancellation refunds, amounts are strictly non-editable
+      if (refundAmount !== undefined && refundAmount !== null) {
+        if (Math.abs(Number(refundAmount) - targetRefundAmount) > 0.01) {
+          throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
+        }
+      }
     } else {
+      // Ordinary pre-stay cancellation refund restriction:
+      // Bookings that are already checked in, completed, or checked out cannot enter ordinary cancellation refunds
+      if (
+        booking.status === "COMPLETED" ||
+        booking.stayStatus === "CHECKED_IN" ||
+        booking.stayStatus === "CHECKED_OUT"
+      ) {
+        throw new AppError("Cannot initiate ordinary cancellation refund for checked-in or completed stays", 400);
+      }
+
       if (maxRefundable <= 0) {
         throw new AppError("Payment for this booking has already been fully refunded", 400);
       }
-      targetRefundAmount = maxRefundable;
-    }
 
-    // RULE 3: Refund amounts are strictly calculated by backend. Reject tampering if provided.
-    if (refundAmount !== undefined && refundAmount !== null) {
-      if (Math.abs(Number(refundAmount) - targetRefundAmount) > 0.01) {
-        throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
+      if (refundAmount !== undefined && refundAmount !== null) {
+        const requested = Number(refundAmount);
+        if (requested <= 0) {
+          throw new AppError("Refund amount must be greater than zero", 400);
+        }
+        if (requested > maxRefundable) {
+          throw new AppError(`Refund amount exceeds maximum refundable amount of ₹${maxRefundable}`, 400);
+        }
+        targetRefundAmount = requested;
+      } else {
+        targetRefundAmount = maxRefundable;
       }
     }
 

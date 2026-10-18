@@ -555,6 +555,9 @@ export default function AdminBookingDetailsPage() {
           ? booking.cancellationPolicySnapshot
           : {};
         const isCancelled = booking.status === 'CANCELLED';
+        const isCompleted = booking.status === 'COMPLETED' || booking.stayStatus === 'CHECKED_OUT';
+        const isCheckedIn = booking.stayStatus === 'CHECKED_IN';
+        const canCancelReservation = !isCancelled && !isCompleted && !isCheckedIn;
         const cancellationActor = cancellationSnapshot.cancellationActor || (booking.cancellationReason?.toLowerCase().includes('admin') ? 'ADMIN' : 'CUSTOMER');
         const isCustomerCancellation = cancellationActor === 'CUSTOMER';
         const isAdminCancellation = cancellationActor === 'ADMIN';
@@ -566,7 +569,7 @@ export default function AdminBookingDetailsPage() {
                 <h2 className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">Cancellation Management</h2>
                 <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Review policy eligibility, cancellation origin, and inventory release.</p>
               </div>
-              {!isCancelled && booking.status !== 'COMPLETED' && (
+              {canCancelReservation && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -575,6 +578,16 @@ export default function AdminBookingDetailsPage() {
                 >
                   <XCircle className="w-3.5 h-3.5" /> Cancel Reservation
                 </Button>
+              )}
+              {isCheckedIn && (
+                <span className="text-xs font-semibold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2.5 py-1 rounded-md border border-amber-200 dark:border-amber-800">
+                  Guest is checked in. Ordinary cancellation unavailable.
+                </span>
+              )}
+              {isCompleted && !isCancelled && (
+                <span className="text-xs font-medium text-[#38444B] dark:text-[#CDD5D8] bg-[#F0EBE4] dark:bg-[#243640] px-2.5 py-1 rounded-md">
+                  Stay completed. Ordinary cancellation unavailable.
+                </span>
               )}
             </div>
 
@@ -664,15 +677,38 @@ export default function AdminBookingDetailsPage() {
             <h2 className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">Refund Eligibility &amp; Processing</h2>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Execute authorized provider refunds via Razorpay Test Mode gateway ledger.</p>
           </div>
-          <Button
-            type="button"
-            variant="primary"
-            onClick={handleOpenRefundModal}
-            disabled={maxRefundable <= 0 || refundMutation.isLoading}
-            className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <DollarSign className="w-3.5 h-3.5" /> Initiate Full Refund
-          </Button>
+          {(() => {
+            const isCompleted = booking.status === 'COMPLETED' || booking.stayStatus === 'CHECKED_OUT';
+            const isCheckedIn = booking.stayStatus === 'CHECKED_IN';
+            const canRefund = Boolean(
+              unfulfilledPendingRefund ||
+              (!isCheckedIn && !isCompleted && maxRefundable > 0)
+            );
+
+            if (canRefund) {
+              return (
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={handleOpenRefundModal}
+                  disabled={maxRefundable <= 0 || refundMutation.isLoading}
+                  className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <DollarSign className="w-3.5 h-3.5" /> Initiate Full Refund
+                </Button>
+              );
+            }
+
+            return (
+              <span className="text-xs text-[#38444B] dark:text-[#CDD5D8] italic bg-[#F7F5F0] dark:bg-[#243640] px-3 py-1.5 rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                {isCheckedIn
+                  ? 'Ordinary cancellation refund is unavailable for checked-in stays.'
+                  : isCompleted
+                  ? 'Stay completed. Ordinary cancellation refund unavailable.'
+                  : 'No pending refund action required.'}
+              </span>
+            );
+          })()}
         </div>
 
         {/* Feedback Alert if present */}

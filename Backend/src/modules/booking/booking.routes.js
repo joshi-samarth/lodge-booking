@@ -99,6 +99,14 @@ router.post(
 /**
  * Routes mounted at /admin
  */
+adminBookingRouter.get(
+  "/bookings",
+  authenticate,
+  authorizeRoles("ADMIN"),
+  validateRequest(getAdminBookingsSchema),
+  bookingController.getAdminBookings
+);
+
 adminBookingRouter.post(
   "/bookings/:bookingId/check-in",
   authenticate,

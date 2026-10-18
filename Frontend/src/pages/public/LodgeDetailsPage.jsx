@@ -8,6 +8,7 @@ import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { reviewApi } from '../../api/review.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -30,6 +31,8 @@ import {
   MessageSquare,
   ArrowRight,
   Sparkles,
+  Compass,
+  Navigation,
 } from 'lucide-react';
 
 export default function LodgeDetailsPage() {
@@ -134,6 +137,20 @@ export default function LodgeDetailsPage() {
       : `https://maps.google.com/?q=${encodeURIComponent(
           `${lodge.name}, ${lodge.addressLine || ''}, ${lodge.city || ''}, ${lodge.country || ''}`
         )}`);
+
+  const appleMapsUrl =
+    lodge.latitude && lodge.longitude
+      ? `https://maps.apple.com/?ll=${lodge.latitude},${lodge.longitude}&q=${encodeURIComponent(lodge.name)}`
+      : `https://maps.apple.com/?q=${encodeURIComponent(
+          `${lodge.name}, ${lodge.addressLine || ''}, ${lodge.city || ''}, ${lodge.country || ''}`
+        )}`;
+
+  const mapQuery =
+    lodge.latitude && lodge.longitude
+      ? `${lodge.latitude},${lodge.longitude}`
+      : `${lodge.name}, ${lodge.addressLine || ''}, ${lodge.city || ''}, ${lodge.country || ''}`;
+
+  const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
@@ -261,17 +278,90 @@ export default function LodgeDetailsPage() {
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] italic">No common amenities listed yet.</p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {amenities.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] text-xs font-semibold shadow-xs"
-                  >
-                    <CheckCircle2 className="w-4 h-4 text-[#1EAA64] shrink-0" />
-                    <span className="truncate">{item.name}</span>
-                  </div>
-                ))}
+                {amenities.map((item) => {
+                  const IconComp = getAmenityIconComponent(item.icon, item.name);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] text-xs font-semibold shadow-xs"
+                    >
+                      <IconComp className="w-4 h-4 text-[#B77952] shrink-0" />
+                      <span className="truncate">{item.name}</span>
+                    </div>
+                  );
+                })}
               </div>
             )}
+          </section>
+
+          {/* Property Location & Surroundings (Map) */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                  Location &amp; Surrounding
+                </h2>
+                <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+                  Verified property location and navigation directions for arriving guests.
+                </p>
+              </div>
+            </div>
+
+            <Card className="overflow-hidden border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs p-0">
+              {/* Embedded Map Container */}
+              <div className="relative w-full h-72 sm:h-80 bg-[#F0EBE4] dark:bg-[#101A20]">
+                <iframe
+                  title={`Map showing location of ${lodge.name}`}
+                  src={mapEmbedUrl}
+                  className="w-full h-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  aria-label={`Interactive map of ${lodge.name}`}
+                />
+              </div>
+
+              {/* Address details bar & External map navigation links */}
+              <div className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#15232D]">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                    <MapPin className="w-4 h-4 text-[#B77952] shrink-0" />
+                    <span>{lodge.addressLine}</span>
+                  </div>
+                  <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] pl-5.5">
+                    {lodge.city}, {lodge.state}, {lodge.country} — {lodge.pincode}
+                    {lodge.latitude && lodge.longitude && (
+                      <span className="font-mono ml-2 text-[10px] text-[#38444B]/70 dark:text-[#CDD5D8]/70">
+                        ({Number(lodge.latitude).toFixed(4)}°, {Number(lodge.longitude).toFixed(4)}°)
+                      </span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <a
+                    href={mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] transition-colors shadow-2xs"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-[#B77952]" />
+                    <span>Google Maps</span>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </a>
+
+                  <a
+                    href={appleMapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] transition-colors shadow-2xs"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-[#B77952]" />
+                    <span>Apple Maps</span>
+                    <ExternalLink className="w-3 h-3 opacity-60" />
+                  </a>
+                </div>
+              </div>
+            </Card>
           </section>
 
           {/* Available Rooms Preview */}

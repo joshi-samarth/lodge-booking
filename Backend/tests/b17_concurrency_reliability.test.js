@@ -250,10 +250,24 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
     const dates = { checkIn: "2026-11-05", checkOut: "2026-11-08" };
     const concurrency = 10;
 
+    const contenderTokens = await Promise.all(
+      Array.from({ length: concurrency }, async (_, i) => {
+        const u = await prisma.user.create({
+          data: {
+            name: `Contender ${i + 1}`,
+            email: `${testEmailPrefix}_p3_contender_${i}_${Date.now()}@example.com`,
+            role: "CUSTOMER",
+            emailVerified: true,
+          },
+        });
+        return generateAccessToken({ sub: u.id, role: u.role });
+      })
+    );
+
     const attempts = Array.from({ length: concurrency }, (_, i) =>
       request
         .post("/bookings")
-        .set("Authorization", `Bearer ${customerToken1}`)
+        .set("Authorization", `Bearer ${contenderTokens[i]}`)
         .set("X-Forwarded-For", `192.168.2.${i + 1}`)
         .send({
           ...dates,

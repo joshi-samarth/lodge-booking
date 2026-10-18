@@ -91,27 +91,53 @@ export default function AdminLodgeCreatePage() {
   }, [selectedPhotos]);
 
   // Photo selection & validation
+  const [photoErrors, setPhotoErrors] = useState([]);
+
   const validateAndAddPhotos = (newFileList) => {
     setPhotoError('');
+    setPhotoErrors([]);
     const filesArray = Array.from(newFileList);
 
     if (filesArray.length === 0) return;
 
-    if (selectedPhotos.length + filesArray.length > MAX_PHOTOS) {
-      setPhotoError(`Maximum of ${MAX_PHOTOS} photos allowed for property gallery.`);
-      return;
-    }
-
+    const errors = [];
     const validNewPhotos = [];
+    let currentCount = selectedPhotos.length;
+
     for (const file of filesArray) {
+      if (currentCount >= MAX_PHOTOS) {
+        errors.push({
+          fileName: file.name,
+          reason: `Maximum limit of ${MAX_PHOTOS} photos allowed for property gallery.`,
+        });
+        continue;
+      }
+
       if (!ALLOWED_MIME_TYPES.includes(file.type.toLowerCase())) {
-        setPhotoError(`"${file.name}" has an invalid file type. Only JPG, PNG, and WebP are allowed.`);
-        return;
+        errors.push({
+          fileName: file.name,
+          reason: 'Invalid file type. Only JPEG, PNG, and WebP are allowed.',
+        });
+        continue;
       }
 
       if (file.size > MAX_FILE_SIZE) {
-        setPhotoError(`"${file.name}" exceeds the 5 MB limit.`);
-        return;
+        errors.push({
+          fileName: file.name,
+          reason: `File size (${(file.size / (1024 * 1024)).toFixed(2)} MB) exceeds the 5 MB limit.`,
+        });
+        continue;
+      }
+
+      const isDuplicate = selectedPhotos.some(
+        (item) => item.file.name === file.name && item.file.size === file.size
+      );
+      if (isDuplicate) {
+        errors.push({
+          fileName: file.name,
+          reason: 'Photo already selected in this batch.',
+        });
+        continue;
       }
 
       validNewPhotos.push({
@@ -119,9 +145,16 @@ export default function AdminLodgeCreatePage() {
         file,
         previewUrl: URL.createObjectURL(file),
       });
+      currentCount++;
     }
 
-    setSelectedPhotos((prev) => [...prev, ...validNewPhotos]);
+    if (errors.length > 0) {
+      setPhotoErrors(errors);
+    }
+
+    if (validNewPhotos.length > 0) {
+      setSelectedPhotos((prev) => [...prev, ...validNewPhotos]);
+    }
   };
 
   const removePhoto = (idToRemove) => {
@@ -130,6 +163,18 @@ export default function AdminLodgeCreatePage() {
       if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl);
       return prev.filter((item) => item.id !== idToRemove);
     });
+    setPhotoErrors([]);
+  };
+
+  const onInvalid = (fieldErrors) => {
+    const errorKeys = Object.keys(fieldErrors);
+    if (errorKeys.length > 0) {
+      const firstField = document.querySelector(`[name="${errorKeys[0]}"]`);
+      if (firstField) {
+        firstField.focus();
+        firstField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
   };
 
   const onSubmit = async (formData) => {
@@ -279,7 +324,34 @@ export default function AdminLodgeCreatePage() {
       )}
 
       {/* Creation Form */}
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-8">
+        {Object.keys(errors).length > 0 && (
+          <Alert
+            type="error"
+            title="Form Validation Failed"
+            message="Please review and correct the marked fields below before creating the lodge."
+          >
+            <ul className="list-disc list-inside space-y-1 mt-2 text-xs">
+              {Object.entries(errors).map(([field, err]) => (
+                <li key={field}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.querySelector(`[name="${field}"]`);
+                      if (el) {
+                        el.focus();
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      }
+                    }}
+                    className="hover:underline font-semibold text-left cursor-pointer"
+                  >
+                    {field}: {err?.message || 'Invalid value'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Alert>
+        )}
         {/* Section 1: Property Identity & Contact */}
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
@@ -532,6 +604,29 @@ export default function AdminLodgeCreatePage() {
               >
                 <X className="w-3.5 h-3.5" />
               </button>
+            </div>
+          )}
+
+          {/* File-specific photo errors */}
+          {photoErrors.length > 0 && (
+            <div className="p-3 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 rounded-lg text-xs font-medium text-rose-800 dark:text-rose-200 space-y-1">
+              <div className="flex items-center justify-between font-bold text-rose-900 dark:text-rose-100">
+                <span>File selection notices:</span>
+                <button
+                  type="button"
+                  onClick={() => setPhotoErrors([])}
+                  className="text-rose-600 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-100 p-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <ul className="list-disc list-inside space-y-0.5 pl-1">
+                {photoErrors.map((err, idx) => (
+                  <li key={idx}>
+                    <span className="font-semibold">{err.fileName}</span>: {err.reason}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 

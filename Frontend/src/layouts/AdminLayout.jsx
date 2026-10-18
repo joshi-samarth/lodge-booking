@@ -20,6 +20,7 @@ import {
   Menu,
   X,
   Hotel,
+  UserCheck,
 } from 'lucide-react';
 
 export default function AdminLayout() {
@@ -53,6 +54,7 @@ export default function AdminLayout() {
     { label: 'Amenities', path: '/admin/amenities', Icon: Sparkles },
     { label: 'Maintenance', path: '/admin/maintenance', Icon: Wrench },
     { label: 'Cancellation Policy', path: '/admin/cancellation-rules', Icon: ShieldCheck },
+    { label: 'Admin Profile', path: '/admin/profile', Icon: UserCheck },
   ];
 
   const isLodgeActive = location.pathname.startsWith('/admin/lodge');
@@ -139,7 +141,11 @@ export default function AdminLayout() {
 
         {/* User Info & Sign Out Footer - strictly pinned to bottom of sidebar */}
         <div className="p-4 border-t border-[#2B3D47] dark:border-[#40515A] space-y-3 shrink-0">
-          <div className="flex items-center gap-2.5 px-2">
+          <Link
+            to="/admin/profile"
+            className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-[#2B3D47]/40 transition-colors"
+            title="Manage Admin Profile & Credentials"
+          >
             <div className="w-8 h-8 rounded-full bg-[#B77952] text-white flex items-center justify-center font-bold text-xs shrink-0">
               {user?.name?.charAt(0).toUpperCase() || 'A'}
             </div>
@@ -147,7 +153,7 @@ export default function AdminLayout() {
               <p className="text-xs font-semibold text-white truncate">{user?.name || 'Administrator'}</p>
               <p className="text-[10px] text-[#CDD5D8]/70 truncate">{user?.email || 'admin@citylodge.com'}</p>
             </div>
-          </div>
+          </Link>
 
           <Button
             type="button"
@@ -182,14 +188,18 @@ export default function AdminLayout() {
             <ThemeToggle />
 
             {/* Admin Avatar & Label */}
-            <div className="flex items-center gap-2 pl-2 border-l border-[#DCD7CF] dark:border-[#40515A]">
+            <Link
+              to="/admin/profile"
+              className="flex items-center gap-2 pl-2 border-l border-[#DCD7CF] dark:border-[#40515A] hover:opacity-85 transition-opacity"
+              title="View Admin Profile & Security Settings"
+            >
               <div className="w-7 h-7 rounded-full bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] flex items-center justify-center font-bold text-xs">
                 {user?.name?.charAt(0).toUpperCase() || 'A'}
               </div>
               <span className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                 {user?.name || 'Administrator'}
               </span>
-            </div>
+            </Link>
           </div>
         </header>
 

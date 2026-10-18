@@ -187,7 +187,12 @@ export default function AdminRoomImagesPage() {
       )}
 
       {/* Image Upload Form */}
-      <ImageUploader onUpload={handleUpload} isUploading={isUploading} />
+      <ImageUploader
+        onUpload={handleUpload}
+        isUploading={isUploading}
+        maxAllowed={5}
+        currentImageCount={images.length}
+      />
 
       {/* Main Image Gallery */}
       {isImagesError ? (
