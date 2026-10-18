@@ -28,6 +28,7 @@ import {
   Check,
   RefreshCw,
   Sparkles,
+  Info,
 } from 'lucide-react';
 import { useState } from 'react';
 
