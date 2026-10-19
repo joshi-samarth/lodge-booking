@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { imageApi } from '../../api/image.api.js';
 import { roomApi } from '../../api/room.api.js';
@@ -25,7 +25,6 @@ import {
   ExternalLink,
   BedDouble,
   Users,
-  Wifi,
   ShieldCheck,
   Star,
   MessageSquare,
@@ -37,6 +36,19 @@ import {
 
 export default function LodgeDetailsPage() {
   const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
+  const location = useLocation();
+
+  // Scroll to hash target on mount or hash update
+  useEffect(() => {
+    if (location.hash) {
+      const id = location.hash.replace('#', '');
+      const timer = setTimeout(() => {
+        const el = document.getElementById(id);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [location.hash]);
 
   // 1. Fetch Primary Lodge details
   const { data: lodgesData, isLoading: isLodgeLoading, isError: isLodgeError } = useQuery({
@@ -234,12 +246,60 @@ export default function LodgeDetailsPage() {
         )}
       </div>
 
+      {/* Quick Jump Section Bar */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold scrollbar-none">
+        <a
+          href="#overview"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('overview')?.scrollIntoView({ behavior: 'smooth' });
+            window.history.pushState(null, '', '#overview');
+          }}
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+        >
+          Property Overview
+        </a>
+        <a
+          href="#facilities"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('facilities')?.scrollIntoView({ behavior: 'smooth' });
+            window.history.pushState(null, '', '#facilities');
+          }}
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+        >
+          Facilities &amp; Amenities
+        </a>
+        <a
+          href="#location"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('location')?.scrollIntoView({ behavior: 'smooth' });
+            window.history.pushState(null, '', '#location');
+          }}
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+        >
+          Location &amp; Directions
+        </a>
+        <a
+          href="#house-rules"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('house-rules')?.scrollIntoView({ behavior: 'smooth' });
+            window.history.pushState(null, '', '#house-rules');
+          }}
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+        >
+          House Rules &amp; Policies
+        </a>
+      </div>
+
       {/* Two Column Layout: Main Details + Sidebar Info */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column (8 cols): Description, Amenities, Rooms */}
         <div className="lg:col-span-8 space-y-10">
           {/* Property Description */}
-          <section className="space-y-4">
+          <section id="overview" className="space-y-4 scroll-mt-24">
             <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               About the Lodge
             </h2>
@@ -262,7 +322,7 @@ export default function LodgeDetailsPage() {
           </section>
 
           {/* Common Property Amenities */}
-          <section className="space-y-4">
+          <section id="facilities" className="space-y-4 scroll-mt-24">
             <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
@@ -295,7 +355,7 @@ export default function LodgeDetailsPage() {
           </section>
 
           {/* Property Location & Surroundings (Map) */}
-          <section className="space-y-4">
+          <section id="location" className="space-y-4 scroll-mt-24">
             <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
               <div>
                 <h2 className="text-xl sm:text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">
@@ -560,16 +620,18 @@ export default function LodgeDetailsPage() {
           </Card>
 
           {/* House Rules */}
-          <Card className="p-5 space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
-            <div className="flex items-center gap-2 text-[#1F3442] dark:text-[#F7F5F0] font-bold text-sm">
-              <FileText className="w-4 h-4 text-[#B77952]" />
-              <span>House Rules</span>
-            </div>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed whitespace-pre-line">
-              {lodge.houseRules ||
-                '1. Government photo ID required at check-in.\n2. Quiet hours between 10:00 PM and 7:00 AM.\n3. Designated outdoor smoking only.'}
-            </p>
-          </Card>
+          <div id="house-rules" className="scroll-mt-24">
+            <Card className="p-5 space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
+              <div className="flex items-center gap-2 text-[#1F3442] dark:text-[#F7F5F0] font-bold text-sm">
+                <FileText className="w-4 h-4 text-[#B77952]" />
+                <span>House Rules</span>
+              </div>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed whitespace-pre-line">
+                {lodge.houseRules ||
+                  '1. Government photo ID required at check-in.\n2. Quiet hours between 10:00 PM and 7:00 AM.\n3. Designated outdoor smoking only.'}
+              </p>
+            </Card>
+          </div>
 
           {/* Cancellation Policy Card */}
           {sortedCancellationRules.length > 0 && (

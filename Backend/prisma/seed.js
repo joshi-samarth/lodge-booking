@@ -11,6 +11,22 @@ function daysFromNow(n) {
 }
 
 async function main() {
+  if (process.env.NODE_ENV === "production" || process.env.NODE_ENV === "staging") {
+    console.error("CRITICAL ERROR: Destructive database seeding is strictly prohibited in production and staging environments.");
+    process.exit(1);
+  }
+
+  // Safety check: Prevent accidental wipe of customer bookings & payments
+  const isDestructiveAllowed = process.env.ALLOW_DESTRUCTIVE_SEED === "true" || process.env.NODE_ENV === "test";
+  if (!isDestructiveAllowed) {
+    const existingBookings = await prisma.booking.count();
+    if (existingBookings > 0) {
+      console.warn(`SAFETY GUARD: Database contains ${existingBookings} existing bookings. Destructive cleanup aborted to prevent accidental data loss.`);
+      console.warn("To re-run destructive seed in an isolated development environment, set ALLOW_DESTRUCTIVE_SEED=true.");
+      return;
+    }
+  }
+
   console.log("Starting comprehensive seed for Lodge Booking System...\n");
 
   // ============================================================

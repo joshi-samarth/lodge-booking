@@ -1,7 +1,16 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 import { prisma } from "../src/config/prisma.js";
 
 async function reset() {
+  if (process.env.NODE_ENV === "production" || process.env.NODE_ENV === "staging") {
+    console.error("CRITICAL ERROR: Database reset is strictly prohibited in production and staging environments.");
+    process.exit(1);
+  }
+  if (process.env.ALLOW_DESTRUCTIVE_DATABASE_OPERATIONS !== "true" && process.env.NODE_ENV !== "test") {
+    console.error("SAFETY GUARD: Destructive database reset rejected. Set ALLOW_DESTRUCTIVE_DATABASE_OPERATIONS=true in an isolated test/development environment to proceed.");
+    process.exit(1);
+  }
+
   console.log("Clearing all data from the database...\n");
   
   // Delete in dependency order (children first)
