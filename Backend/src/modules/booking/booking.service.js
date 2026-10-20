@@ -1107,6 +1107,107 @@ export class BookingService {
   }
 
   /**
+   * Retrieves authoritative data for generating a confirmed booking PDF.
+   * Customer may only download their own booking; Admin may download any.
+   * Unconfirmed bookings are rejected with 400 Bad Request.
+   *
+   * @param {Object|null} user - Authenticated user or null for internal system worker
+   * @param {string} bookingId
+   */
+  async getBookingConfirmationPdfData(user, bookingId) {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        user: { select: { id: true, name: true, email: true, phone: true } },
+        bookingRooms: {
+          include: {
+            room: {
+              include: {
+                roomType: { select: { id: true, name: true, slug: true, lodgeId: true } },
+              },
+            },
+          },
+        },
+        payments: {
+          where: { status: "SUCCESS" },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+
+    if (!booking) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Role check: If invoked with a customer user, ensure booking belongs to them
+    if (user && user.role !== "ADMIN" && booking.userId !== user.id) {
+      throw new AppError("Booking not found", 404);
+    }
+
+    // Must be CONFIRMED — do not generate confirmed booking PDF for unpaid/pending/cancelled stays
+    if (booking.status !== "CONFIRMED") {
+      throw new AppError(
+        "Booking confirmation PDF is only available for confirmed reservations",
+        400
+      );
+    }
+
+    const inDate = new Date(booking.checkInDate);
+    const outDate = new Date(booking.checkOutDate);
+    const nights = Math.max(
+      1,
+      Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24))
+    );
+
+    const successfulPayment = booking.payments[0] || null;
+
+    const lodgeId =
+      booking.bookingRooms[0]?.room?.roomType?.lodgeId ||
+      booking.bookingRooms[0]?.room?.lodgeId;
+
+    const lodge = lodgeId
+      ? await prisma.lodge.findUnique({ where: { id: lodgeId } })
+      : null;
+
+    return {
+      bookingNumber: booking.bookingNumber,
+      status: booking.status,
+      confirmedAt: successfulPayment?.capturedAt || booking.updatedAt,
+      checkInDate: inDate.toISOString().split("T")[0],
+      checkOutDate: outDate.toISOString().split("T")[0],
+      nights,
+      guestCount: booking.guestCount || 1,
+      contactName: booking.contactName || booking.user?.name || "Guest",
+      contactEmail: booking.contactEmail || booking.user?.email || "",
+      contactPhone: booking.contactPhone || booking.user?.phone || "",
+      specialRequest: booking.specialRequest,
+      subtotal: Number(booking.subtotal),
+      discountAmount: Number(booking.discountAmount || 0),
+      totalAmount: Number(booking.totalAmount),
+      paymentReference: successfulPayment?.providerPaymentId || "",
+      rooms: booking.bookingRooms.map((br) => ({
+        roomNumber: br.room.roomNumber,
+        name: br.room.name,
+        roomType: br.room.roomType,
+        pricePerNightSnapshot: Number(br.pricePerNight),
+      })),
+      lodge: {
+        name: lodge?.name || "Our Lodge",
+        addressLine: lodge?.addressLine || "",
+        city: lodge?.city || "",
+        state: lodge?.state || "",
+        pincode: lodge?.pincode || "",
+        phone: lodge?.phone || "",
+        email: lodge?.email || "",
+        checkInTime: lodge?.checkInTime || "14:00",
+        checkOutTime: lodge?.checkOutTime || "11:00",
+      },
+      cancellationPolicy: booking.cancellationPolicySnapshot || null,
+    };
+  }
+
+
+  /**
    * Preview cancellation eligibility & estimated refund for a booking
    * @param {Object} user
    * @param {string} bookingId

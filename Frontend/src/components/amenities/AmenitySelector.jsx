@@ -44,7 +44,7 @@ export default function AmenitySelector({
         </div>
       )}
 
-      <div className={`grid ${gridCols} gap-3`}>
+      <div className={`grid ${gridCols} gap-3.5 sm:gap-4`}>
         {amenities.map((amenity) => {
           const isInherited = inheritedSet.has(amenity.id);
           const isSelected = isInherited || selectedIds.includes(amenity.id);
@@ -64,7 +64,7 @@ export default function AmenitySelector({
                   ? 'Inherited from Lodge property facilities (Read-Only). To edit, visit Lodge Amenities.'
                   : `Toggle ${amenity.name}`
               }
-              className={`group flex items-center gap-3 p-3.5 rounded-xl border text-left text-xs font-semibold transition-all focus:outline-none ${
+              className={`group flex items-center gap-3.5 p-4 rounded-xl border text-left text-xs font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[#B77952]/40 focus:ring-offset-1 ${
                 isInherited
                   ? 'bg-[#F7F5F0]/80 dark:bg-[#243640]/70 border-[#B77952]/50 dark:border-[#D79B72]/50 text-[#1F3442] dark:text-[#F7F5F0] opacity-90 cursor-not-allowed shadow-2xs'
                   : isSelected

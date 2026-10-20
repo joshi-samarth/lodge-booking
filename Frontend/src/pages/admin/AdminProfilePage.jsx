@@ -521,7 +521,7 @@ export default function AdminProfilePage() {
             <div className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] space-y-1">
               <p className="flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1EAA64]" />
-                Passwords are encrypted securely and are never shared or readable by anyone.
+                Passwords are stored securely and can never be read by anyone.
               </p>
               <p className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#B77952]" />

@@ -90,5 +90,30 @@ export const bookingApi = {
     const response = await apiClient.post(`/admin/bookings/${bookingId}/no-show`, data);
     return response.data;
   },
+
+  /**
+   * Download authoritative booking confirmation PDF (GET /bookings/:bookingId/confirmation-pdf)
+   * @param {string} bookingId
+   * @param {string} [bookingNumber]
+   */
+  async downloadConfirmationPdf(bookingId, bookingNumber) {
+    const response = await apiClient.get(`/bookings/${bookingId}/confirmation-pdf`, {
+      responseType: 'blob',
+    });
+
+    const blob = new Blob([response.data], { type: 'application/pdf' });
+    const downloadUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+
+    const safeNumber = String(bookingNumber || bookingId).replace(/[^a-zA-Z0-9_-]/g, '');
+    link.setAttribute('download', `Booking-${safeNumber}.pdf`);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(downloadUrl);
+    return true;
+  },
 };
+
 

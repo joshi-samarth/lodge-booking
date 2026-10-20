@@ -63,6 +63,12 @@ class EmailService {
               : (mailOptions.html ? mailOptions.html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
             const sanitizedPreview = rawPreview.slice(0, 160);
 
+            const attachmentInfo = (mailOptions.attachments || []).map((a) => ({
+              filename: a.filename,
+              contentType: a.contentType || "application/octet-stream",
+              bytes: a.content ? (Buffer.isBuffer(a.content) ? a.content.length : a.content.length) : 0,
+            }));
+
             logger.info(
               {
                 event: "email.console.simulated",
@@ -70,15 +76,19 @@ class EmailService {
                 to: maskEmail(mailOptions.to),
                 subject: mailOptions.subject,
                 preview: sanitizedPreview,
+                attachments: attachmentInfo,
                 simulated: true,
               },
-              `[CONSOLE EMAIL SIMULATED] To: ${maskEmail(mailOptions.to)} | Subject: "${mailOptions.subject}"`
+              `[CONSOLE EMAIL SIMULATED] To: ${maskEmail(mailOptions.to)} | Subject: "${mailOptions.subject}"${
+                attachmentInfo.length > 0 ? ` | Attached: ${attachmentInfo.map((a) => a.filename).join(", ")}` : ""
+              }`
             );
             return {
               messageId: `console-simulated-${Date.now()}`,
               accepted: [maskEmail(mailOptions.to)],
               simulated: true,
             };
+
           },
           verify: async () => true,
         };
@@ -155,7 +165,7 @@ class EmailService {
   /**
    * Centralized helper to send emails with structured event logging.
    */
-  async sendMailInternal({ to, subject, html, text, purpose }) {
+  async sendMailInternal({ to, subject, html, text, purpose, attachments }) {
     const maskedTo = maskEmail(to);
 
     logger.info(
@@ -164,6 +174,7 @@ class EmailService {
         purpose,
         to: maskedTo,
         subject,
+        hasAttachments: Boolean(attachments && attachments.length > 0),
       },
       `Sending ${purpose} email to ${maskedTo}`
     );
@@ -182,6 +193,7 @@ class EmailService {
         subject,
         html,
         text,
+        attachments: attachments || [],
       };
 
       const info = await transporter.sendMail(mailOptions);

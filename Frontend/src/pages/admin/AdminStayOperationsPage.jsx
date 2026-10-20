@@ -7,7 +7,9 @@ import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import { LogIn, BedDouble, LogOut, AlertTriangle, RefreshCw, Hotel, X, Key } from 'lucide-react';
+
 import { formatDateTime } from '../../utils/formatDateTime.js';
 
 export default function AdminStayOperationsPage() {
@@ -469,24 +471,20 @@ export default function AdminStayOperationsPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-1">
+                <label className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-2">
                   Select Physical Room(s) to Check-In:
                 </label>
-                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-[#DCD7CF] dark:border-[#40515A] rounded-lg bg-white dark:bg-[#101A20]">
+                <div className="space-y-2.5 max-h-48 overflow-y-auto p-1">
                   {(checkInModal.roomsSummary || []).map((r) => (
-                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-[#F0EBE4] dark:hover:bg-[#243640]">
-                      <input
-                        type="checkbox"
-                        checked={selectedRoomIds.includes(r.roomId)}
-                        onChange={() => toggleRoomSelection(r.roomId)}
-                        className="rounded text-[#1F3442] dark:text-[#B77952] focus:ring-[#B77952]"
-                      />
-                      <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room {r.roomNumber}</span>
-                      <span className="text-[#38444B] dark:text-[#CDD5D8]">({r.roomType})</span>
-                      {r.stayStatus && (
-                        <BookingStatusBadge status={r.stayStatus} type="stay" className="text-[9px] py-0 px-1 ml-auto" />
-                      )}
-                    </label>
+                    <Checkbox
+                      key={r.roomId}
+                      variant="card"
+                      checked={selectedRoomIds.includes(r.roomId)}
+                      onChange={() => toggleRoomSelection(r.roomId)}
+                      label={`Room ${r.roomNumber}`}
+                      description={`${r.roomType || 'Standard Room'}${r.stayStatus ? ` • Current: ${r.stayStatus}` : ''}`}
+                      className="p-3"
+                    />
                   ))}
                 </div>
               </div>
@@ -558,21 +556,20 @@ export default function AdminStayOperationsPage() {
               </div>
 
               <div>
-                <label className="block font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-1">
+                <label className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-2">
                   Select Physical Room(s) to Check-Out:
                 </label>
-                <div className="space-y-2 max-h-40 overflow-y-auto p-2 border border-[#DCD7CF] dark:border-[#40515A] rounded-lg bg-white dark:bg-[#101A20]">
+                <div className="space-y-2.5 max-h-48 overflow-y-auto p-1">
                   {(checkOutModal.roomsSummary || []).map((r) => (
-                    <label key={r.roomId} className="flex items-center gap-2 cursor-pointer p-1.5 rounded hover:bg-[#F0EBE4] dark:hover:bg-[#243640]">
-                      <input
-                        type="checkbox"
-                        checked={selectedRoomIds.includes(r.roomId)}
-                        onChange={() => toggleRoomSelection(r.roomId)}
-                        className="rounded text-[#1F3442] dark:text-[#B77952] focus:ring-[#B77952]"
-                      />
-                      <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room {r.roomNumber}</span>
-                      <span className="text-[#38444B] dark:text-[#CDD5D8]">({r.roomType})</span>
-                    </label>
+                    <Checkbox
+                      key={r.roomId}
+                      variant="card"
+                      checked={selectedRoomIds.includes(r.roomId)}
+                      onChange={() => toggleRoomSelection(r.roomId)}
+                      label={`Room ${r.roomNumber}`}
+                      description={r.roomType || 'Standard Room'}
+                      className="p-3"
+                    />
                   ))}
                 </div>
               </div>

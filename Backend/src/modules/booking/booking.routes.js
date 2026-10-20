@@ -144,6 +144,18 @@ router.get(
 );
 
 /**
+ * @route GET /bookings/:bookingId/confirmation-pdf
+ * @desc Download confirmed booking confirmation PDF
+ * @access Private (Authenticated CUSTOMER or ADMIN)
+ */
+router.get(
+  "/:bookingId/confirmation-pdf",
+  authenticate,
+  validateRequest(getBookingDetailsSchema),
+  bookingController.downloadConfirmationPdf
+);
+
+/**
  * @route GET /bookings/:bookingId/cancellation-preview
  * @desc Preview cancellation policy evaluation & refund estimation
  * @access Private (Authenticated CUSTOMER or ADMIN)

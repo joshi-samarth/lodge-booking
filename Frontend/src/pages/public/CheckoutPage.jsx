@@ -17,7 +17,9 @@ import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
+import Checkbox from '../../components/ui/Checkbox.jsx';
 import Alert from '../../components/ui/Alert.jsx';
+
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
 import {
@@ -697,19 +699,16 @@ export default function CheckoutPage() {
                     required
                   />
 
-                  <div className="flex items-center gap-2 pt-2 text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                    <input
-                      type="checkbox"
+                  <div className="pt-2">
+                    <Checkbox
                       id="save-phone-profile"
                       checked={savePhoneToProfile}
                       onChange={(e) => setSavePhoneToProfile(e.target.checked)}
-                      className="w-4 h-4 rounded text-[#B77952] focus:ring-[#B77952] border-[#DCD7CF] dark:border-[#40515A]"
+                      label="Save this mobile number to my user profile for future stays"
                     />
-                    <label htmlFor="save-phone-profile" className="cursor-pointer select-none font-medium">
-                      Save this mobile number to my user profile for future stays
-                    </label>
                   </div>
                 </div>
+
 
                 {/* Total Occupancy Capacity Overview */}
                 <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-xs flex justify-between items-center">
@@ -819,27 +818,21 @@ export default function CheckoutPage() {
               </div>
 
               {/* Mandatory Terms Acknowledgment Checkbox */}
-              <div className="pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] space-y-2">
-                <label className="flex items-start gap-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={termsAccepted}
-                    onChange={(e) => {
-                      setTermsAccepted(e.target.checked);
-                      if (e.target.checked) {
-                        setFormErrors({});
-                      }
-                    }}
-                    className="mt-0.5 w-4 h-4 rounded text-[#B77952] focus:ring-[#B77952] border-[#DCD7CF] dark:border-[#40515A]"
-                  />
-                  <span className="text-xs text-[#1F3442] dark:text-[#F7F5F0] font-medium leading-relaxed">
-                    I acknowledge that I have reviewed the cancellation policy tiers, refund cutoff timelines, and lodge house rules. Your room is reserved for 10 minutes while payment is in progress.
-                  </span>
-                </label>
-                {formErrors.terms && (
-                  <p className="text-xs text-red-600 font-semibold pl-7">{formErrors.terms}</p>
-                )}
+              <div className="pt-3 border-t border-[#DCD7CF] dark:border-[#40515A]">
+                <Checkbox
+                  id="checkout-terms-checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => {
+                    setTermsAccepted(e.target.checked);
+                    if (e.target.checked) {
+                      setFormErrors({});
+                    }
+                  }}
+                  label="I acknowledge that I have reviewed the cancellation policy tiers, refund cutoff timelines, and lodge house rules. Your room is reserved for 10 minutes while payment is in progress."
+                  error={formErrors.terms}
+                />
               </div>
+
 
               <div className="pt-3 flex justify-between items-center">
                 <Button

@@ -3,6 +3,8 @@ import { config } from "../config/index.js";
 import { emailService } from "./email.service.js";
 import { emailTemplates } from "../templates/emailTemplates.js";
 import { logger } from "../utils/logger.js";
+import { bookingService } from "../modules/booking/booking.service.js";
+import { generateBookingConfirmationPdfBuffer } from "../modules/booking/booking.pdf.js";
 
 const BACKOFF_DELAYS_MS = [
   60 * 1000,        // 1 minute
@@ -209,14 +211,47 @@ export class NotificationWorker {
 
       const rendered = templateGenerator(record.payload);
 
-      // Send email via Nodemailer transport
+      // Generate confirmation PDF attachment for confirmed booking notifications
+      const attachments = [];
+      if (record.eventType === "BOOKING_CONFIRMED" && record.aggregateId) {
+        try {
+          const pdfData = await bookingService.getBookingConfirmationPdfData(
+            null, // System worker context
+            record.aggregateId
+          );
+          const pdfBuffer = await generateBookingConfirmationPdfBuffer(pdfData);
+          const safeBookingNum = String(pdfData.bookingNumber || record.aggregateId).replace(
+            /[^a-zA-Z0-9_-]/g,
+            ""
+          );
+          attachments.push({
+            filename: `Booking-${safeBookingNum}.pdf`,
+            content: pdfBuffer,
+            contentType: "application/pdf",
+          });
+        } catch (pdfError) {
+          logger.warn(
+            {
+              event: "notification.pdf_attachment_failed",
+              notificationId: record.id,
+              bookingId: record.aggregateId,
+              errorMessage: pdfError.message,
+            },
+            `Failed to attach confirmation PDF for booking ${record.aggregateId}: ${pdfError.message}`
+          );
+        }
+      }
+
+      // Send email via Nodemailer transport (supports console preview and real SMTP)
       await emailService.sendMailInternal({
         to: record.recipientEmail,
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
         purpose: record.eventType,
+        attachments,
       });
+
 
       // Mark SENT on success
       await prisma.notificationOutbox.update({

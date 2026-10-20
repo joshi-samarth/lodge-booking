@@ -30,8 +30,11 @@ import {
   RefreshCw,
   Sparkles,
   Info,
+  FileDown,
+  Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
+
 
 const DEV_EMAIL_SIMULATED =
   import.meta.env.DEV &&
@@ -66,6 +69,8 @@ export default function BookingConfirmationPage() {
   });
 
   const booking = bookingData?.data;
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [downloadPdfError, setDownloadPdfError] = useState('');
 
   const handleCopyRef = () => {
     if (booking?.bookingNumber) {
@@ -74,6 +79,24 @@ export default function BookingConfirmationPage() {
       setTimeout(() => setCopiedRef(false), 2000);
     }
   };
+
+  const handleDownloadPdf = async () => {
+    if (!booking?.id) return;
+    setIsDownloadingPdf(true);
+    setDownloadPdfError('');
+    try {
+      await bookingApi.downloadConfirmationPdf(booking.id, booking.bookingNumber);
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to download booking confirmation PDF. Please try again.';
+      setDownloadPdfError(msg);
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
 
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (isLoading) {
@@ -186,8 +209,26 @@ export default function BookingConfirmationPage() {
           <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
             <button
               type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Preparing PDF...</span>
+                </>
+              ) : (
+                <>
+                  <FileDown className="w-4 h-4" />
+                  <span>Download Booking PDF</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
               onClick={handleGoToBookings}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] hover:bg-[#15232d] dark:hover:bg-[#a66a45] transition-all cursor-pointer shadow-xs"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-[#1F3442] dark:bg-[#243640] text-white hover:bg-[#15232d] dark:hover:bg-[#2c404c] transition-all cursor-pointer shadow-xs"
             >
               View My Bookings →
             </button>
@@ -197,6 +238,7 @@ export default function BookingConfirmationPage() {
               </Button>
             </Link>
           </div>
+
         </Card>
       );
     }
@@ -464,103 +506,82 @@ export default function BookingConfirmationPage() {
         )}
       </Card>
 
-      {/* ========================================================================= */}
-      {/* SCREEN 12 — NOTIFICATION STATUS                                           */}
-      {/* ========================================================================= */}
-      <Card className="p-6 sm:p-8 space-y-4 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-md">
-        <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
-          <div className="flex items-center gap-2">
-            <Mail className="w-5 h-5 text-[#B77952]" />
+      {/* Customer Booking Confirmation & Digital Document Section */}
+      <Card className="p-6 sm:p-8 space-y-5 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-md">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#DCD7CF] dark:border-[#40515A] gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#B77952]/10 dark:bg-[#B77952]/20 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center shrink-0">
+              <FileDown className="w-5 h-5" />
+            </div>
             <div>
               <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                Booking Notifications &amp; Email Status
+                Download Booking Confirmation
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                Real-time delivery status for your booking confirmation emails.
+                Get a digital PDF copy of your verified reservation details.
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            disabled={isFetching}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F7F5F0] dark:hover:bg-[#243640] cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-            Refresh Status
-          </button>
+
+          {isConfirmed && (
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Preparing PDF...</span>
+                </>
+              ) : (
+                <>
+                  <FileDown className="w-4 h-4" />
+                  <span>Download Booking PDF</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
-        {/* Development Environment Transparency Banner */}
-        {DEV_EMAIL_SIMULATED && (
-          <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-1">
-            <div className="flex items-center gap-1.5 font-bold text-[#B77952] dark:text-[#D79B72]">
-              <Info className="w-4 h-4" />
-              <span>Development Environment Notice (EMAIL_PROVIDER=console)</span>
-            </div>
-            <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px] leading-relaxed">
-              External email delivery is simulated. Full transactional HTML email payloads are safely logged to the server terminal console. In production, transactional emails are sent via verified SMTP.
-            </p>
-          </div>
+        {downloadPdfError && (
+          <Alert type="error" message={downloadPdfError} />
         )}
 
-        {/* Outbox Items List */}
-        {notificationsList.length > 0 ? (
-          <div className="space-y-2">
-            {notificationsList.map((notif) => {
-              const isSent = notif.status === 'SENT';
-              const isPending = notif.status === 'PENDING' || notif.status === 'PROCESSING';
-
-              return (
-                <div
-                  key={notif.id}
-                  className="p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#F7F5F0] dark:bg-[#101A20] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
-                >
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                        {notif.eventType === 'BOOKING_CONFIRMED'
-                          ? 'Booking Confirmation Receipt'
-                          : notif.eventType}
-                      </span>
-                      <Badge
-                        variant={isSent ? 'forest' : isPending ? 'copper' : 'neutral'}
-                        className="text-[10px] py-0.5 px-2"
-                      >
-                        {isSent ? 'DISPATCHED' : notif.status}
-                      </Badge>
-                    </div>
-                    <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                      Recipient: <strong>{notif.recipientEmail}</strong>
-                    </p>
-                    {notif.sentAt && (
-                      <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
-                        Dispatched at: {formatDateTime(notif.sentAt)}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="text-left sm:text-right">
-                    <span className="text-[11px] font-semibold text-[#1EAA64] flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      {isSent ? 'Outbox Processed' : 'Queued for Delivery'}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+        {/* Customer Status Message */}
+        <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
+          <div className="flex items-center gap-2 text-[#1EAA64] font-bold">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>
+              {import.meta.env.VITE_EMAIL_PROVIDER &&
+              import.meta.env.VITE_EMAIL_PROVIDER !== 'console' &&
+              notificationsList.some((n) => n.eventType === 'BOOKING_CONFIRMED' && n.status === 'SENT')
+                ? `Booking confirmation email sent to ${booking.contactEmail}.`
+                : 'Your booking is confirmed.'}
+            </span>
           </div>
-        ) : (
-          <div className="p-4 rounded-xl border border-dashed border-[#DCD7CF] dark:border-[#40515A] text-center text-xs text-[#38444B] dark:text-[#CDD5D8]">
-            <p className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-              Transactional Outbox Record Created
-            </p>
-            <p className="text-[11px] mt-0.5">
-              Confirmation event has been enqueued to {booking.contactEmail}. Use 'Check Outbox' to refresh status.
-            </p>
+
+          <p className="text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
+            Your reservation record is secured in our lodge system. Please present this confirmation reference or your downloaded PDF along with a government-issued photo ID during check-in.
+          </p>
+
+          <div className="pt-2 flex flex-wrap items-center gap-4 text-[11px] text-[#38444B] dark:text-[#CDD5D8] border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60">
+            <span>
+              Primary Contact: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">{booking.contactEmail}</strong>
+            </span>
+            <span>•</span>
+            <span>
+              Check-in begins at: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">14:00 (2:00 PM)</strong>
+            </span>
+            <span>•</span>
+            <span>
+              Check-out until: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">11:00 (11:00 AM)</strong>
+            </span>
           </div>
-        )}
+        </div>
       </Card>
+
 
       {/* Navigation Actions */}
       <div className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-end pt-2">

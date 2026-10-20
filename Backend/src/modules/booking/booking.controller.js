@@ -1,5 +1,7 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { bookingService } from "./booking.service.js";
+import { generateBookingConfirmationPdf } from "./booking.pdf.js";
+import { logger } from "../../utils/logger.js";
 
 export class BookingController {
   /**
@@ -53,6 +55,30 @@ export class BookingController {
       data: booking,
     });
   });
+
+  /**
+   * GET /bookings/:bookingId/confirmation-pdf — Download confirmed booking confirmation PDF
+   * (Customer own booking / Admin any)
+   */
+  downloadConfirmationPdf = asyncHandler(async (req, res) => {
+    const data = await bookingService.getBookingConfirmationPdfData(
+      req.user,
+      req.params.bookingId
+    );
+
+    const safeBookingNumber = String(data.bookingNumber || req.params.bookingId).replace(
+      /[^a-zA-Z0-9_-]/g,
+      ""
+    );
+    const filename = `Booking-${safeBookingNumber}.pdf`;
+
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+    res.setHeader("Cache-Control", "private, no-cache, no-store, must-revalidate");
+
+    await generateBookingConfirmationPdf(data, res);
+  });
+
 
   /**
    * GET /bookings/:bookingId/cancellation-preview — Cancellation policy evaluation & preview

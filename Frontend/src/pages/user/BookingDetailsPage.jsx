@@ -16,8 +16,9 @@ import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
 import BookingTimeline from '../../components/booking/BookingTimeline.jsx';
 import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
-import { Hotel, CheckCircle2, AlertTriangle, CalendarDays, CreditCard, XCircle, Clock, FileText, AlertCircle, DollarSign, Pencil, Search, Lock, Star } from 'lucide-react';
+import { Hotel, CheckCircle2, AlertTriangle, CalendarDays, CreditCard, XCircle, Clock, FileText, AlertCircle, DollarSign, Pencil, Search, Lock, Star, FileDown, Loader2 } from 'lucide-react';
 import { formatDateTime } from '../../utils/formatDateTime.js';
+
 
 // Development email simulation flag — never shown in production
 const DEV_EMAIL_SIMULATED =
@@ -506,9 +507,32 @@ export default function BookingDetailsPage() {
   const [cancellationReason, setCancellationReason] = useState('');
   const [isCancelling,       setIsCancelling]       = useState(false);
   const [cancelError,        setCancelError]        = useState('');
+
+
   const [cancelSuccessMsg,   setCancelSuccessMsg]   = useState('');
 
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const [downloadPdfError, setDownloadPdfError] = useState('');
+
+  const handleDownloadPdf = async () => {
+    if (!booking?.id) return;
+    setIsDownloadingPdf(true);
+    setDownloadPdfError('');
+    try {
+      await bookingApi.downloadConfirmationPdf(booking.id, booking.bookingNumber);
+    } catch (err) {
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to download booking confirmation PDF. Please try again.';
+      setDownloadPdfError(msg);
+    } finally {
+      setIsDownloadingPdf(false);
+    }
+  };
+
   // 1. Authoritative booking details — poll if PENDING (payment awaited)
+
   const {
     data: bookingData,
     isLoading: isBookingLoading,
@@ -683,33 +707,58 @@ export default function BookingDetailsPage() {
           </p>
         </div>
 
-        {/* Status trio */}
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-col items-end gap-1">
-            <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Booking</span>
-            <BookingStatusBadge status={booking.status} type="booking" />
+        {/* Status trio & Actions */}
+        <div className="flex flex-col sm:items-end gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Booking</span>
+              <BookingStatusBadge status={booking.status} type="booking" />
+            </div>
+            {booking.paymentState && (
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Payment</span>
+                <BookingStatusBadge status={booking.paymentState} type="payment" />
+              </div>
+            )}
+            {stayStatus && (
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Stay</span>
+                <BookingStatusBadge status={stayStatus} type="stay" />
+              </div>
+            )}
           </div>
-          {booking.paymentState && (
-            <div className="flex flex-col items-end gap-1">
-              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Payment</span>
-              <BookingStatusBadge status={booking.paymentState} type="payment" />
-            </div>
-          )}
-          {stayStatus && (
-            <div className="flex flex-col items-end gap-1">
-              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Stay</span>
-              <BookingStatusBadge status={stayStatus} type="stay" />
-            </div>
+
+          {isConfirmed && (
+            <button
+              type="button"
+              onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+            >
+              {isDownloadingPdf ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Preparing PDF...</span>
+                </>
+              ) : (
+                <>
+                  <FileDown className="w-3.5 h-3.5" />
+                  <span>Download Booking PDF</span>
+                </>
+              )}
+            </button>
           )}
         </div>
       </div>
 
       {/* ── Global Alerts ─────────────────────────────────────────────────── */}
+      {downloadPdfError && <Alert type="error" message={downloadPdfError} />}
       {cancelSuccessMsg && (
         <Alert type="success">
           <strong>Reservation Cancelled.</strong> {cancelSuccessMsg}
         </Alert>
       )}
+
       {cancelError && <Alert type="error" message={cancelError} />}
 
       {isFetching && (

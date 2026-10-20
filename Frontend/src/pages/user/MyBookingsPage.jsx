@@ -27,7 +27,10 @@ import {
   ShieldCheck,
   RotateCcw,
   Sparkles,
+  FileDown,
+  Loader2,
 } from 'lucide-react';
+
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'All Stays', backendStatus: undefined },
@@ -104,6 +107,24 @@ export default function MyBookingsPage() {
   const queryClient = useQueryClient();
 
   const activeTab = FILTER_TABS.find((t) => t.key === activeFilter) || FILTER_TABS[0];
+  const [downloadingId, setDownloadingId] = useState(null);
+
+  const handleDownloadPdf = async (e, bookingId, bookingNumber) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDownloadingId(bookingId);
+    try {
+      await bookingApi.downloadConfirmationPdf(bookingId, bookingNumber);
+    } catch (err) {
+      alert(
+        err?.response?.data?.message ||
+        err?.message ||
+        'Unable to download booking confirmation PDF. Please try again.'
+      );
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   // 1. Fetch lodge info
   const { data: lodgeData } = useQuery({
@@ -418,13 +439,33 @@ export default function MyBookingsPage() {
                     <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                       Party: {booking.guestCount || 1} {booking.guestCount === 1 ? 'Guest' : 'Guests'}
                     </span>
-                    <Link to={`/my-bookings/${booking.id}`}>
-                      <Button type="button" variant="primary" className="text-xs py-2 px-4 font-bold flex items-center gap-1.5">
-                        <span>View Details</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {booking.status === 'CONFIRMED' && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={(e) => handleDownloadPdf(e, booking.id, booking.bookingNumber)}
+                          disabled={downloadingId === booking.id}
+                          className="text-xs py-2 px-3 font-semibold flex items-center gap-1.5 cursor-pointer"
+                          title="Download Booking Confirmation PDF"
+                        >
+                          {downloadingId === booking.id ? (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                          ) : (
+                            <FileDown className="w-3.5 h-3.5 text-[#B77952]" />
+                          )}
+                          <span>PDF</span>
+                        </Button>
+                      )}
+                      <Link to={`/my-bookings/${booking.id}`}>
+                        <Button type="button" variant="primary" className="text-xs py-2 px-4 font-bold flex items-center gap-1.5 cursor-pointer">
+                          <span>View Details</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
+
                 </div>
               </Card>
             );
