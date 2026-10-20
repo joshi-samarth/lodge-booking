@@ -7,6 +7,7 @@ import AuthLayout from './layouts/AuthLayout.jsx';
 import AdminLayout from './layouts/AdminLayout.jsx';
 import PublicLayout from './layouts/PublicLayout.jsx';
 import RouteLoadingFallback from './components/ui/RouteLoadingFallback.jsx';
+import ScrollToTop from './components/navigation/ScrollToTop.jsx';
 
 // Public Customer Website Pages (Code-split with React.lazy)
 const HomePage = lazy(() => import('./pages/public/HomePage.jsx'));
@@ -77,6 +78,7 @@ export default function App() {
             <AuthProvider>
               <BookingProvider>
                 <BrowserRouter>
+                  <ScrollToTop />
                   <Suspense fallback={<RouteLoadingFallback />}>
                     <Routes>
                       {/* Public Customer Website Routes */}

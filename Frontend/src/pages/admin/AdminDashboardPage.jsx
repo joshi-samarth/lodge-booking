@@ -50,7 +50,7 @@ export default function AdminDashboardPage() {
     refetch: refetchBookings,
   } = useQuery({
     queryKey: ['admin-dashboard-bookings'],
-    queryFn: () => bookingApi.getAdminBookings({ limit: 100 }),
+    queryFn: () => bookingApi.getAdminBookings({ limit: 50 }),
   });
 
   const rooms = useMemo(() => {

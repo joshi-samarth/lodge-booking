@@ -8,6 +8,7 @@ import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { reviewApi } from '../../api/review.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatDate } from '../../utils/formatDateTime.js';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -553,7 +554,7 @@ export default function LodgeDetailsPage() {
                     {rev.title && <h4 className="font-semibold text-xs text-[#1F3442] dark:text-[#F7F5F0]">{rev.title}</h4>}
                     <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">{rev.body}</p>
                     <span className="text-[10px] text-[#38444B]/70 dark:text-[#CDD5D8]/70 block">
-                      {new Date(rev.createdAt).toLocaleDateString('en-IN')} • Verified Stay
+                      {formatDate(rev.createdAt)} • Verified Stay
                     </span>
                   </Card>
                 ))}

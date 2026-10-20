@@ -10,6 +10,7 @@ import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
+import { formatDate } from '../../utils/formatDateTime.js';
 import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
 import { Tag } from 'lucide-react';
@@ -169,11 +170,7 @@ export default function AdminRoomTypesPage() {
                       </span>
                     </td>
                     <td className="py-4 px-6 text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                      {new Date(rt.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })}
+                      {formatDate(rt.createdAt)}
                     </td>
                     <td className="py-4 px-6 text-right space-x-2">
                       <Button

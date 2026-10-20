@@ -177,6 +177,34 @@ export default function AdminLodgeCreatePage() {
     }
   };
 
+  const retryPhotoUpload = async () => {
+    if (!partialFailure?.lodgeId || selectedPhotos.length === 0) return;
+    setIsSubmitting(true);
+    setUploadProgress(15);
+    try {
+      const filesToUpload = selectedPhotos.map((p) => p.file);
+      await imageApi.uploadLodgeImages(partialFailure.lodgeId, filesToUpload, (progressEvent) => {
+        if (progressEvent.total) {
+          const percent = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          setUploadProgress(percent);
+        }
+      });
+      queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
+      queryClient.invalidateQueries({ queryKey: ['lodges'] });
+      navigate('/admin/lodges', {
+        state: {
+          successMessage: `Lodge "${partialFailure.lodgeName}" photos uploaded successfully!`,
+        },
+      });
+    } catch (err) {
+      const errorMsg =
+        err.response?.data?.message || err.message || 'Retry failed. Please try again.';
+      setPartialFailure((prev) => ({ ...prev, message: errorMsg }));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const onSubmit = async (formData) => {
     setFeedback(null);
     setPartialFailure(null);
@@ -309,9 +337,18 @@ export default function AdminLodgeCreatePage() {
             </div>
           </div>
           <div className="flex items-center gap-3 pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              className="text-xs py-1.5 px-3"
+              onClick={retryPhotoUpload}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Uploading Photos...' : 'Retry Photo Upload'}
+            </Button>
             <Link to="/admin/lodge/images">
-              <Button type="button" variant="primary" className="text-xs py-1.5 px-3">
-                Upload Photos for {partialFailure.lodgeName}
+              <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
+                Manage Photos
               </Button>
             </Link>
             <Link to="/admin/lodges">

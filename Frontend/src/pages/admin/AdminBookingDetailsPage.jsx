@@ -9,6 +9,7 @@ import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { RefreshCw, Key, DoorOpen, AlertTriangle, RotateCcw, XCircle, DollarSign, AlertCircle } from 'lucide-react';
+import { formatDateTime, formatTime, formatDate } from '../../utils/formatDateTime.js';
 
 export default function AdminBookingDetailsPage() {
   const { bookingId } = useParams();
@@ -251,7 +252,7 @@ export default function AdminBookingDetailsPage() {
               <BookingStatusBadge type="stay" status={booking.stayStatus || 'NOT_CHECKED_IN'} />
             </div>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
-              Created on {new Date(booking.createdAt).toLocaleString('en-IN')}
+              Created on {formatDateTime(booking.createdAt)}
             </p>
           </div>
 
@@ -291,7 +292,7 @@ export default function AdminBookingDetailsPage() {
         <Alert variant="warning" title="Pending Reservation Hold">
           This booking is currently on an unpaid hold. Inventory is temporarily blocked. Hold expires at:{' '}
           <strong className="font-mono">
-            {booking.expiresAt ? new Date(booking.expiresAt).toLocaleTimeString('en-IN') : 'N/A'}
+            {formatTime(booking.expiresAt)}
           </strong>
         </Alert>
       )}
@@ -312,7 +313,7 @@ export default function AdminBookingDetailsPage() {
               <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{booking.checkIn}</span>
               {booking.checkedInAt && (
                 <span className="text-[10px] text-emerald-700 dark:text-emerald-400 block font-mono">
-                  Recorded: {new Date(booking.checkedInAt).toLocaleString('en-IN')}
+                  Recorded: {formatDateTime(booking.checkedInAt)}
                 </span>
               )}
             </div>
@@ -321,7 +322,7 @@ export default function AdminBookingDetailsPage() {
               <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{booking.checkOut}</span>
               {booking.checkedOutAt && (
                 <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-mono">
-                  Recorded: {new Date(booking.checkedOutAt).toLocaleString('en-IN')}
+                  Recorded: {formatDateTime(booking.checkedOutAt)}
                 </span>
               )}
             </div>
@@ -539,7 +540,7 @@ export default function AdminBookingDetailsPage() {
                       ₹{Number(p.amount).toLocaleString('en-IN')}
                     </span>
                     <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block">
-                      {new Date(p.createdAt).toLocaleString('en-IN')}
+                      {formatDateTime(p.createdAt)}
                     </span>
                   </div>
                 </div>
@@ -608,7 +609,7 @@ export default function AdminBookingDetailsPage() {
                   </div>
                   {booking.cancelledAt && (
                     <span className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">
-                      {new Date(booking.cancelledAt).toLocaleString('en-IN')}
+                      {formatDateTime(booking.cancelledAt)}
                     </span>
                   )}
                 </div>
@@ -810,7 +811,7 @@ export default function AdminBookingDetailsPage() {
                         {rf.reason || 'N/A'}
                       </td>
                       <td className="py-2.5 px-3 text-right text-[#38444B] dark:text-[#CDD5D8]">
-                        {new Date(rf.createdAt).toLocaleDateString('en-IN')}
+                        {formatDate(rf.createdAt)}
                       </td>
                     </tr>
                   ))}

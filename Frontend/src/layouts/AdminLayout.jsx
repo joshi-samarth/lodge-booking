@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import Button from '../components/ui/Button.jsx';
@@ -29,6 +29,13 @@ export default function AdminLayout() {
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const mainContentRef = useRef(null);
+
+  useEffect(() => {
+    if (mainContentRef.current) {
+      mainContentRef.current.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    }
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
@@ -168,7 +175,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main Content Area - independently scrollable with full height */}
-      <main className="flex-1 h-full flex flex-col min-w-0 overflow-y-auto">
+      <main ref={mainContentRef} className="flex-1 h-full flex flex-col min-w-0 overflow-y-auto">
         {/* Top Header Bar */}
         <header className="hidden md:flex items-center justify-between px-8 py-3.5 bg-white dark:bg-[#1B2A32] border-b border-[#DCD7CF] dark:border-[#40515A] shadow-xs transition-colors duration-200 sticky top-0 z-20 shrink-0">
           {/* Search Bar matching Reference Image */}

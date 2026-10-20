@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { userApi } from '../../api/user.api.js';
 import { bookingApi } from '../../api/booking.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatDate } from '../../utils/formatDateTime.js';
 import { getErrorMessage } from '../../utils/error.js';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -274,10 +275,7 @@ export default function ProfilePage() {
                 <span className="text-[#38444B]/80 dark:text-[#CDD5D8]/80 font-medium">Member Since</span>
                 <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                   {currentUser?.createdAt
-                    ? new Date(currentUser.createdAt).toLocaleDateString('en-US', {
-                        month: 'short',
-                        year: 'numeric',
-                      })
+                    ? formatDate(currentUser.createdAt, { month: 'short', year: 'numeric' })
                     : 'Recent'}
                 </span>
               </div>

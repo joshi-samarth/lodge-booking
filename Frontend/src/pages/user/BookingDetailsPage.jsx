@@ -17,6 +17,7 @@ import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx'
 import BookingTimeline from '../../components/booking/BookingTimeline.jsx';
 import HoldCountdown from '../../components/booking/HoldCountdown.jsx';
 import { Hotel, CheckCircle2, AlertTriangle, CalendarDays, CreditCard, XCircle, Clock, FileText, AlertCircle, DollarSign, Pencil, Search, Lock, Star } from 'lucide-react';
+import { formatDateTime } from '../../utils/formatDateTime.js';
 
 // Development email simulation flag — never shown in production
 const DEV_EMAIL_SIMULATED =
@@ -179,7 +180,7 @@ function RefundStatusSection({ booking }) {
       {booking.refundUpdatedAt && (
         <div className="flex justify-between text-[11px]">
           <span className="opacity-70">Last Updated:</span>
-          <span>{new Date(booking.refundUpdatedAt).toLocaleString('en-IN')}</span>
+          <span>{formatDateTime(booking.refundUpdatedAt)}</span>
         </div>
       )}
 
@@ -678,7 +679,7 @@ export default function BookingDetailsPage() {
             Reservation #{booking.bookingNumber}
           </h1>
           <p className="text-xs text-slate dark:text-slate-light">
-            Created on {new Date(booking.createdAt).toLocaleString('en-IN')}
+            Created on {formatDateTime(booking.createdAt)}
           </p>
         </div>
 
@@ -884,21 +885,21 @@ export default function BookingDetailsPage() {
                 {booking.checkedInAt && (
                   <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
                     <span className="text-slate dark:text-slate-light font-semibold">Checked In At:</span>
-                    <span className="font-bold text-navy dark:text-ivory">{new Date(booking.checkedInAt).toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-navy dark:text-ivory">{formatDateTime(booking.checkedInAt)}</span>
                   </div>
                 )}
 
                 {booking.checkedOutAt && (
                   <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
                     <span className="text-slate dark:text-slate-light font-semibold">Checked Out At:</span>
-                    <span className="font-bold text-navy dark:text-ivory">{new Date(booking.checkedOutAt).toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-navy dark:text-ivory">{formatDateTime(booking.checkedOutAt)}</span>
                   </div>
                 )}
 
                 {booking.noShowAt && (
                   <div className="flex justify-between border-t border-border/60 dark:border-navy-700/60 pt-2">
                     <span className="text-slate dark:text-slate-light font-semibold">No-Show Recorded At:</span>
-                    <span className="font-bold text-rose-600 dark:text-rose-400">{new Date(booking.noShowAt).toLocaleString('en-IN')}</span>
+                    <span className="font-bold text-rose-600 dark:text-rose-400">{formatDateTime(booking.noShowAt)}</span>
                   </div>
                 )}
               </div>
@@ -947,14 +948,14 @@ export default function BookingDetailsPage() {
                       Your booking was cancelled by property management. A full refund of eligible captured payment is entitled.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                      Cancelled at: {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}.
+                      Cancelled at: {formatDateTime(booking.cancelledAt || booking.updatedAt)}.
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
                       This reservation was cancelled by the guest on{' '}
-                      {new Date(booking.cancelledAt || booking.updatedAt).toLocaleString('en-IN')}.
+                      {formatDateTime(booking.cancelledAt || booking.updatedAt)}.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                       Inventory has been released back to general lodge availability.

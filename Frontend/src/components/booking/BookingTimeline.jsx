@@ -10,6 +10,7 @@ import {
   Key,
   Check,
 } from 'lucide-react';
+import { formatDateTime } from '../../utils/formatDateTime.js';
 
 /**
  * BookingTimeline — Visual progress timeline for a booking lifecycle.
@@ -27,9 +28,7 @@ export default function BookingTimeline({ booking }) {
     key: 'created',
     icon: <ClipboardList className="w-4 h-4" />,
     label: 'Reservation Created',
-    sublabel: createdAt
-      ? new Date(createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-      : null,
+    sublabel: createdAt ? formatDateTime(createdAt) : null,
     state: 'done',
   });
 
@@ -43,9 +42,7 @@ export default function BookingTimeline({ booking }) {
       key: 'payment',
       icon: <XCircle className="w-4 h-4" />,
       label: 'Cancelled (Unpaid Hold)',
-      sublabel: cancelledAt
-        ? new Date(cancelledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-        : null,
+      sublabel: cancelledAt ? formatDateTime(cancelledAt) : null,
       state: 'error',
     });
   } else {
@@ -58,33 +55,25 @@ export default function BookingTimeline({ booking }) {
     if (ss === 'CHECKED_IN') {
       steps.push({
         key: 'checkin', icon: <Hotel className="w-4 h-4" />, label: 'Checked In',
-        sublabel: booking.checkedInAt
-          ? new Date(booking.checkedInAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-          : `Expected: ${checkIn}`,
+        sublabel: booking.checkedInAt ? formatDateTime(booking.checkedInAt) : `Expected: ${checkIn}`,
         state: 'active',
       });
     } else if (ss === 'NO_SHOW') {
       steps.push({
         key: 'checkin', icon: <AlertTriangle className="w-4 h-4" />, label: 'Marked No-Show',
-        sublabel: noShowAt
-          ? new Date(noShowAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-          : null,
+        sublabel: noShowAt ? formatDateTime(noShowAt) : null,
         state: 'error',
       });
     } else if (ss === 'CHECKED_OUT' || status === 'COMPLETED') {
       steps.push({
         key: 'checkin', icon: <Hotel className="w-4 h-4" />, label: 'Checked In',
-        sublabel: booking.checkedInAt
-          ? new Date(booking.checkedInAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-          : checkIn,
+        sublabel: booking.checkedInAt ? formatDateTime(booking.checkedInAt) : checkIn,
         state: 'done',
       });
     } else if (status === 'CANCELLED') {
       steps.push({
         key: 'checkin', icon: <XCircle className="w-4 h-4" />, label: 'Cancelled Before Check-In',
-        sublabel: cancelledAt
-          ? new Date(cancelledAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-          : null,
+        sublabel: cancelledAt ? formatDateTime(cancelledAt) : null,
         state: 'error',
       });
     } else {
@@ -97,9 +86,7 @@ export default function BookingTimeline({ booking }) {
   if (ss === 'CHECKED_OUT' || status === 'COMPLETED') {
     steps.push({
       key: 'checkout', icon: <Key className="w-4 h-4" />, label: 'Checked Out',
-      sublabel: booking.checkedOutAt
-        ? new Date(booking.checkedOutAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
-        : checkOut,
+      sublabel: booking.checkedOutAt ? formatDateTime(booking.checkedOutAt) : checkOut,
       state: 'done',
     });
     steps.push({ key: 'complete', icon: <Check className="w-4 h-4" />, label: 'Stay Completed', sublabel: 'Thank you for staying with us!', state: 'done' });

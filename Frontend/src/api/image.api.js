@@ -1,5 +1,19 @@
 import { apiClient } from './axios.js';
 
+function toFormData(data) {
+  if (data instanceof FormData) {
+    return data;
+  }
+  const formData = new FormData();
+  const files = Array.isArray(data) ? data : [data];
+  files.forEach((file) => {
+    if (file) {
+      formData.append('images', file);
+    }
+  });
+  return formData;
+}
+
 export const imageApi = {
   /**
    * Get public/admin image gallery for a lodge
@@ -12,10 +26,11 @@ export const imageApi = {
   /**
    * Upload images for a lodge (ADMIN)
    */
-  async uploadLodgeImages(lodgeId, formData, onUploadProgress) {
+  async uploadLodgeImages(lodgeId, data, onUploadProgress) {
+    const formData = toFormData(data);
     const response = await apiClient.post(`/lodges/${lodgeId}/images`, formData, {
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'Content-Type': undefined,
       },
       onUploadProgress,
     });
@@ -33,10 +48,11 @@ export const imageApi = {
   /**
    * Upload images for a physical room (ADMIN)
    */
-  async uploadRoomImages(roomId, formData, onUploadProgress) {
+  async uploadRoomImages(roomId, data, onUploadProgress) {
+    const formData = toFormData(data);
     const response = await apiClient.post(`/rooms/${roomId}/images`, formData, {
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'Content-Type': undefined,
       },
       onUploadProgress,
     });

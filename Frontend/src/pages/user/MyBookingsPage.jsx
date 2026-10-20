@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatTime, formatDate } from '../../utils/formatDateTime.js';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
 import PageHeader from '../../components/ui/PageHeader.jsx';
@@ -284,7 +285,7 @@ export default function MyBookingsPage() {
                     </span>
                     {booking.expiresAt && (
                       <span className="ml-auto text-[10px] text-amber-600 dark:text-amber-400 font-mono font-bold">
-                        Expires: {new Date(booking.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        Expires: {formatTime(booking.expiresAt)}
                       </span>
                     )}
                   </div>
@@ -303,12 +304,7 @@ export default function MyBookingsPage() {
                           <span className="font-mono text-sm">#{booking.bookingNumber}</span>
                         </h3>
                         <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                          Booked on{' '}
-                          {new Date(booking.createdAt).toLocaleDateString('en-IN', {
-                            day: 'numeric',
-                            month: 'short',
-                            year: 'numeric',
-                          })}
+                          Booked on {formatDate(booking.createdAt)}
                         </p>
                       </div>
                     </div>

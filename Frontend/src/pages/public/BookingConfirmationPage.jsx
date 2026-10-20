@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatDateTime } from '../../utils/formatDateTime.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -534,7 +535,7 @@ export default function BookingConfirmationPage() {
                     </p>
                     {notif.sentAt && (
                       <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
-                        Dispatched at: {new Date(notif.sentAt).toLocaleString()}
+                        Dispatched at: {formatDateTime(notif.sentAt)}
                       </p>
                     )}
                   </div>

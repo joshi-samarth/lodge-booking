@@ -8,6 +8,7 @@ import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import { LogIn, BedDouble, LogOut, AlertTriangle, RefreshCw, Hotel, X, Key } from 'lucide-react';
+import { formatDateTime } from '../../utils/formatDateTime.js';
 
 export default function AdminStayOperationsPage() {
   const navigate = useNavigate();
@@ -552,7 +553,7 @@ export default function AdminStayOperationsPage() {
                 </div>
                 <div>
                   <span className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">Check-In Timestamp: </span>
-                  <span>{checkOutModal.checkedInAt ? new Date(checkOutModal.checkedInAt).toLocaleString() : 'N/A'}</span>
+                  <span>{formatDateTime(checkOutModal.checkedInAt)}</span>
                 </div>
               </div>
 

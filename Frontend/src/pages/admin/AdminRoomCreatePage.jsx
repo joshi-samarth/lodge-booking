@@ -395,9 +395,18 @@ export default function AdminRoomCreatePage() {
             </div>
           </div>
           <div className="flex items-center gap-3 pt-1">
+            <Button
+              type="button"
+              variant="primary"
+              className="text-xs py-1.5 px-3"
+              onClick={retryPhotoUpload}
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? 'Uploading Photos...' : 'Retry Photo Upload'}
+            </Button>
             <Link to={`/admin/rooms/${partialFailure.roomId}/images`}>
-              <Button type="button" variant="primary" className="text-xs py-1.5 px-3">
-                Upload Photos for Room {partialFailure.roomNumber}
+              <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
+                Manage Photos
               </Button>
             </Link>
             <Link to="/admin/rooms">
