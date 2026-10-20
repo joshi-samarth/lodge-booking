@@ -9,6 +9,7 @@ import { getErrorMessage } from '../../utils/error.js';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
+import OtpInput from '../../components/ui/OtpInput.jsx';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -35,6 +36,7 @@ export default function VerifyEmailPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(verifyEmailSchema),
@@ -141,20 +143,22 @@ export default function VerifyEmailPage() {
           />
         )}
 
-        <Input
-          id="otp"
-          label="Verification Code"
-          type="text"
-          inputMode="numeric"
-          pattern="\d*"
-          maxLength={6}
-          autoComplete="one-time-code"
-          placeholder="123456"
-          helperText="6-digit code expires in 5 minutes"
-          disabled={verifyMutation.isPending}
-          error={errors.otp?.message}
-          {...register('otp')}
-        />
+        <div className="space-y-2 pt-1 pb-2">
+          <label className="block text-xs font-semibold text-center text-[#1F3442] dark:text-[#F7F5F0]">
+            Enter 6-Digit Verification Code
+          </label>
+          <OtpInput
+            id="otp"
+            value={watch('otp') || ''}
+            onChange={(val) => setValue('otp', val, { shouldValidate: true })}
+            disabled={verifyMutation.isPending}
+            error={errors.otp?.message}
+            autoFocus
+          />
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] text-center">
+            Verification code expires in 5 minutes
+          </p>
+        </div>
 
         <Button
           type="submit"

@@ -173,13 +173,13 @@ export default function BookingConfirmationPage() {
           </div>
           <div>
             <span className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-wider block">
-              Screen 11 — Reservation Confirmed
+              Reservation Confirmed
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-1">
               Booking #{booking.bookingNumber}
             </h1>
             <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] max-w-lg mx-auto mt-2 leading-relaxed">
-              Your payment has been successfully verified and your physical room reservation is locked. An in-app outbox record has been generated.
+              Your payment has been successfully verified and your room reservation is confirmed. We look forward to hosting you!
             </p>
           </div>
 
@@ -473,10 +473,10 @@ export default function BookingConfirmationPage() {
             <Mail className="w-5 h-5 text-[#B77952]" />
             <div>
               <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                Screen 12 — In-App Notification Outbox Status
+                Booking Notifications &amp; Email Status
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                Real-time delivery status from the database-backed notification outbox.
+                Real-time delivery status for your booking confirmation emails.
               </p>
             </div>
           </div>
@@ -487,7 +487,7 @@ export default function BookingConfirmationPage() {
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F7F5F0] dark:hover:bg-[#243640] cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
-            Check Outbox
+            Refresh Status
           </button>
         </div>
 

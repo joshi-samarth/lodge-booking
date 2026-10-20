@@ -134,7 +134,7 @@ export default function AdminReportsPage() {
             </h1>
           </div>
           <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
-            Generate authoritative financial, reservation, and room inventory reports with official RFC 4180 CSV exports.
+            Generate financial, reservation, and room inventory reports with downloadable CSV exports.
           </p>
         </div>
       </div>

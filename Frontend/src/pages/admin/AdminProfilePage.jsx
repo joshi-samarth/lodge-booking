@@ -292,7 +292,7 @@ export default function AdminProfilePage() {
                   Administrative Access Control
                 </h4>
                 <p className="text-[11px] mt-1 leading-relaxed">
-                  Your administrator role is protected by backend RBAC policies. The ADMIN role cannot be altered via self-service profile controls.
+                  Your administrator role is active and managed securely. Administrative privileges cannot be changed from this page.
                 </p>
               </div>
             </div>
@@ -521,7 +521,7 @@ export default function AdminProfilePage() {
             <div className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] space-y-1">
               <p className="flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#1EAA64]" />
-                Password hashes are salt-hashed using Argon2id and never transmitted to or readable by client applications.
+                Passwords are encrypted securely and are never shared or readable by anyone.
               </p>
               <p className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-[#B77952]" />

@@ -154,7 +154,7 @@ export default function MyBookingsPage() {
         <div>
           <span className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-widest flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
-            Screen 13 — Guest Dashboard
+            Guest Reservations
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight mt-1">
             My Reservations &amp; Stay History

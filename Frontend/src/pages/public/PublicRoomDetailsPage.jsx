@@ -32,6 +32,8 @@ import {
   Users,
   ShieldCheck,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 export default function PublicRoomDetailsPage() {
@@ -308,7 +310,7 @@ export default function PublicRoomDetailsPage() {
             <div>
               <p className="font-bold text-sm">
                 {isCheckingAvailability
-                  ? 'Checking availability status with backend...'
+                  ? 'Checking room availability...'
                   : isRoomAvailableForDates
                   ? `Room ${room.roomNumber} is AVAILABLE for ${checkInParam} to ${checkOutParam} (${nights} ${nights === 1 ? 'Night' : 'Nights'}).`
                   : `Room ${room.roomNumber} is UNAVAILABLE for ${checkInParam} to ${checkOutParam}.`}
@@ -338,7 +340,7 @@ export default function PublicRoomDetailsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Photo Gallery (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="aspect-4/3 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center">
+          <div className="relative group aspect-4/3 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center select-none">
             {activeImage ? (
               <img
                 src={activeImage.url}
@@ -355,20 +357,54 @@ export default function PublicRoomDetailsPage() {
               <BedDouble className="w-12 h-12 text-[#B77952] mb-2 opacity-50" />
               <span className="text-xs font-semibold">No photo available</span>
             </div>
+
+            {/* Gallery Navigation Controls */}
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Previous photo"
+                  onClick={() =>
+                    setSelectedImageIndex((prev) => (prev - 1 + images.length) % images.length)
+                  }
+                  className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1F3442]/85 hover:bg-[#1F3442] text-white flex items-center justify-center backdrop-blur-xs transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer z-10"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next photo"
+                  onClick={() =>
+                    setSelectedImageIndex((prev) => (prev + 1) % images.length)
+                  }
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-[#1F3442]/85 hover:bg-[#1F3442] text-white flex items-center justify-center backdrop-blur-xs transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer z-10"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+
+                {/* Photo Counter Badge */}
+                <div className="absolute top-3.5 right-3.5 bg-[#1F3442]/85 text-white text-xs font-mono font-bold px-3 py-1 rounded-full backdrop-blur-xs shadow-sm z-10 flex items-center gap-1.5">
+                  <span>{selectedImageIndex + 1}</span>
+                  <span className="opacity-60">/</span>
+                  <span>{images.length}</span>
+                </div>
+              </>
+            )}
           </div>
 
           {/* Thumbnails */}
           {images.length > 1 && (
-            <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+            <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none pt-1">
               {images.map((img, idx) => (
                 <button
                   key={img.id}
                   type="button"
+                  aria-label={`View photo ${idx + 1}`}
                   onClick={() => setSelectedImageIndex(idx)}
                   className={`relative w-20 h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
                     selectedImageIndex === idx
-                      ? 'border-[#B77952] ring-2 ring-[#B77952]/40 scale-102'
-                      : 'border-transparent opacity-70 hover:opacity-100'
+                      ? 'border-[#B77952] dark:border-[#D79B72] ring-3 ring-[#B77952]/40 scale-105 shadow-sm'
+                      : 'border-transparent opacity-65 hover:opacity-100 hover:border-[#B77952]/50'
                   }`}
                 >
                   <img src={img.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
@@ -498,7 +534,7 @@ export default function PublicRoomDetailsPage() {
             </h3>
           </div>
           <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-            Refund percentages are backend-calculated based on hours remaining before check-in time.
+            Refund amounts depend on how far in advance the cancellation is requested before check-in.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {sortedCancellationRules.map((rule) => (

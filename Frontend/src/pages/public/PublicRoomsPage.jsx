@@ -311,7 +311,7 @@ export default function PublicRoomsPage() {
             <div
               className={`grid grid-cols-1 sm:grid-cols-2 ${
                 selectedRooms.length > 0 ? 'lg:grid-cols-2' : 'lg:grid-cols-3'
-              } gap-6`}
+              } gap-7 sm:gap-8`}
             >
               {roomsList.map((room) => {
                 const isSelected = isRoomSelected(room.id);
@@ -325,14 +325,24 @@ export default function PublicRoomsPage() {
                 const nightlyPrice = Number(room.pricePerNight) || 0;
                 const estimatedSubtotal = room.estimatedSubtotal || (hasValidDates ? nightlyPrice * nights : nightlyPrice);
 
+                const roomDetailUrl = `/rooms/${room.id}${currentQueryString ? `?${currentQueryString}` : ''}`;
+
                 return (
-                  <Card
+                  <div
                     key={room.id}
-                    hoverable
-                    className={`group p-0 overflow-hidden flex flex-col justify-between transition-all duration-200 border-[#DCD7CF] dark:border-[#40515A] ${
+                    onClick={() => navigate(roomDetailUrl)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        navigate(roomDetailUrl);
+                      }
+                    }}
+                    className={`group cursor-pointer rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300 border bg-white dark:bg-[#1B2A32] shadow-sm hover:shadow-xl hover:-translate-y-1 ${
                       isSelected
-                        ? 'ring-2 ring-[#B77952] border-[#B77952] bg-white dark:bg-[#1B2A32]'
-                        : ''
+                        ? 'ring-2 ring-[#B77952] border-[#B77952] dark:border-[#D79B72]'
+                        : 'border-[#DCD7CF] dark:border-[#40515A] hover:border-[#B77952]/50'
                     }`}
                   >
                     {/* Primary Room Image */}
@@ -347,7 +357,7 @@ export default function PublicRoomsPage() {
                             const fallback = e.target.parentElement.querySelector('.image-fallback-placeholder');
                             if (fallback) fallback.style.display = 'flex';
                           }}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="w-full h-full object-cover group-hover:scale-106 transition-transform duration-500 ease-out"
                         />
                       ) : null}
                       <div className={`image-fallback-placeholder w-full h-full flex flex-col items-center justify-center text-[#38444B] dark:text-[#CDD5D8] ${primaryImg ? 'hidden' : 'flex'}`}>
@@ -356,44 +366,44 @@ export default function PublicRoomsPage() {
                       </div>
 
                       {/* Room Number Badge */}
-                      <div className="absolute top-3 left-3 bg-[#1F3442]/90 text-white px-2.5 py-1 rounded text-xs font-semibold font-mono shadow-xs">
+                      <div className="absolute top-3.5 left-3.5 bg-[#1F3442]/90 backdrop-blur-xs text-white px-3 py-1 rounded-lg text-xs font-bold font-mono shadow-sm">
                         Room {room.roomNumber}
                       </div>
 
                       {/* Category Badge */}
-                      <div className="absolute bottom-3 left-3">
+                      <div className="absolute bottom-3.5 left-3.5">
                         <Badge variant="copper">{roomTypeName}</Badge>
                       </div>
 
                       {/* Selection Checked Badge */}
                       {isSelected && (
-                        <div className="absolute top-3 right-3 bg-[#B77952] text-white px-3 py-1 rounded-full text-xs font-bold shadow-md flex items-center gap-1">
+                        <div className="absolute top-3.5 right-3.5 bg-[#B77952] text-white px-3.5 py-1 rounded-full text-xs font-bold shadow-md flex items-center gap-1.5">
                           <Check className="w-3.5 h-3.5" /> Selected
                         </div>
                       )}
                     </div>
 
                     {/* Content Area */}
-                    <div className="p-5 space-y-4 flex-1 flex flex-col justify-between">
+                    <div className="p-6 space-y-4 flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] transition-colors">
+                        <h3 className="font-serif text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0] group-hover:text-[#B77952] dark:group-hover:text-[#D79B72] transition-colors leading-snug">
                           {room.name}
                         </h3>
-                        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1 line-clamp-2">
+                        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1.5 line-clamp-2 leading-relaxed">
                           {room.description || 'Comfortable physical room with high quality bedding and amenities.'}
                         </p>
 
                         {/* Bed Configuration & Capacity Specs */}
-                        <div className="flex flex-wrap items-center gap-3 pt-3 text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                          <span className="flex items-center gap-1 font-medium">
+                        <div className="flex flex-wrap items-center gap-2 pt-3.5 text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF]/60 dark:border-[#40515A]/60 font-medium">
                             <BedDouble className="w-3.5 h-3.5 text-[#B77952]" />
                             {room.bedConfiguration || '1 King Bed'}
                           </span>
-                          <span className="flex items-center gap-1 font-medium">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF]/60 dark:border-[#40515A]/60 font-medium">
                             <Users className="w-3.5 h-3.5 text-[#B77952]" />
                             {room.maxAdults} Adults{room.maxChildren > 0 ? `, ${room.maxChildren} Ch.` : ''}
                           </span>
-                          <span className="flex items-center gap-1 font-medium">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF]/60 dark:border-[#40515A]/60 font-medium">
                             <Wifi className="w-3.5 h-3.5 text-[#B77952]" />
                             Wi-Fi
                           </span>
@@ -401,7 +411,7 @@ export default function PublicRoomsPage() {
                       </div>
 
                       {/* Pricing & Policy Breakdown */}
-                      <div className="space-y-3 pt-3 border-t border-[#DCD7CF] dark:border-[#40515A]">
+                      <div className="space-y-3.5 pt-3.5 border-t border-[#DCD7CF] dark:border-[#40515A]">
                         {/* Cancellation Policy summary badge */}
                         <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
                           <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
@@ -413,7 +423,7 @@ export default function PublicRoomsPage() {
                         </div>
 
                         {/* Estimated Stay Total Display */}
-                        <div className="bg-[#F0EBE4] dark:bg-[#101A20] p-3 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
+                        <div className="bg-[#F7F5F0] dark:bg-[#101A20] p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-1.5">
                           <div className="flex items-baseline justify-between">
                             <span className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Nightly Rate:</span>
                             <span className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
@@ -422,7 +432,7 @@ export default function PublicRoomsPage() {
                           </div>
 
                           {hasValidDates && (
-                            <div className="flex items-baseline justify-between border-t border-[#DCD7CF] dark:border-[#40515A] pt-1 font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
+                            <div className="flex items-baseline justify-between border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60 pt-1.5 font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                               <span>Stay Total ({nights} {nights === 1 ? 'night' : 'nights'}):</span>
                               <span className="text-base font-extrabold text-[#B77952] dark:text-[#D79B72]">
                                 {formatCurrency(estimatedSubtotal)}
@@ -432,12 +442,13 @@ export default function PublicRoomsPage() {
                         </div>
 
                         {/* Card Buttons */}
-                        <div className="grid grid-cols-2 gap-2 pt-1">
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
                           <Link
-                            to={`/rooms/${room.id}${currentQueryString ? `?${currentQueryString}` : ''}`}
+                            to={roomDetailUrl}
+                            onClick={(e) => e.stopPropagation()}
                             className="w-full"
                           >
-                            <Button type="button" variant="outline" className="w-full text-xs py-2">
+                            <Button type="button" variant="outline" className="w-full text-xs py-2.5 font-semibold">
                               View Details
                             </Button>
                           </Link>
@@ -445,15 +456,18 @@ export default function PublicRoomsPage() {
                           <Button
                             type="button"
                             variant={isSelected ? 'secondary' : 'primary'}
-                            onClick={() => toggleRoomSelection({ ...room, pricePerNight: nightlyPrice, estimatedSubtotal })}
-                            className="w-full text-xs py-2 shadow-xs font-semibold"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleRoomSelection({ ...room, pricePerNight: nightlyPrice, estimatedSubtotal });
+                            }}
+                            className="w-full text-xs py-2.5 shadow-xs font-bold"
                           >
                             {isSelected ? 'Deselect' : '+ Select Room'}
                           </Button>
                         </div>
                       </div>
                     </div>
-                  </Card>
+                  </div>
                 );
               })}
             </div>

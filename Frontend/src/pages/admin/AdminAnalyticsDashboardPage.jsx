@@ -104,7 +104,7 @@ export default function AdminAnalyticsDashboardPage() {
               Lodge Analytics & Performance
             </h1>
             <p className="text-sand/80 text-xs sm:text-sm leading-relaxed">
-              Authoritative revenue trends, reservation conversions, and physical room occupancy in Asia/Kolkata timezone.
+              Track revenue trends, reservation conversions, and room occupancy across your property.
             </p>
           </div>
 

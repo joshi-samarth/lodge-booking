@@ -423,10 +423,10 @@ export default function CheckoutPage() {
               Urban Boutique Reservation Checkout
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight mt-1">
-              {currentStep === 1 && 'Screen 7 — Booking Summary'}
-              {currentStep === 2 && 'Screen 8 — Primary Guest Details'}
-              {currentStep === 3 && 'Screen 9 — Cancellation Policy Terms'}
-              {currentStep === 4 && 'Screen 10 — 10-Minute Hold & Payment'}
+              {currentStep === 1 && 'Booking & Stay Summary'}
+              {currentStep === 2 && 'Primary Guest Details'}
+              {currentStep === 3 && 'Cancellation Policy & Terms'}
+              {currentStep === 4 && 'Complete Secure Payment'}
             </h1>
             <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
               Property: {lodge?.name || 'City Lodge Sanctuary'} • {checkIn} to {checkOut} ({nights} {nights === 1 ? 'Night' : 'Nights'})
@@ -443,10 +443,10 @@ export default function CheckoutPage() {
         {/* 4-Step Visual Progress Stepper */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2">
           {[
-            { step: 1, label: '7. Summary', desc: 'Rooms & Pricing' },
-            { step: 2, label: '8. Guest Details', desc: 'Contact & Profile' },
-            { step: 3, label: '9. Cancellation', desc: 'Rules & Cutoff' },
-            { step: 4, label: '10. Payment', desc: '10-Min Hold' },
+            { step: 1, label: 'Summary', desc: 'Rooms & Pricing' },
+            { step: 2, label: 'Guest Details', desc: 'Contact & Notes' },
+            { step: 3, label: 'Cancellation', desc: 'Rules & Terms' },
+            { step: 4, label: 'Payment', desc: '10-Min Reserved' },
           ].map((item) => {
             const isActive = currentStep === item.step;
             const isCompleted = currentStep > item.step;
@@ -503,20 +503,20 @@ export default function CheckoutPage() {
           {flowState === 'LATE_PAYMENT' && (
             <Alert
               type="warning"
-              message="Your payment was captured by Razorpay, but the reservation hold had expired or been released. Our database concurrency safety system has logged an automatic refund obligation."
+              message="Your payment was received, but the reservation hold expired before confirmation. A full refund has been automatically initiated to your original payment method."
             />
           )}
 
           {errorMessage && <Alert type="error" message={errorMessage} />}
 
           {/* ========================================================================= */}
-          {/* SCREEN 7 — BOOKING SUMMARY                                               */}
+          {/* STEP 1 — BOOKING SUMMARY                                                  */}
           {/* ========================================================================= */}
           {currentStep === 1 && (
             <Card className="space-y-6 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
               <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
                 <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                  Screen 7 — Booking &amp; Stay Summary
+                  Booking &amp; Stay Summary
                 </h2>
                 <Badge variant="outline">Step 1 of 4</Badge>
               </div>
@@ -621,14 +621,14 @@ export default function CheckoutPage() {
           )}
 
           {/* ========================================================================= */}
-          {/* SCREEN 8 — GUEST DETAILS                                                 */}
+          {/* STEP 2 — GUEST DETAILS                                                    */}
           {/* ========================================================================= */}
           {currentStep === 2 && (
             <Card className="space-y-6 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
               <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
                 <div>
                   <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                    Screen 8 — Primary Guest &amp; Contact Details
+                    Primary Guest &amp; Contact Details
                   </h2>
                   <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
                     Prefilled from your authenticated user profile. You may modify contact details for this specific booking.
@@ -751,17 +751,17 @@ export default function CheckoutPage() {
           )}
 
           {/* ========================================================================= */}
-          {/* SCREEN 9 — CANCELLATION POLICY                                           */}
+          {/* STEP 3 — CANCELLATION POLICY                                              */}
           {/* ========================================================================= */}
           {currentStep === 3 && (
             <Card className="space-y-6 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
               <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
                 <div>
                   <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                    Screen 9 — Cancellation Policy &amp; Terms Agreement
+                    Cancellation Policy &amp; Terms Agreement
                   </h2>
                   <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
-                    Authoritative cancellation schedule and refund terms directly from the lodge database.
+                    Review the cancellation schedule and refund terms for this reservation before proceeding.
                   </p>
                 </div>
                 <Badge variant="outline">Step 3 of 4</Badge>
@@ -801,7 +801,7 @@ export default function CheckoutPage() {
                   </div>
                 ) : (
                   <p className="p-3.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl text-xs text-[#38444B] dark:text-[#CDD5D8] italic">
-                    Standard non-refundable reservation policy applies unless an authorized admin exception is granted.
+                    Standard non-refundable reservation policy applies unless an authorized exception is granted.
                   </p>
                 )}
               </div>
@@ -810,11 +810,11 @@ export default function CheckoutPage() {
               <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
                 <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-1.5">
                   <Clock className="w-4 h-4 text-[#B77952]" />
-                  Check-In Cutoff Interpretation
+                  Check-In Policy Details
                 </p>
                 <p className="text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
-                  Check-in time is officially calculated at <strong>{lodge?.checkInTime || '14:00'} IST</strong> on your check-in date ({checkIn}).
-                  All cancellation refund windows are measured backwards from this specific check-in time according to Asia/Kolkata timezone.
+                  Check-in begins at <strong>{lodge?.checkInTime || '14:00'} IST</strong> on your check-in date ({checkIn}).
+                  All cancellation refund windows are calculated backwards from this specific check-in time.
                 </p>
               </div>
 
@@ -833,7 +833,7 @@ export default function CheckoutPage() {
                     className="mt-0.5 w-4 h-4 rounded text-[#B77952] focus:ring-[#B77952] border-[#DCD7CF] dark:border-[#40515A]"
                   />
                   <span className="text-xs text-[#1F3442] dark:text-[#F7F5F0] font-medium leading-relaxed">
-                    I acknowledge that I have reviewed the cancellation policy tiers, refund cutoff timelines, and lodge house rules. I understand that locking in a hold will temporarily reserve these physical rooms for 10 minutes.
+                    I acknowledge that I have reviewed the cancellation policy tiers, refund cutoff timelines, and lodge house rules. Your room is reserved for 10 minutes while payment is in progress.
                   </span>
                 </label>
                 {formErrors.terms && (
@@ -858,25 +858,25 @@ export default function CheckoutPage() {
                   className="py-3 px-6 text-xs font-bold"
                 >
                   {flowState === 'HOLD_CREATING'
-                    ? 'Creating 10-Minute Hold...'
-                    : 'Lock In 10-Minute Hold & Pay →'}
+                    ? 'Reserving Room for 10 Minutes...'
+                    : 'Confirm & Proceed to Payment →'}
                 </Button>
               </div>
             </Card>
           )}
 
           {/* ========================================================================= */}
-          {/* SCREEN 10 — 10-MINUTE HOLD AND PAYMENT                                   */}
+          {/* STEP 4 — SECURE PAYMENT                                                   */}
           {/* ========================================================================= */}
           {currentStep === 4 && (
             <Card className="space-y-6 p-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-md">
               <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
                 <div>
                   <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                    Screen 10 — 10-Minute Reservation Hold &amp; Payment
+                    Complete Secure Payment
                   </h2>
                   <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
-                    Your physical inventory is reserved under active server lock for 10 minutes.
+                    Your room is reserved for 10 minutes while payment is in progress.
                   </p>
                 </div>
                 <Badge variant="copper">Test Mode Enabled</Badge>
@@ -907,7 +907,7 @@ export default function CheckoutPage() {
               {/* Payment Gateway Information */}
               <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
                 <div className="flex items-center justify-between font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                  <span>Authoritative Amount Payable:</span>
+                  <span>Total Amount Payable:</span>
                   <span className="text-xl font-black text-[#1F3442] dark:text-[#F7F5F0]">
                     {formatCurrency(authoritativeTotal)}
                   </span>
@@ -922,10 +922,10 @@ export default function CheckoutPage() {
                 <div className="p-8 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-center space-y-3">
                   <div className="w-10 h-10 border-4 border-[#1F3442] dark:border-[#B77952] border-t-transparent rounded-full animate-spin mx-auto" />
                   <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">
-                    Verifying payment with server...
+                    Confirming your payment...
                   </p>
                   <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                    Please do not close, refresh, or leave this tab while payment is verified atomically.
+                    Please do not close or refresh this tab while your booking is being finalized.
                   </p>
                 </div>
               ) : (
@@ -946,7 +946,7 @@ export default function CheckoutPage() {
                   </Button>
 
                   <p className="text-[11px] text-center text-[#38444B] dark:text-[#CDD5D8]">
-                    🔒 End-to-end encrypted transaction • Database concurrency protected
+                    🔒 Your payment is processed securely • Complete payment before the timer ends to confirm your booking.
                   </p>
                 </div>
               )}

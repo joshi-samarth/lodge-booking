@@ -472,7 +472,7 @@ export default function AdminBookingDetailsPage() {
           <div>
             <h2 className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">Payment & Financial Details</h2>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-              Authoritative ledger records synced with Razorpay gateway.
+              Payment and transaction records synced with payment provider.
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -922,7 +922,7 @@ export default function AdminBookingDetailsPage() {
                 Process Admin Refund
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                Initiate full refund via Razorpay Test Mode gateway ledger. Amounts are strictly backend-calculated and non-editable.
+                Process refund for this booking. Refund amounts follow the established cancellation policy.
               </p>
             </div>
 
@@ -1002,7 +1002,7 @@ export default function AdminBookingDetailsPage() {
               )}
 
               <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic">
-                Note: Per non-negotiable business rules, monetary calculations are authoritative and locked to backend balances. Changing the reason does not alter the refund amount.
+                Note: The refund amount is calculated based on the cancellation policy. Changing the refund note does not alter the processed amount.
               </p>
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60">

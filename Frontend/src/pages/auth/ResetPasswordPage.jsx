@@ -10,6 +10,7 @@ import { getErrorMessage } from '../../utils/error.js';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
+import OtpInput from '../../components/ui/OtpInput.jsx';
 
 export default function ResetPasswordPage() {
   const location = useLocation();
@@ -24,6 +25,7 @@ export default function ResetPasswordPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(resetPasswordFormSchema),
@@ -110,20 +112,22 @@ export default function ResetPasswordPage() {
           />
         )}
 
-        <Input
-          id="otp"
-          label="6-Digit Reset Code"
-          type="text"
-          inputMode="numeric"
-          pattern="\d*"
-          maxLength={6}
-          autoComplete="one-time-code"
-          placeholder="123456"
-          helperText="6-digit verification code"
-          disabled={mutation.isPending}
-          error={errors.otp?.message}
-          {...register('otp')}
-        />
+        <div className="space-y-2 pt-1 pb-2">
+          <label className="block text-xs font-semibold text-center text-[#1F3442] dark:text-[#F7F5F0]">
+            Enter 6-Digit Password Reset Code
+          </label>
+          <OtpInput
+            id="otp"
+            value={watch('otp') || ''}
+            onChange={(val) => setValue('otp', val, { shouldValidate: true })}
+            disabled={mutation.isPending}
+            error={errors.otp?.message}
+            autoFocus
+          />
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] text-center">
+            Enter the 6-digit verification code sent to your email
+          </p>
+        </div>
 
         <div className="relative">
           <Input

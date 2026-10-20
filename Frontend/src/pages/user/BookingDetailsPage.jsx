@@ -921,7 +921,7 @@ export default function BookingDetailsPage() {
                   {nextSection()}. Cancellation Policy &amp; Refund Status
                 </h2>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
-                  Screens 15 &amp; 16 — Backend-authoritative cancellation evaluation and provider refund tracking.
+                  Review cancellation terms, refund eligibility, and policies for your stay.
                 </p>
               </div>
               {isCancelled && <Badge variant="danger">Cancelled</Badge>}
@@ -934,7 +934,7 @@ export default function BookingDetailsPage() {
                   <XCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
-                      Screen 16 — Cancellation Confirmation Record
+                      Cancellation Confirmation Record
                     </span>
                     <h3 className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
                       Reservation #{booking.bookingNumber} is Cancelled
@@ -974,7 +974,7 @@ export default function BookingDetailsPage() {
                   <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
                     <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[10px] tracking-wider flex items-center gap-1.5">
                       <DollarSign className="w-3.5 h-3.5 text-[#B77952]" />
-                      Screen 18 — Provider Refund Audit Trail
+                      Refund Transaction Details
                     </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
@@ -1030,7 +1030,7 @@ export default function BookingDetailsPage() {
                   <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
                     <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
                       <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[10px] tracking-wider">
-                        Screen 15 — Pre-Cancellation Eligibility Preview
+                        Cancellation Eligibility Preview
                       </span>
                       <Badge variant={cancellationPreview.isCancellable ? 'forest' : 'neutral'}>
                         {cancellationPreview.isCancellable ? 'Cancellation Permitted' : 'Non-Cancellable'}
@@ -1124,12 +1124,12 @@ export default function BookingDetailsPage() {
 
       </div>
 
-      {/* ── Screen 15: Cancellation Confirmation Modal ────────────────────────────────── */}
-      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Screen 15 — Confirm Reservation Cancellation">
+      {/* ── Cancellation Confirmation Modal ────────────────────────────────── */}
+      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Confirm Reservation Cancellation">
         <div className="space-y-4 py-2">
           <Alert
             type="warning"
-            message="Cancellation cannot be undone. Your reserved physical room inventory will be unlocked and returned to public availability immediately."
+            message="Cancellation cannot be undone. Your reserved room will be returned to availability immediately."
           />
 
           <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-2">
@@ -1151,7 +1151,7 @@ export default function BookingDetailsPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic">
-                  Refund amounts are strictly calculated by backend policy and are non-editable.
+                  Refund amounts are determined by the cancellation policy.
                   {cancellationPreview.estimatedRefundAmount === 0 && ' Non-refundable cancellation — ₹0.00 will be refunded.'}
                 </p>
               </div>

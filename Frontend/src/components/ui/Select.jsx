@@ -6,7 +6,7 @@ const Select = forwardRef(({ label, error, options = [], className = '', ...prop
       {label && <label className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{label}</label>}
       <select
         ref={ref}
-        className={`w-full px-3.5 py-2 bg-white dark:bg-[#101A20] border rounded-lg text-[#1F3442] dark:text-[#F7F5F0] text-xs focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:focus:ring-[#B77952]/20 focus:border-[#1F3442] dark:focus:border-[#B77952] transition ${
+        className={`w-full px-3.5 py-2.5 bg-white dark:bg-[#101A20] border rounded-lg text-[#1F3442] dark:text-[#F7F5F0] text-sm sm:text-xs min-h-[40px] focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:focus:ring-[#B77952]/20 focus:border-[#1F3442] dark:focus:border-[#B77952] transition ${
           error ? 'border-[#DC2626] focus:ring-rose-500' : 'border-[#DCD7CF] dark:border-[#40515A]'
         } ${className}`}
         {...props}
