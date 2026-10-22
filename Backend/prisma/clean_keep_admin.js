@@ -43,7 +43,7 @@ async function main() {
   await prisma.roomAmenity.deleteMany({});
   console.log("Cleared: RoomAmenity");
 
-  await prisma.lodgeAmenity.deleteMany({});
+  await prisma.lodgeAmenity.deleteMany({});0
   console.log("Cleared: LodgeAmenity");
 
   await prisma.image.deleteMany({});
