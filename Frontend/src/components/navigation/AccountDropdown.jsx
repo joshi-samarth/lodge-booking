@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import { User, Calendar, LogOut, LogIn, UserPlus, Shield, ChevronDown } from 'lucide-react';
 
@@ -10,6 +10,7 @@ export default function AccountDropdown({ className = '' }) {
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
   const navigate = useNavigate();
+  const location = useLocation();
 
   // Close on outside click
   useEffect(() => {
@@ -193,6 +194,7 @@ export default function AccountDropdown({ className = '' }) {
               <div className="py-1">
                 <Link
                   to="/login"
+                  state={{ from: location }}
                   role="menuitem"
                   tabIndex={0}
                   onClick={handleItemClick}
@@ -204,6 +206,7 @@ export default function AccountDropdown({ className = '' }) {
 
                 <Link
                   to="/register"
+                  state={{ from: location }}
                   role="menuitem"
                   tabIndex={0}
                   onClick={handleItemClick}

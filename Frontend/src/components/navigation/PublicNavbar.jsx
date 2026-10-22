@@ -238,13 +238,13 @@ export default function PublicNavbar() {
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <Link to="/login" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/login" state={{ from: location }} onClick={() => setMobileMenuOpen(false)}>
                   <Button type="button" variant="outline" className="w-full text-xs justify-center py-2 flex items-center gap-1.5">
                     <LogIn className="w-3.5 h-3.5" />
                     <span>Sign In</span>
                   </Button>
                 </Link>
-                <Link to="/register" onClick={() => setMobileMenuOpen(false)}>
+                <Link to="/register" state={{ from: location }} onClick={() => setMobileMenuOpen(false)}>
                   <Button type="button" variant="secondary" className="w-full text-xs justify-center py-2 flex items-center gap-1.5">
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Register</span>

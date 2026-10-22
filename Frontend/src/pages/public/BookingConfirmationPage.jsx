@@ -36,10 +36,6 @@ import {
 import { useState } from 'react';
 
 
-const DEV_EMAIL_SIMULATED =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_EMAIL_PROVIDER === 'console' || !import.meta.env.VITE_EMAIL_PROVIDER);
-
 export default function BookingConfirmationPage() {
   const { bookingId } = useParams();
   const navigate = useNavigate();
@@ -554,9 +550,7 @@ export default function BookingConfirmationPage() {
           <div className="flex items-center gap-2 text-[#1EAA64] font-bold">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
-              {import.meta.env.VITE_EMAIL_PROVIDER &&
-              import.meta.env.VITE_EMAIL_PROVIDER !== 'console' &&
-              notificationsList.some((n) => n.eventType === 'BOOKING_CONFIRMED' && n.status === 'SENT')
+              {notificationsList.some((n) => n.eventType === 'BOOKING_CONFIRMED' && n.status === 'SENT')
                 ? `Booking confirmation email sent to ${booking.contactEmail}.`
                 : 'Your booking is confirmed.'}
             </span>

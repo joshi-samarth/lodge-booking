@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -35,21 +35,66 @@ export default function LoginPage() {
     },
   });
 
+  // Persist incoming redirect destination so it survives re-renders or social auth
+  useEffect(() => {
+    const from = location.state?.from;
+    const searchParams = new URLSearchParams(location.search);
+    const queryFrom = searchParams.get('from') || searchParams.get('redirect');
+    const dest = from || queryFrom;
+    if (dest) {
+      try {
+        const destStr = typeof dest === 'string' ? dest : `${dest.pathname || ''}${dest.search || ''}`;
+        if (destStr && destStr !== '/login' && destStr !== '/register') {
+          sessionStorage.setItem('lodge_auth_redirect', destStr);
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }, [location]);
+
   // Handle authentication response helper with correct role-based routing
   const handleAuthSuccess = (responseData) => {
     isProcessingGoogleRef.current = false;
-    loginSession(responseData);
     const userRole = responseData?.data?.user?.role;
-    const from = location.state?.from;
-    const requestedPath = from
-      ? (typeof from === 'string' ? from : `${from.pathname || ''}${from.search || ''}`)
-      : null;
     
-    let targetPath = requestedPath;
-    if (!targetPath || targetPath === '/') {
+    const stateFrom = location.state?.from;
+    const searchParams = new URLSearchParams(location.search);
+    const queryFrom = searchParams.get('from') || searchParams.get('redirect');
+    let sessionFrom = null;
+    try {
+      sessionFrom = sessionStorage.getItem('lodge_auth_redirect');
+      if (sessionFrom) {
+        sessionStorage.removeItem('lodge_auth_redirect');
+      }
+    } catch {
+      // ignore
+    }
+
+    const candidate = stateFrom || queryFrom || sessionFrom;
+    let targetPath = null;
+    if (candidate) {
+      if (typeof candidate === 'string') {
+        targetPath = candidate;
+      } else if (candidate.pathname) {
+        targetPath = `${candidate.pathname}${candidate.search || ''}${candidate.hash || ''}`;
+      }
+    }
+
+    if (!targetPath || targetPath === '/' || targetPath === '/login' || targetPath === '/register') {
       targetPath = userRole === 'ADMIN' ? '/admin' : '/';
     }
-    
+
+    // Persist to session storage so GuestRoute immediately picks this up on re-render
+    try {
+      if (targetPath && targetPath !== '/') {
+        sessionStorage.setItem('lodge_auth_redirect', targetPath);
+      }
+    } catch {
+      // ignore
+    }
+
+    loginSession(responseData);
     navigate(targetPath, { replace: true });
   };
 

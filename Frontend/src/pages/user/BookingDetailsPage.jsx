@@ -20,11 +20,6 @@ import { Hotel, CheckCircle2, AlertTriangle, CalendarDays, CreditCard, XCircle, 
 import { formatDateTime } from '../../utils/formatDateTime.js';
 
 
-// Development email simulation flag — never shown in production
-const DEV_EMAIL_SIMULATED =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_EMAIL_PROVIDER === 'console' || !import.meta.env.VITE_EMAIL_PROVIDER);
-
 // ── Contextual Banner based on stay state ──────────────────────────────────────
 function StayContextBanner({ booking }) {
   const { status, stayStatus, paymentState, checkIn } = booking;
@@ -53,11 +48,6 @@ function StayContextBanner({ booking }) {
             <p className="text-sm text-slate dark:text-slate-light mt-0.5">
               Thank you for staying with us! We hope to see you again.
             </p>
-            {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-copper italic mt-1">
-                Demo mode: completion email simulated (console only — no real email sent).
-              </p>
-            )}
           </div>
         </div>
       </div>
@@ -81,6 +71,9 @@ function StayContextBanner({ booking }) {
   }
 
   if (status === 'CONFIRMED' && (!stayStatus || stayStatus === 'NOT_CHECKED_IN')) {
+    const isEmailSent = booking.notifications?.some(
+      (n) => n.eventType === 'BOOKING_CONFIRMED' && n.status === 'SENT'
+    );
     return (
       <div className="rounded-xl border border-border dark:border-navy-700 bg-white dark:bg-navy-800 p-4 shadow-xs">
         <div className="flex items-center gap-3">
@@ -90,9 +83,9 @@ function StayContextBanner({ booking }) {
             <p className="text-xs text-slate dark:text-slate-light mt-0.5">
               Check-in date: <strong className="text-navy dark:text-ivory font-bold">{checkIn}</strong>. Please arrive at the lodge reception.
             </p>
-            {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-copper italic mt-1">
-                Demo mode: confirmation email simulated (console only — no real email sent).
+            {isEmailSent && booking.contactEmail && (
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+                Confirmation email sent to {booking.contactEmail}.
               </p>
             )}
           </div>
@@ -118,6 +111,9 @@ function StayContextBanner({ booking }) {
   }
 
   if (status === 'CANCELLED') {
+    const isCancelEmailSent = booking.notifications?.some(
+      (n) => n.eventType === 'BOOKING_CANCELLED' && n.status === 'SENT'
+    );
     return (
       <div className="rounded-2xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/40 p-4">
         <div className="flex items-center gap-3">
@@ -127,9 +123,9 @@ function StayContextBanner({ booking }) {
             {booking.cancellationReason && (
               <p className="text-xs text-rose-600 dark:text-rose-300 mt-0.5 italic">"{booking.cancellationReason}"</p>
             )}
-            {DEV_EMAIL_SIMULATED && (
-              <p className="text-[10px] text-rose-400 dark:text-rose-300 italic mt-1">
-                Demo mode: cancellation email simulated (console only — no real email sent).
+            {isCancelEmailSent && booking.contactEmail && (
+              <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-1">
+                Cancellation confirmation email sent to {booking.contactEmail}.
               </p>
             )}
           </div>
