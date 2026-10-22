@@ -37,6 +37,7 @@ describe("Part 1-5 & 9 — Booking Confirmation PDF & Email Attachment Test Suit
     await prisma.webhookEvent.deleteMany();
     await prisma.refund.deleteMany();
     await prisma.payment.deleteMany();
+    await prisma.review.deleteMany();
     await prisma.bookingRoom.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.roomBlock.deleteMany();
@@ -211,7 +212,9 @@ describe("Part 1-5 & 9 — Booking Confirmation PDF & Email Attachment Test Suit
 
   after(async () => {
     await prisma.notificationOutbox.deleteMany();
+    await prisma.refund.deleteMany();
     await prisma.payment.deleteMany();
+    await prisma.review.deleteMany();
     await prisma.bookingRoom.deleteMany();
     await prisma.booking.deleteMany();
     await prisma.room.deleteMany();

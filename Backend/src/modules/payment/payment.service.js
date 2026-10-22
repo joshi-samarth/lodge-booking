@@ -449,11 +449,11 @@ export class PaymentService {
       async (tx) => {
         // Step 1: Acquire row-level locks on physical rooms
         for (const roomId of sortedRoomIds) {
-          await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+          await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
         }
 
         // Step 2: Lock Booking row for update
-        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
         const txBooking = await tx.booking.findUnique({
           where: { id: bookingId },
         });
@@ -1083,7 +1083,7 @@ export class PaymentService {
     } else {
       // Persist Refund record atomically inside transaction with row-level payment locking
       refundRecord = await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM Payment WHERE id = ${payment.id} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${payment.id} FOR UPDATE`;
 
         const currentRefunds = await tx.refund.findMany({
           where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },

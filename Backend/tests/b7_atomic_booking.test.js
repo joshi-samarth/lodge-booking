@@ -23,7 +23,9 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
 
   before(async () => {
     // Clean dependent tables
+    await prisma.notificationOutbox.deleteMany();
     await prisma.idempotencyKey.deleteMany();
+    await prisma.refund.deleteMany();
     await prisma.review.deleteMany();
     await prisma.payment.deleteMany();
     await prisma.bookingRoom.deleteMany();
@@ -142,7 +144,9 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
   });
 
   after(async () => {
+    await prisma.notificationOutbox.deleteMany();
     await prisma.idempotencyKey.deleteMany();
+    await prisma.refund.deleteMany();
     await prisma.review.deleteMany();
     await prisma.payment.deleteMany();
     await prisma.bookingRoom.deleteMany();

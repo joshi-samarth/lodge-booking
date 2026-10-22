@@ -320,7 +320,7 @@ export class BookingService {
             const finalContactEmail = contactEmail || dbUser.email;
 
             for (const roomId of sortedRoomIds) {
-              await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+              await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
             }
 
             const rooms = await tx.room.findMany({
@@ -1396,11 +1396,11 @@ export class BookingService {
       async (tx) => {
         // Step 1: Acquire exclusive row locks on associated rooms
         for (const roomId of sortedRoomIds) {
-          await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+          await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
         }
 
         // Step 2: Lock booking row and re-verify status
-        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
         const txBooking = await tx.booking.findUnique({
           where: { id: bookingId },
         });
@@ -1628,7 +1628,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {
@@ -1783,7 +1783,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {
@@ -1922,7 +1922,7 @@ export class BookingService {
 
     return await prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT id FROM Booking WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
         const booking = await tx.booking.findUnique({
           where: { id: bookingId },
           include: {

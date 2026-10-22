@@ -1,13 +1,19 @@
 import "dotenv/config";
-import { PrismaMariaDb } from "@prisma/adapter-mariadb";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import pg from "pg";
 
-const rawUrl = process.env.DATABASE_URL || "";
-const formattedUrl = rawUrl
-  .replace(/^mysql:\/\//, "mariadb://")
-  .replace("connection_limit=", "connectionLimit=")
-  .replace(":Samarthjoshi@31@", ":" + encodeURIComponent("Samarthjoshi@31") + "@");
+const connectionString = process.env.DATABASE_URL || "";
+const max = process.env.NODE_ENV === "test" ? 5 : 10;
 
-const connectionLimit = process.env.NODE_ENV === "test" ? 5 : 10;
-const adapter = new PrismaMariaDb(formattedUrl, { connectionLimit });
+const pool = new pg.Pool({
+  connectionString,
+  max,
+});
+
+pool.on("error", (err) => {
+  console.error("Unexpected error on idle PostgreSQL client", err);
+});
+
+const adapter = new PrismaPg(pool);
 export const prisma = new PrismaClient({ adapter });

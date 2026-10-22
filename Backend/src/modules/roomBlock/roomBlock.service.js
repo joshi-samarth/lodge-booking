@@ -40,8 +40,8 @@ export class RoomBlockService {
     }
 
     const createdBlock = await prisma.$transaction(async (tx) => {
-      // 1. Lock room row for concurrency safety in MySQL
-      await tx.$executeRaw`SELECT id FROM Room WHERE id = ${roomId} FOR UPDATE`;
+      // 1. Lock room row for concurrency safety
+      await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
 
       const room = await tx.room.findUnique({
         where: { id: roomId },
@@ -140,8 +140,8 @@ export class RoomBlockService {
     }
 
     const updatedBlock = await prisma.$transaction(async (tx) => {
-      // 1. Lock room row for concurrency safety in MySQL
-      await tx.$executeRaw`SELECT id FROM Room WHERE id = ${existing.roomId} FOR UPDATE`;
+      // 1. Lock room row for concurrency safety
+      await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${existing.roomId} FOR UPDATE`;
 
       // 2. Overlap check with other RoomBlocks excluding self
       const overlappingBlock = await tx.roomBlock.findFirst({

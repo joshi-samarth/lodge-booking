@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { Resend } from "resend";
 import { config } from "../config/index.js";
 import { AUTH_CONSTANTS } from "../modules/auth/auth.constants.js";
 import { logger } from "../utils/logger.js";
@@ -19,15 +20,55 @@ export function maskEmail(email) {
   return `${user[0]}***${user[user.length - 1]}@${domain}`;
 }
 
+/**
+ * Normalizes and formats a From email address into RFC-compliant "Name" <email> format.
+ * @param {string} fromStr
+ * @returns {string}
+ */
+export function formatFromAddress(fromStr) {
+  if (!fromStr || typeof fromStr !== "string") {
+    return '"Lodge Booking" <onboarding@resend.dev>';
+  }
+  const trimmed = fromStr.trim();
+  if (trimmed.includes("<") && trimmed.includes(">")) {
+    return trimmed;
+  }
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    return `"Lodge Booking" <${trimmed}>`;
+  }
+  const match = trimmed.match(/^(.*?)\s*([^\s@]+@[^\s@]+\.[^\s@]+)$/);
+  if (match) {
+    const name = match[1].trim() || "Lodge Booking";
+    const email = match[2].trim();
+    return `"${name}" <${email}>`;
+  }
+  return trimmed;
+}
+
 class EmailService {
   constructor() {
     this.transporter = null;
+    this.resendClient = null;
     this.isMock = false;
+    this.isConsole = false;
+  }
+
+  /**
+   * Retrieves or initializes the Resend client instance.
+   */
+  getResendClient() {
+    if (!this.resendClient) {
+      const apiKey = config.email.resendApiKey;
+      if (apiKey) {
+        this.resendClient = new Resend(apiKey);
+      }
+    }
+    return this.resendClient;
   }
 
   /**
    * Retrieves or initializes the Nodemailer transporter.
-   * Uses configured SMTP settings if provided; otherwise falls back to a development mock.
+   * Uses configured SMTP settings if provided; otherwise falls back to a development console mock.
    */
   getTransporter() {
     if (!this.transporter) {
@@ -88,7 +129,6 @@ class EmailService {
               accepted: [maskEmail(mailOptions.to)],
               simulated: true,
             };
-
           },
           verify: async () => true,
         };
@@ -98,19 +138,101 @@ class EmailService {
   }
 
   /**
-   * Safe SMTP connectivity diagnostic tool.
-   * Verifies SMTP connection and authentication without leaking credentials.
+   * Safe email connectivity diagnostic tool.
+   * Verifies Resend or SMTP credentials without leaking secrets.
    */
   async verifyConnection() {
-    const isConsoleProvider = (config.email.provider || "").toLowerCase() === "console";
-    if (isConsoleProvider || this.isConsole) {
+    const provider = (config.email.provider || "console").toLowerCase();
+
+    // 1. Console provider
+    if (provider === "console") {
       logger.info(
         { event: "email.console.verified", provider: "console", simulated: true },
-        "Console email provider active — simulated delivery enabled, external SMTP bypassed."
+        "Console email provider active — simulated delivery enabled, external network delivery bypassed."
       );
       return { success: true, isMock: true, provider: "console" };
     }
 
+    // 2. Resend provider
+    if (provider === "resend") {
+      const apiKey = config.email.resendApiKey;
+      if (!apiKey) {
+        logger.warn(
+          { event: "email.resend.verify.missing_key", provider: "resend", isMock: true },
+          "Resend provider active but RESEND_API_KEY is not configured (mock simulation enabled)."
+        );
+        return {
+          success: false,
+          isMock: true,
+          provider: "resend",
+          error: "Missing RESEND_API_KEY",
+        };
+      }
+
+      logger.info(
+        { event: "email.resend.verify.started", provider: "resend" },
+        "Verifying Resend credentials and domain status..."
+      );
+
+      const resend = this.getResendClient();
+      try {
+        const domainsRes = await resend.domains.list();
+        if (domainsRes.error) {
+          logger.error(
+            {
+              event: "email.resend.verify.failed",
+              errorCode: domainsRes.error.statusCode,
+              errorMessage: domainsRes.error.message,
+            },
+            `Resend verification failed: ${domainsRes.error.message}`
+          );
+          return {
+            success: false,
+            provider: "resend",
+            isMock: false,
+            error: domainsRes.error.message,
+          };
+        }
+
+        const domainList = domainsRes.data?.data || domainsRes.data || [];
+        const fromAddress = config.email.from || "";
+        const fromDomain = fromAddress.includes("@")
+          ? fromAddress.split("@")[1].replace(/[>]/g, "").trim().toLowerCase()
+          : "";
+
+        const matchedDomain = domainList.find(
+          (d) => d.name?.toLowerCase() === fromDomain
+        );
+        const isDomainVerified = matchedDomain ? matchedDomain.status === "verified" : false;
+
+        logger.info(
+          {
+            event: "email.resend.verify.success",
+            provider: "resend",
+            fromDomain,
+            isDomainVerified,
+            totalDomains: domainList.length,
+          },
+          `Resend API verified successfully. Sender domain "${fromDomain || "none"}" verified: ${isDomainVerified}`
+        );
+
+        return {
+          success: true,
+          provider: "resend",
+          isMock: false,
+          isDomainVerified,
+          domains: domainList.map((d) => ({ name: d.name, status: d.status })),
+        };
+      } catch (err) {
+        logger.error(
+          { event: "email.resend.verify.exception", errorMessage: err.message },
+          `Resend verification exception: ${err.message}`
+        );
+        return { success: false, provider: "resend", isMock: false, error: err.message };
+      }
+    }
+
+    // 3. SMTP provider fallback
     const { host, port, user } = config.email.smtp;
     const maskedUser = maskEmail(user);
 
@@ -131,7 +253,7 @@ class EmailService {
         { event: "email.smtp.verify.success", mode: "mock" },
         "SMTP verification bypassed (using mock transporter)."
       );
-      return { success: true, isMock: true };
+      return { success: true, isMock: true, provider: "smtp" };
     }
 
     try {
@@ -145,7 +267,7 @@ class EmailService {
         },
         "SMTP connection and authentication verified successfully."
       );
-      return { success: true, isMock: false };
+      return { success: true, isMock: false, provider: "smtp" };
     } catch (error) {
       logger.error(
         {
@@ -158,35 +280,145 @@ class EmailService {
         },
         "SMTP connection verification failed."
       );
-      return { success: false, isMock: false, error };
+      return { success: false, isMock: false, provider: "smtp", error };
     }
   }
 
   /**
    * Centralized helper to send emails with structured event logging.
+   * Supports Resend, Console, and SMTP providers seamlessly.
    */
   async sendMailInternal({ to, subject, html, text, purpose, attachments }) {
     const maskedTo = maskEmail(to);
+    const provider = (config.email.provider || "console").toLowerCase();
 
     logger.info(
       {
-        event: "auth.email.send.started",
+        event: "email.send.started",
+        provider,
         purpose,
         to: maskedTo,
         subject,
         hasAttachments: Boolean(attachments && attachments.length > 0),
       },
-      `Sending ${purpose} email to ${maskedTo}`
+      `Sending ${purpose} email to ${maskedTo} via ${provider}`
     );
 
+    const defaultFrom = provider === "resend"
+      ? "Lodge Booking <onboarding@resend.dev>"
+      : "noreply@lodgebooking.com";
+    const formattedFrom = formatFromAddress(config.email.from || defaultFrom);
+
+    // ── Resend Provider ────────────────────────────────────────────────────────
+    if (provider === "resend") {
+      const apiKey = config.email.resendApiKey;
+      const resend = this.getResendClient();
+
+      if (!apiKey || !resend) {
+        // Safe mock fallback when RESEND_API_KEY is not configured
+        const rawPreview = text
+          ? text
+          : (html ? html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() : "");
+        const sanitizedPreview = rawPreview.slice(0, 160);
+
+        const attachmentInfo = (attachments || []).map((a) => ({
+          filename: a.filename,
+          bytes: a.content ? (Buffer.isBuffer(a.content) ? a.content.length : a.content.length) : 0,
+        }));
+
+        logger.info(
+          {
+            event: "email.resend.simulated",
+            provider: "resend",
+            to: maskedTo,
+            subject,
+            preview: sanitizedPreview,
+            attachments: attachmentInfo,
+            simulated: true,
+          },
+          `[RESEND SIMULATED] To: ${maskedTo} | Subject: "${subject}"${
+            attachmentInfo.length > 0 ? ` | Attached: ${attachmentInfo.map((a) => a.filename).join(", ")}` : ""
+          }`
+        );
+
+        return {
+          messageId: `resend-simulated-${Date.now()}`,
+          provider: "resend",
+          accepted: [to],
+          simulated: true,
+        };
+      }
+
+      // Format attachments for Resend SDK
+      const resendAttachments = (attachments || []).map((a) => ({
+        filename: a.filename,
+        content: a.content, // Buffer is supported natively by Resend SDK
+      }));
+
+      try {
+        const { data, error } = await resend.emails.send({
+          from: formattedFrom,
+          to: Array.isArray(to) ? to : [to],
+          subject,
+          html,
+          text,
+          attachments: resendAttachments.length > 0 ? resendAttachments : undefined,
+        });
+
+        if (error) {
+          const err = new Error(error.message || "Resend email send error");
+          err.statusCode = error.statusCode;
+          err.name = error.name;
+          logger.error(
+            {
+              event: "email.resend.failed",
+              provider: "resend",
+              purpose,
+              to: maskedTo,
+              errorCode: error.statusCode,
+              errorMessage: error.message,
+            },
+            `Resend delivery rejected for ${maskedTo}: ${error.message}`
+          );
+          throw err;
+        }
+
+        logger.info(
+          {
+            event: "email.resend.accepted",
+            provider: "resend",
+            purpose,
+            to: maskedTo,
+            messageId: data?.id,
+          },
+          `Resend accepted email for ${maskedTo} (messageId: ${data?.id})`
+        );
+
+        return {
+          messageId: data?.id || `resend-${Date.now()}`,
+          provider: "resend",
+          accepted: [to],
+          simulated: false,
+        };
+      } catch (err) {
+        logger.error(
+          {
+            event: "email.resend.error",
+            provider: "resend",
+            purpose,
+            to: maskedTo,
+            errorMessage: err.message,
+          },
+          `Resend delivery failed for ${purpose} email to ${maskedTo}: ${err.message}`
+        );
+        throw err;
+      }
+    }
+
+    // ── Console / SMTP Provider ────────────────────────────────────────────────
     const transporter = this.getTransporter();
 
     try {
-      const fromAddress = config.email.from || "noreply@lodgebooking.com";
-      const formattedFrom = fromAddress.includes("<")
-        ? fromAddress
-        : `"Lodge Booking" <${fromAddress}>`;
-
       const mailOptions = {
         from: formattedFrom,
         to,
@@ -200,21 +432,30 @@ class EmailService {
 
       logger.info(
         {
-          event: "auth.email.send.accepted",
+          event: "email.send.accepted",
+          provider: this.isConsole ? "console" : "smtp",
           purpose,
           to: maskedTo,
           messageId: info.messageId,
           accepted: info.accepted || [maskedTo],
+          simulated: Boolean(info.simulated),
           response: info.response,
         },
-        `Email accepted by server for ${maskedTo}`
+        `Email accepted by ${this.isConsole ? "console" : "SMTP"} server for ${maskedTo}`
       );
 
-      return info;
+      return {
+        messageId: info.messageId,
+        provider: this.isConsole ? "console" : "smtp",
+        accepted: info.accepted || [to],
+        simulated: Boolean(info.simulated),
+        response: info.response,
+      };
     } catch (error) {
       logger.error(
         {
-          event: "auth.email.send.failed",
+          event: "email.send.failed",
+          provider: this.isConsole ? "console" : "smtp",
           purpose,
           to: maskedTo,
           errorCode: error.code,

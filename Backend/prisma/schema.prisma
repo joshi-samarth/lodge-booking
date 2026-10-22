@@ -8,7 +8,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
 }
 
 // ======================================================
@@ -90,7 +90,7 @@ enum NotificationEventType {
 // ======================================================
 
 model User {
-  id            String       @id @default(cuid())
+  id            String       @id @default(uuid()) @db.Uuid
   name          String
   email         String       @unique
   phone         String?
@@ -113,8 +113,8 @@ model User {
 }
 
 model OtpVerification {
-  id        String     @id @default(cuid())
-  userId    String
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String     @db.Uuid
   otpHash   String
   purpose   OtpPurpose
   expiresAt DateTime
@@ -129,8 +129,8 @@ model OtpVerification {
 }
 
 model Session {
-  id               String    @id @default(cuid())
-  userId           String
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
   refreshTokenHash String    @unique
   expiresAt        DateTime
   revokedAt        DateTime?
@@ -148,7 +148,7 @@ model Session {
 // ======================================================
 
 model Lodge {
-  id          String @id @default(cuid())
+  id          String @id @default(uuid()) @db.Uuid
   name        String
   description String @db.Text
 
@@ -187,8 +187,8 @@ model Lodge {
 // ======================================================
 
 model RoomType {
-  id      String @id @default(cuid())
-  lodgeId String
+  id      String @id @default(uuid()) @db.Uuid
+  lodgeId String @db.Uuid
 
   name String
   slug String
@@ -209,9 +209,9 @@ model RoomType {
 // ======================================================
 
 model Room {
-  id         String @id @default(cuid())
-  lodgeId    String
-  roomTypeId String
+  id         String @id @default(uuid()) @db.Uuid
+  lodgeId    String @db.Uuid
+  roomTypeId String @db.Uuid
 
   roomNumber String
 
@@ -253,7 +253,7 @@ model Room {
 // ======================================================
 
 model Amenity {
-  id   String  @id @default(cuid())
+  id   String  @id @default(uuid()) @db.Uuid
   name String  @unique
   icon String?
 
@@ -265,8 +265,8 @@ model Amenity {
 }
 
 model LodgeAmenity {
-  lodgeId   String
-  amenityId String
+  lodgeId   String @db.Uuid
+  amenityId String @db.Uuid
 
   lodge   Lodge   @relation(fields: [lodgeId], references: [id], onDelete: Cascade)
   amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
@@ -276,8 +276,8 @@ model LodgeAmenity {
 }
 
 model RoomAmenity {
-  roomId    String
-  amenityId String
+  roomId    String @db.Uuid
+  amenityId String @db.Uuid
 
   room    Room    @relation(fields: [roomId], references: [id], onDelete: Cascade)
   amenity Amenity @relation(fields: [amenityId], references: [id], onDelete: Cascade)
@@ -291,12 +291,12 @@ model RoomAmenity {
 // ======================================================
 
 model Image {
-  id       String @id @default(cuid())
+  id       String @id @default(uuid()) @db.Uuid
   url      String @db.Text
   publicId String @unique
 
-  lodgeId String?
-  roomId  String?
+  lodgeId String? @db.Uuid
+  roomId  String? @db.Uuid
 
   isPrimary Boolean @default(false)
   sortOrder Int     @default(0)
@@ -315,8 +315,8 @@ model Image {
 // ======================================================
 
 model RoomBlock {
-  id     String @id @default(cuid())
-  roomId String
+  id     String @id @default(uuid()) @db.Uuid
+  roomId String @db.Uuid
 
   startDate DateTime
   endDate   DateTime
@@ -336,10 +336,10 @@ model RoomBlock {
 // ======================================================
 
 model Booking {
-  id            String @id @default(cuid())
+  id            String @id @default(uuid()) @db.Uuid
   bookingNumber String @unique
 
-  userId String
+  userId String @db.Uuid
 
   contactName  String
   contactPhone String
@@ -359,8 +359,8 @@ model Booking {
 
   expiresAt DateTime?
 
-  cancelledAt        DateTime?
-  cancellationReason String?   @db.Text
+  cancelledAt                DateTime?
+  cancellationReason         String?   @db.Text
   cancellationPolicySnapshot Json?
 
   confirmedAt DateTime?
@@ -370,9 +370,9 @@ model Booking {
   noShowAt     DateTime?
   noShowReason String?   @db.Text
 
-  checkedInById  String?
-  checkedOutById String?
-  noShowById     String?
+  checkedInById  String? @db.Uuid
+  checkedOutById String? @db.Uuid
+  noShowById     String? @db.Uuid
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -400,10 +400,10 @@ model Booking {
 // ======================================================
 
 model BookingRoom {
-  id String @id @default(cuid())
+  id String @id @default(uuid()) @db.Uuid
 
-  bookingId String
-  roomId    String
+  bookingId String @db.Uuid
+  roomId    String @db.Uuid
 
   pricePerNight Decimal @db.Decimal(10, 2)
 
@@ -432,8 +432,8 @@ model BookingRoom {
 // ======================================================
 
 model Payment {
-  id        String @id @default(cuid())
-  bookingId String
+  id        String @id @default(uuid()) @db.Uuid
+  bookingId String @db.Uuid
 
   amount Decimal @db.Decimal(10, 2)
 
@@ -462,8 +462,8 @@ model Payment {
 // ======================================================
 
 model CancellationRule {
-  id      String @id @default(cuid())
-  lodgeId String
+  id      String @id @default(uuid()) @db.Uuid
+  lodgeId String @db.Uuid
 
   minHoursBeforeCheckIn Int
   refundPercentage      Decimal @db.Decimal(5, 2)
@@ -482,8 +482,8 @@ model CancellationRule {
 // ======================================================
 
 model Refund {
-  id        String @id @default(cuid())
-  paymentId String
+  id        String @id @default(uuid()) @db.Uuid
+  paymentId String @db.Uuid
 
   amount           Decimal @db.Decimal(10, 2)
   refundPercentage Decimal @db.Decimal(5, 2)
@@ -511,17 +511,17 @@ model Refund {
 // ======================================================
 
 model Review {
-  id String @id @default(cuid())
+  id String @id @default(uuid()) @db.Uuid
 
-  bookingId String @unique
-  userId    String
+  bookingId String @unique @db.Uuid
+  userId    String @db.Uuid
 
   rating           Int
   title            String?
   comment          String?   @db.Text
   isPublished      Boolean   @default(true)
   moderatedAt      DateTime?
-  moderatedById    String?
+  moderatedById    String?   @db.Uuid
   moderationReason String?   @db.Text
 
   createdAt DateTime @default(now())
@@ -540,8 +540,8 @@ model Review {
 // ======================================================
 
 model IdempotencyKey {
-  id           String   @id @default(cuid())
-  userId       String
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
   key          String
   requestHash  String
   responseBody String   @db.Text
@@ -558,7 +558,7 @@ model IdempotencyKey {
 // ======================================================
 
 model WebhookEvent {
-  id          String   @id @default(cuid())
+  id          String   @id @default(uuid()) @db.Uuid
   eventId     String   @unique
   eventType   String
   payload     String   @db.Text
@@ -573,7 +573,7 @@ model WebhookEvent {
 // ======================================================
 
 model NotificationOutbox {
-  id               String                @id @default(cuid())
+  id               String                @id @default(uuid()) @db.Uuid
   eventType        NotificationEventType
   aggregateType    String
   aggregateId      String

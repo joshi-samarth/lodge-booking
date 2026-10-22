@@ -16,8 +16,10 @@ export const config = {
     cookieName: "refreshToken",
   },
   email: {
-    from: process.env.EMAIL_FROM || "noreply@lodgebooking.com",
+    from: process.env.EMAIL_FROM || "Lodge Booking <onboarding@resend.dev>",
     provider: (process.env.EMAIL_PROVIDER || "console").toLowerCase(),
+    resendApiKey: (process.env.RESEND_API_KEY || "").replace(/^["']|["']$/g, "").trim(),
+    testRecipient: (process.env.NOTIFICATION_TEST_RECIPIENT || process.env.RESEND_TEST_RECIPIENT || "").replace(/^["']|["']$/g, "").trim(),
     smtp: {
       host: process.env.SMTP_HOST || process.env.EMAIL_HOST || "",
       port: process.env.SMTP_PORT || process.env.EMAIL_PORT ? Number(process.env.SMTP_PORT || process.env.EMAIL_PORT) : 587,
@@ -100,8 +102,28 @@ export function validateConfig() {
         provider: "console",
         from: config.email.from,
       },
-      "Console email provider active. External SMTP disabled; transactional emails will be simulated and logged."
+      "Console email provider active. External delivery disabled; transactional emails will be simulated and logged."
     );
+  } else if (config.email.provider === "resend") {
+    if (!config.email.resendApiKey) {
+      logger.warn(
+        {
+          provider: "resend",
+          from: config.email.from,
+        },
+        "EMAIL_PROVIDER is 'resend' but RESEND_API_KEY is not configured. Email service will run in simulated mock mode."
+      );
+    } else {
+      logger.info(
+        {
+          provider: "resend",
+          from: config.email.from,
+          hasApiKey: true,
+          testRecipient: config.email.testRecipient ? "[CONFIGURED]" : "None",
+        },
+        "Resend email provider configured successfully."
+      );
+    }
   } else {
     const smtpHost = config.email.smtp.host;
     const smtpUser = config.email.smtp.user;

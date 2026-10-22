@@ -12,7 +12,7 @@ async function startServer() {
     validateConfig();
 
     await prisma.$connect();
-    logger.info("Successfully connected to MySQL database via Prisma.");
+    logger.info("Successfully connected to PostgreSQL database via Prisma.");
 
     // Perform SMTP diagnostic check on startup
     await emailService.verifyConnection();

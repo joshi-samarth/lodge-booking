@@ -7,11 +7,21 @@ export const notFoundHandler = (req, _res, next) => {
 
 export const errorHandler = (err, req, res, _next) => {
   const isProd = process.env.NODE_ENV === "production";
-  const statusCode = err instanceof AppError ? err.statusCode : (err.status || 500);
+  let statusCode = err instanceof AppError ? err.statusCode : (err.status || 500);
+
+  // PostgreSQL invalid UUID lookup corresponds to a non-existent resource
+  if (
+    err.code === "P2023" ||
+    (typeof err.message === "string" && err.message.includes("invalid input syntax for type uuid"))
+  ) {
+    statusCode = 404;
+    err.message = "Resource not found";
+  }
+
   // In production, mask unexpected internal 500 error messages to prevent DB/system disclosure
   const message = err instanceof AppError
     ? err.message
-    : (isProd && statusCode === 500 ? "Internal Server Error" : (err.message || "Internal Server Error"));
+    : (statusCode === 404 ? (err.message || "Resource not found") : (isProd && statusCode === 500 ? "Internal Server Error" : (err.message || "Internal Server Error")));
   const errors = err instanceof AppError ? err.errors : undefined;
 
   logger.error({

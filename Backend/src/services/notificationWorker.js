@@ -1,6 +1,6 @@
 import { prisma } from "../config/prisma.js";
 import { config } from "../config/index.js";
-import { emailService } from "./email.service.js";
+import { emailService, maskEmail } from "./email.service.js";
 import { emailTemplates } from "../templates/emailTemplates.js";
 import { logger } from "../utils/logger.js";
 import { bookingService } from "../modules/booking/booking.service.js";
@@ -13,6 +13,8 @@ const BACKOFF_DELAYS_MS = [
   60 * 60 * 1000,   // 1 hour
   4 * 60 * 60 * 1000, // 4 hours
 ];
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function getBackoffDelayMs(attemptNumber) {
   const index = Math.min(Math.max(0, attemptNumber - 1), BACKOFF_DELAYS_MS.length - 1);
@@ -213,7 +215,7 @@ export class NotificationWorker {
 
       // Generate confirmation PDF attachment for confirmed booking notifications
       const attachments = [];
-      if (record.eventType === "BOOKING_CONFIRMED" && record.aggregateId) {
+      if (record.eventType === "BOOKING_CONFIRMED" && record.aggregateId && UUID_REGEX.test(record.aggregateId)) {
         try {
           const pdfData = await bookingService.getBookingConfirmationPdfData(
             null, // System worker context
@@ -242,9 +244,27 @@ export class NotificationWorker {
         }
       }
 
-      // Send email via Nodemailer transport (supports console preview and real SMTP)
-      await emailService.sendMailInternal({
-        to: record.recipientEmail,
+      // Test recipient restriction (Task 10):
+      // When testRecipient is configured, route sending to approved test recipient
+      const testRecipient = config.email.testRecipient ? config.email.testRecipient.trim().toLowerCase() : null;
+      let targetRecipient = record.recipientEmail;
+
+      if (testRecipient && record.recipientEmail.toLowerCase() !== testRecipient) {
+        logger.info(
+          {
+            event: "notification.test_recipient_redirect",
+            notificationId: record.id,
+            originalRecipient: maskEmail(record.recipientEmail),
+            redirectedTo: maskEmail(testRecipient),
+          },
+          `[TEST RECIPIENT MODE] Routing notification for ${maskEmail(record.recipientEmail)} to approved test inbox: ${maskEmail(testRecipient)}`
+        );
+        targetRecipient = testRecipient;
+      }
+
+      // Send email via emailService (supports Resend, Console, and SMTP)
+      const sendResult = await emailService.sendMailInternal({
+        to: targetRecipient,
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
@@ -252,6 +272,29 @@ export class NotificationWorker {
         attachments,
       });
 
+      // Safely parse existing payload
+      let currentPayload = record.payload;
+      if (typeof currentPayload === "string") {
+        try {
+          currentPayload = JSON.parse(currentPayload);
+        } catch {
+          currentPayload = {};
+        }
+      } else if (!currentPayload || typeof currentPayload !== "object") {
+        currentPayload = {};
+      }
+
+      // Accurately track provider acceptance and message ID without claiming final mailbox delivery
+      const updatedPayload = {
+        ...currentPayload,
+        provider: sendResult?.provider || config.email.provider,
+        providerMessageId: sendResult?.messageId || null,
+        deliveryState: sendResult?.simulated ? "SIMULATED" : "ACCEPTED_BY_PROVIDER",
+        acceptedAt: now.toISOString(),
+        deliveredToMailbox: false, // Provider acceptance is not proof of inbox delivery
+        sentToRecipient: targetRecipient,
+        originalRecipient: record.recipientEmail,
+      };
 
       // Mark SENT on success
       await prisma.notificationOutbox.update({
@@ -261,6 +304,7 @@ export class NotificationWorker {
           sentAt: now,
           lockedUntil: null,
           lastError: null,
+          payload: updatedPayload,
         },
       });
 
@@ -269,9 +313,12 @@ export class NotificationWorker {
           event: "notification.sent",
           notificationId: record.id,
           eventType: record.eventType,
-          recipientEmail: record.recipientEmail,
+          recipientEmail: targetRecipient,
+          provider: sendResult?.provider || config.email.provider,
+          providerMessageId: sendResult?.messageId,
+          deliveryState: updatedPayload.deliveryState,
         },
-        `Successfully delivered email notification for event ${record.eventType}`
+        `Notification outbox event ${record.eventType} processed by ${sendResult?.provider || config.email.provider}`
       );
     } catch (error) {
       const nextAttemptCount = record.attemptCount + 1;
@@ -312,6 +359,10 @@ export class NotificationWorker {
    * Re-evaluates eligibility of notification immediately before sending.
    */
   async validateEligibility(record) {
+    if (!record.aggregateId || !UUID_REGEX.test(record.aggregateId)) {
+      return { eligible: true };
+    }
+
     if (record.eventType === "ARRIVAL_REMINDER") {
       const booking = await prisma.booking.findUnique({
         where: { id: record.aggregateId },
