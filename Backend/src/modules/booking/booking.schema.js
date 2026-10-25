@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { isValidCalendarDate, getTodayDateString } from "../availability/availability.schema.js";
 
+// Phone regex supporting Indian 10-digit mobile (6-9 followed by 9 digits) and international E.164 (+1 to 15 digits)
+const phoneRegex = /^(\+?[1-9]\d{6,14}|[6-9]\d{9})$/;
+
 export const createBookingSchema = z.object({
   body: z
     .object({
@@ -30,7 +33,16 @@ export const createBookingSchema = z.object({
         .int("Guest count must be an integer")
         .min(1, "Guest count must be at least 1"),
       contactName: z.string().trim().min(1, "Contact name cannot be empty").optional().nullable(),
-      contactPhone: z.string().trim().min(1, "Contact phone cannot be empty").optional().nullable(),
+      contactPhone: z
+        .string({ message: "Contact phone must be a string" })
+        .trim()
+        .min(1, "Contact phone cannot be empty")
+        .refine(
+          (val) => !val || phoneRegex.test(val.replace(/[\s-]/g, "")),
+          { message: "Invalid contact phone number format" }
+        )
+        .optional()
+        .nullable(),
       contactEmail: z.string().trim().email("Invalid contact email format").optional().nullable(),
       specialRequest: z.string().trim().max(1000, "Special request cannot exceed 1000 characters").optional().nullable(),
     })

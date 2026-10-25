@@ -306,8 +306,13 @@ class EmailService {
 
     const defaultFrom = provider === "resend"
       ? "Lodge Booking <onboarding@resend.dev>"
-      : "noreply@lodgebooking.com";
-    const formattedFrom = formatFromAddress(config.email.from || defaultFrom);
+      : (config.email.smtp.user ? `City Lodge <${config.email.smtp.user}>` : "noreply@lodgebooking.com");
+
+    let resolvedFrom = config.email.from || defaultFrom;
+    if (provider === "smtp" && resolvedFrom.includes("@resend.dev") && config.email.smtp.user) {
+      resolvedFrom = `City Lodge <${config.email.smtp.user}>`;
+    }
+    const formattedFrom = formatFromAddress(resolvedFrom);
 
     // ── Resend Provider ────────────────────────────────────────────────────────
     if (provider === "resend") {

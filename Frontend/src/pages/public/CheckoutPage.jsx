@@ -36,7 +36,20 @@ import {
   Clock,
   Sparkles,
   AlertTriangle,
+  Phone,
 } from 'lucide-react';
+
+const COUNTRY_CODES = [
+  { code: '+91', country: 'IN', label: '+91 (India)' },
+  { code: '+1', country: 'US', label: '+1 (USA/Canada)' },
+  { code: '+44', country: 'GB', label: '+44 (UK)' },
+  { code: '+61', country: 'AU', label: '+61 (Australia)' },
+  { code: '+971', country: 'AE', label: '+971 (UAE)' },
+  { code: '+65', country: 'SG', label: '+65 (Singapore)' },
+  { code: '+49', country: 'DE', label: '+49 (Germany)' },
+  { code: '+33', country: 'FR', label: '+33 (France)' },
+  { code: '+81', country: 'JP', label: '+81 (Japan)' },
+];
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -62,7 +75,8 @@ export default function CheckoutPage() {
   // Contact form state
   const [contactName, setContactName] = useState(user?.name || '');
   const [contactEmail, setContactEmail] = useState(user?.email || '');
-  const [contactPhone, setContactPhone] = useState(user?.phone || '');
+  const [countryCode, setCountryCode] = useState('+91');
+  const [contactPhone, setContactPhone] = useState('');
   const [specialRequest, setSpecialRequest] = useState('');
   const [savePhoneToProfile, setSavePhoneToProfile] = useState(false);
 
@@ -88,7 +102,17 @@ export default function CheckoutPage() {
     if (liveProfile) {
       setContactName((prev) => (prev ? prev : liveProfile.name || ''));
       setContactEmail((prev) => (prev ? prev : liveProfile.email || ''));
-      setContactPhone((prev) => (prev ? prev : liveProfile.phone || ''));
+
+      const rawPhone = liveProfile.phone || '';
+      if (rawPhone) {
+        const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
+        if (matched) {
+          setCountryCode(matched.code);
+          setContactPhone((prev) => (prev ? prev : rawPhone.slice(matched.code.length).replace(/[\s-]/g, '').trim()));
+        } else {
+          setContactPhone((prev) => (prev ? prev : rawPhone.replace(/^\+91/, '').replace(/[\s-]/g, '').trim()));
+        }
+      }
       if (!liveProfile.phone) {
         setSavePhoneToProfile(true);
       }
@@ -211,9 +235,22 @@ export default function CheckoutPage() {
     if (!contactEmail.trim() || !contactEmail.includes('@')) {
       errors.email = 'A valid contact email address is required';
     }
-    if (!contactPhone.trim() || contactPhone.trim().length < 8) {
-      errors.phone = 'A valid phone number (at least 8 digits) is required';
+
+    const rawDigits = contactPhone.trim().replace(/\D/g, '');
+    if (!rawDigits) {
+      errors.phone = 'Mobile phone number is required';
+    } else if (countryCode === '+91') {
+      if (rawDigits.length !== 10) {
+        errors.phone = 'Please enter a valid 10-digit Indian mobile number';
+      } else if (!/^[6-9]/.test(rawDigits)) {
+        errors.phone = 'Indian mobile number must start with 6, 7, 8, or 9';
+      }
+    } else {
+      if (rawDigits.length < 7 || rawDigits.length > 14) {
+        errors.phone = 'Please enter a valid phone number (7 to 14 digits)';
+      }
     }
+
     if (isOccupancyExceeded) {
       errors.occupancy = `Party size (${totalGuests} guests) exceeds total room capacity (${totalRoomCapacity} guests).`;
     }
@@ -234,21 +271,24 @@ export default function CheckoutPage() {
     try {
       const roomIds = selectedRooms.map((r) => r.id);
 
+      const rawDigits = contactPhone.trim().replace(/\D/g, '');
+      const combinedPhone = rawDigits ? `${countryCode}${rawDigits}` : user?.phone || '+919876543210';
+
       const payload = {
         checkIn,
         checkOut,
         roomIds,
         guestCount: totalGuests,
         contactName: contactName || user.name || 'Guest',
-        contactPhone: contactPhone || user.phone || '+919876543210',
+        contactPhone: combinedPhone,
         contactEmail: contactEmail || user.email,
         specialRequest: specialRequest || undefined,
       };
 
       // Optional explicit save phone to profile if requested by user
-      if (savePhoneToProfile && contactPhone.trim()) {
+      if (savePhoneToProfile && combinedPhone) {
         try {
-          await userApi.updateProfile({ phone: contactPhone.trim() });
+          await userApi.updateProfile({ phone: combinedPhone });
         } catch {
           // Do not fail checkout if profile save encounters network error
         }
@@ -689,15 +729,73 @@ export default function CheckoutPage() {
                 </div>
 
                 <div>
-                  <Input
-                    label="Mobile Phone Number *"
-                    type="tel"
-                    value={contactPhone}
-                    onChange={(e) => setContactPhone(e.target.value)}
-                    placeholder="e.g. +91 9876543210"
-                    error={formErrors.phone}
-                    required
-                  />
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label
+                      htmlFor="checkout-phone"
+                      className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]"
+                    >
+                      Mobile Phone Number *
+                    </label>
+                    <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
+                      {countryCode === '+91' ? '10-digit Indian mobile' : 'International format'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div className="sm:col-span-1">
+                      <label htmlFor="checkout-country-code" className="sr-only">
+                        Country Code
+                      </label>
+                      <select
+                        id="checkout-country-code"
+                        value={countryCode}
+                        onChange={(e) => {
+                          setCountryCode(e.target.value);
+                          if (formErrors.phone) setFormErrors((prev) => ({ ...prev, phone: null }));
+                        }}
+                        className="w-full py-2.5 px-3 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:border-[#B77952] focus:ring-1 focus:ring-[#B77952] cursor-pointer"
+                      >
+                        {COUNTRY_CODES.map((c) => (
+                          <option key={c.code} value={c.code}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="sm:col-span-2 relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#38444B] dark:text-[#CDD5D8]">
+                        <Phone className="w-4 h-4" />
+                      </div>
+                      <input
+                        id="checkout-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        value={contactPhone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/\D/g, '');
+                          const maxLen = countryCode === '+91' ? 10 : 14;
+                          setContactPhone(val.slice(0, maxLen));
+                          if (formErrors.phone) setFormErrors((prev) => ({ ...prev, phone: null }));
+                        }}
+                        placeholder={countryCode === '+91' ? '9876543210' : 'Mobile number'}
+                        maxLength={countryCode === '+91' ? 10 : 14}
+                        className={`w-full pl-9 pr-3 py-2.5 rounded-lg border text-xs font-semibold transition-colors bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] placeholder:text-[#38444B]/60 dark:placeholder:text-[#CDD5D8]/50 ${
+                          formErrors.phone
+                            ? 'border-red-500 focus:ring-1 focus:ring-red-500'
+                            : 'border-[#DCD7CF] dark:border-[#40515A] focus:border-[#B77952] focus:ring-1 focus:ring-[#B77952]'
+                        }`}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {formErrors.phone && (
+                    <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 font-medium flex items-center gap-1">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                      <span>{formErrors.phone}</span>
+                    </p>
+                  )}
 
                   <div className="pt-2">
                     <Checkbox

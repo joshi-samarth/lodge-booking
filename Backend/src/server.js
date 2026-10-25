@@ -3,6 +3,7 @@ import { prisma } from "./config/prisma.js";
 import { config, validateConfig } from "./config/index.js";
 import { emailService } from "./services/email.service.js";
 import { holdExpirationWorker } from "./services/holdExpirationWorker.js";
+import { notificationWorker } from "./services/notificationWorker.js";
 import { logger } from "./utils/logger.js";
 
 const PORT = config.port;
@@ -20,6 +21,9 @@ async function startServer() {
     // Start background hold expiration cleanup worker
     holdExpirationWorker.start();
 
+    // Start background notification outbox worker
+    notificationWorker.start();
+
     app.listen(PORT, () => {
       logger.info({ port: PORT, env: config.nodeEnv }, `Server is running on http://localhost:${PORT}`);
     });
@@ -32,6 +36,7 @@ async function startServer() {
 async function gracefulShutdown(signal) {
   logger.info({ signal }, "Received shutdown signal, disconnecting database...");
   try {
+    notificationWorker.stop();
     holdExpirationWorker.stop();
     await prisma.$disconnect();
     logger.info("Database connection closed cleanly.");
