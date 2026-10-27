@@ -615,8 +615,12 @@ export class AuthService {
       where: { email: normalizedEmail },
     });
 
-    // 2. Prevent account enumeration and handle Google-only accounts safely
-    if (!user || !user.passwordHash || user.authProvider === "GOOGLE") {
+    // 2. Prevent account enumeration
+    if (!user) {
+      logger.info(
+        { event: "auth.forgot_password.nonexistent_email", email: maskEmail(normalizedEmail) },
+        "Forgot password requested for non-existent email."
+      );
       return GENERIC_RESPONSE;
     }
 
@@ -717,7 +721,7 @@ export class AuthService {
       where: { email: normalizedEmail },
     });
 
-    if (!user || !user.passwordHash) {
+    if (!user) {
       throw new AppError("Invalid email or reset code", 400);
     }
 
