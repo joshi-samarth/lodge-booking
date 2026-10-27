@@ -2,9 +2,10 @@ import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import pg from "pg";
+import { config } from "./index.js";
 
-const connectionString = process.env.DATABASE_URL || "";
-const max = process.env.NODE_ENV === "test" ? 5 : 10;
+const connectionString = config.databaseUrl || process.env.DATABASE_URL || "";
+const max = config.nodeEnv === "test" ? 5 : 10;
 
 const pool = new pg.Pool({
   connectionString,

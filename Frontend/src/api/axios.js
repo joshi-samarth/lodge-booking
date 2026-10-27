@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { getAccessToken, setAccessToken, clearAccessToken, notifyAuthFailure } from './tokenStore.js';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000';
+const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
 
 export const apiClient = axios.create({
   baseURL,

@@ -1,0 +1,48 @@
+
+services:
+  backend:
+    build:
+      context: ./Backend
+      dockerfile: Dockerfile
+    image: lodge-backend:1.0
+
+    env_file:
+      - ./Backend/.env
+
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:8080}
+      COOKIE_SECURE: "false"
+
+    ports:
+      - "127.0.0.1:3001:3000"
+
+    restart: unless-stopped
+
+    networks:
+      - lodge-network
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: /api
+
+    image: lodge-frontend:1.0
+
+    ports:
+      - "8080:80"
+
+    depends_on:
+      - backend
+
+    restart: unless-stopped
+
+    networks:
+      - lodge-network
+
+networks:
+  lodge-network:
+    driver: bridge

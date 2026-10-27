@@ -1,7 +1,7 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import cors from "cors";
-import { config } from "./config/index.js";
+import { config, isOriginAllowed } from "./config/index.js";
 import { httpLogger } from "./utils/logger.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import userRoutes from "./modules/user/user.routes.js";
@@ -41,17 +41,10 @@ app.use(
 
 app.use(apiLimiter);
 
-const allowedOrigins = [
-  config.frontendUrl,
-  "http://localhost:5173",
-  "http://127.0.0.1:5173",
-  "http://localhost:3000",
-].filter(Boolean);
-
 app.use(
   cors({
     origin: (origin, callback) => {
-      if (!origin || allowedOrigins.includes(origin)) {
+      if (!origin || isOriginAllowed(origin, config.allowedOrigins)) {
         callback(null, true);
       } else {
         callback(new AppError("CORS policy violation: Origin not allowed", 403), false);
@@ -60,6 +53,41 @@ app.use(
     credentials: true,
   })
 );
+
+// CSRF Defense: Validate Origin and Referer for state-changing requests (POST, PUT, PATCH, DELETE)
+// Allows legitimate server-to-server requests without Origin or Referer (e.g. webhooks, backend tests)
+app.use((req, _res, next) => {
+  if (["GET", "HEAD", "OPTIONS"].includes(req.method)) {
+    return next();
+  }
+
+  const originHeader = req.headers.origin;
+  const refererHeader = req.headers.referer;
+
+  // 1. If Origin header is present, it must match an allowed origin
+  if (originHeader) {
+    if (isOriginAllowed(originHeader, config.allowedOrigins)) {
+      return next();
+    }
+    return next(new AppError("CORS policy violation: Origin not allowed", 403));
+  }
+
+  // 2. If Origin is absent, check Referer header if present
+  if (refererHeader) {
+    try {
+      const refererOrigin = new URL(refererHeader).origin;
+      if (isOriginAllowed(refererOrigin, config.allowedOrigins)) {
+        return next();
+      }
+      return next(new AppError("CORS policy violation: Origin not allowed", 403));
+    } catch {
+      return next(new AppError("CORS policy violation: Origin not allowed", 403));
+    }
+  }
+
+  // 3. Server-to-server requests without Origin or Referer are allowed to proceed
+  next();
+});
 
 app.use(
   express.json({

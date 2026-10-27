@@ -55,8 +55,8 @@ export const hashRefreshToken = (token) => {
  */
 export const getRefreshCookieOptions = () => ({
   httpOnly: true,
-  secure: config.nodeEnv === "production",
-  sameSite: config.nodeEnv === "production" ? "none" : "lax",
+  secure: config.cookieSecure,
+  sameSite: config.cookieSecure ? "none" : "lax",
   path: "/auth",
   maxAge: config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000,
 });

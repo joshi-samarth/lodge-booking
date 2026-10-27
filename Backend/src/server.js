@@ -24,8 +24,8 @@ async function startServer() {
     // Start background notification outbox worker
     notificationWorker.start();
 
-    app.listen(PORT, () => {
-      logger.info({ port: PORT, env: config.nodeEnv }, `Server is running on http://localhost:${PORT}`);
+    app.listen(PORT, "0.0.0.0", () => {
+      logger.info({ port: PORT, env: config.nodeEnv }, `Server is running on http://0.0.0.0:${PORT}`);
     });
   } catch (error) {
     logger.error({ err: error }, "Failed to start server");
