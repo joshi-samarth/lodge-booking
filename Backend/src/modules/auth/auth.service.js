@@ -75,6 +75,7 @@ export class AuthService {
     );
 
     // 6. Send verification email
+    let emailSent = true;
     try {
       await emailService.sendVerificationOtp({
         email: user.email,
@@ -82,6 +83,7 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
+      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",
@@ -277,6 +279,7 @@ export class AuthService {
     );
 
     // 6. Send verification email
+    let emailSent = true;
     try {
       await emailService.sendVerificationOtp({
         email: user.email,
@@ -284,6 +287,7 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
+      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",
@@ -695,6 +699,7 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
+      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PrimaryImageBadge from './PrimaryImageBadge.jsx';
 import ImageOrderControls from './ImageOrderControls.jsx';
 import { Star } from 'lucide-react';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 
 export default function ImageCard({
   image,
@@ -37,7 +38,8 @@ export default function ImageCard({
           </div>
         ) : (
           <img
-            src={image.url}
+            src={getOptimizedImageUrl(image.url, { width: 500, quality: 'auto', format: 'auto' })}
+            decoding="async"
             alt={image.isPrimary ? 'Primary Cover Photo' : `Gallery Image ${index + 1}`}
             loading="lazy"
             onError={() => setImgError(true)}

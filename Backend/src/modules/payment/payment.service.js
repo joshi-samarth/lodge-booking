@@ -449,11 +449,11 @@ export class PaymentService {
       async (tx) => {
         // Step 1: Acquire row-level locks on physical rooms
         for (const roomId of sortedRoomIds) {
-          await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
+          await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId}::uuid FOR UPDATE`;
         }
 
         // Step 2: Lock Booking row for update
-        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId} FOR UPDATE`;
+        await tx.$executeRaw`SELECT id FROM "Booking" WHERE id = ${bookingId}::uuid FOR UPDATE`;
         const txBooking = await tx.booking.findUnique({
           where: { id: bookingId },
         });

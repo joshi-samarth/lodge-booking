@@ -9,6 +9,7 @@ import { reviewApi } from '../../api/review.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatDate } from '../../utils/formatDateTime.js';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -205,7 +206,10 @@ export default function LodgeDetailsPage() {
       <div className="space-y-4">
         <div className="relative aspect-16/9 sm:aspect-21/9 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center">
           <img
-            src={primaryHeroUrl}
+            src={getOptimizedImageUrl(primaryHeroUrl, { width: 1400 })}
+            loading="eager"
+            fetchPriority="high"
+            decoding="async"
             alt={lodge.name}
             className="w-full h-full object-cover transition-all duration-300"
           />
@@ -240,7 +244,13 @@ export default function LodgeDetailsPage() {
                 }`}
                 aria-label={`View photo ${idx + 1}`}
               >
-                <img src={img.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                <img
+                  src={getOptimizedImageUrl(img.url, { width: 240 })}
+                  alt={`Thumbnail ${idx + 1}`}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
+                />
               </button>
             ))}
           </div>
@@ -470,7 +480,13 @@ export default function LodgeDetailsPage() {
                       className="p-0 overflow-hidden flex flex-col justify-between border-[#DCD7CF] dark:border-[#40515A]"
                     >
                       <div className="aspect-16/10 w-full bg-[#F0EBE4] dark:bg-[#101A20] relative">
-                        <img src={roomImg} alt={room.name} className="w-full h-full object-cover" />
+                        <img
+                          src={getOptimizedImageUrl(roomImg, { width: 600 })}
+                          alt={room.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-cover"
+                        />
                         <div className="absolute top-2.5 left-2.5 bg-[#1F3442]/90 text-white font-mono text-[11px] font-bold px-2 py-0.5 rounded shadow-xs">
                           Room #{room.roomNumber}
                         </div>

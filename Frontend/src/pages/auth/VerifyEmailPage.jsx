@@ -31,6 +31,7 @@ export default function VerifyEmailPage() {
   const [email, setEmail] = useState(location.state?.email || '');
   const [cooldown, setCooldown] = useState(0);
   const [successMessage, setSuccessMessage] = useState('');
+  const [warningMessage, setWarningMessage] = useState(location.state?.warningMessage || '');
 
   const {
     register,
@@ -117,6 +118,7 @@ export default function VerifyEmailPage() {
         )}
       </div>
 
+      {warningMessage && !successMessage && <Alert type="warning" message={warningMessage} />}
       {successMessage && <Alert type="success" message={successMessage} />}
       {verifyMutation.isError && (
         <Alert type="error" message={getErrorMessage(verifyMutation.error)} />

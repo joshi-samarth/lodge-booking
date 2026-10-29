@@ -41,7 +41,7 @@ export class RoomBlockService {
 
     const createdBlock = await prisma.$transaction(async (tx) => {
       // 1. Lock room row for concurrency safety
-      await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId} FOR UPDATE`;
+      await tx.$executeRaw`SELECT id FROM "Room" WHERE id = ${roomId}::uuid FOR UPDATE`;
 
       const room = await tx.room.findUnique({
         where: { id: roomId },

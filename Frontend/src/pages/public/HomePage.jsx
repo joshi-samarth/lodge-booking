@@ -6,6 +6,7 @@ import { imageApi } from '../../api/image.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -104,7 +105,10 @@ export default function HomePage() {
           <div className="relative rounded-2xl overflow-hidden min-h-[460px] sm:min-h-[500px] flex flex-col justify-between p-6 sm:p-12 lg:p-16 shadow-lg">
             {/* Background Image */}
             <img
-              src={heroImageSrc}
+              src={getOptimizedImageUrl(heroImageSrc, { width: 1600 })}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               alt={lodge?.name || 'City Lodge Hotel Room'}
               className="absolute inset-0 w-full h-full object-cover z-0"
             />
@@ -184,7 +188,9 @@ export default function HomePage() {
                     {/* Room Image */}
                     <div className="relative aspect-16/10 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden flex items-center justify-center">
                       <img
-                        src={primaryImg ? primaryImg.url : fallbackRoomImg}
+                        src={getOptimizedImageUrl(primaryImg ? primaryImg.url : fallbackRoomImg, { width: 600 })}
+                        loading="lazy"
+                        decoding="async"
                         alt={room.name}
                         onError={(e) => {
                           e.target.style.display = 'none';

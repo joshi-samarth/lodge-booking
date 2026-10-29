@@ -36,10 +36,16 @@ export default function RegisterPage() {
       delete apiPayload.confirmPassword;
       return authApi.register(apiPayload);
     },
-    onSuccess: (_data, variables) => {
+    onSuccess: (resData, variables) => {
       // Navigate to /verify-email passing email and return destination in router state
       navigate('/verify-email', {
-        state: { email: variables.email, from: location.state?.from },
+        state: {
+          email: variables.email,
+          from: location.state?.from,
+          warningMessage: (resData?.data?.emailSent === false || resData?.emailSent === false)
+            ? (resData?.data?.message || resData?.message)
+            : null,
+        },
       });
     },
   });

@@ -7,6 +7,7 @@ import { roomTypeApi } from '../../api/roomType.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
 import { useBooking } from '../../hooks/useBooking.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -349,7 +350,8 @@ export default function PublicRoomsPage() {
                     <div className="relative aspect-4/3 w-full bg-[#F0EBE4] dark:bg-[#101A20] overflow-hidden flex items-center justify-center">
                       {primaryImg ? (
                         <img
-                          src={primaryImg}
+                          src={getOptimizedImageUrl(primaryImg, { width: 600 })}
+                          decoding="async"
                           alt={room.name}
                           loading="lazy"
                           onError={(e) => {

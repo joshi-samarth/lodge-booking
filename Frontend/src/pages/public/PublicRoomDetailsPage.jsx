@@ -10,6 +10,7 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation.js';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
+import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import { useBooking } from '../../hooks/useBooking.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../../components/ui/Button.jsx';
@@ -343,7 +344,10 @@ export default function PublicRoomDetailsPage() {
           <div className="relative group aspect-4/3 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center select-none">
             {activeImage ? (
               <img
-                src={activeImage.url}
+                src={getOptimizedImageUrl(activeImage.url, { width: 1000 })}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
                 alt={room.name}
                 onError={(e) => {
                   e.target.style.display = 'none';
@@ -407,7 +411,13 @@ export default function PublicRoomDetailsPage() {
                       : 'border-transparent opacity-65 hover:opacity-100 hover:border-[#B77952]/50'
                   }`}
                 >
-                  <img src={img.url} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                  <img
+                    src={getOptimizedImageUrl(img.url, { width: 240 })}
+                    alt={`Thumbnail ${idx + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
                 </button>
               ))}
             </div>
