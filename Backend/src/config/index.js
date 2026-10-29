@@ -112,8 +112,12 @@ export const config = {
     cookieName: "refreshToken",
   },
   email: {
-    from: process.env.EMAIL_FROM || "Lodge Booking <onboarding@resend.dev>",
+    from: process.env.EMAIL_FROM || "City Lodge <noreply@lodgebooking.com>",
     provider: (process.env.EMAIL_PROVIDER || "console").toLowerCase(),
+    brevo: {
+      apiKey: (process.env.BREVO_API_KEY || "").replace(/^["']|["']$/g, "").trim(),
+      senderEmail: (process.env.BREVO_SENDER_EMAIL || "").replace(/^["']|["']$/g, "").trim(),
+    },
     resendApiKey: (process.env.RESEND_API_KEY || "").replace(/^["']|["']$/g, "").trim(),
     testRecipient: (process.env.NOTIFICATION_TEST_RECIPIENT || process.env.RESEND_TEST_RECIPIENT || "").replace(/^["']|["']$/g, "").trim(),
     smtp: {
@@ -122,6 +126,11 @@ export const config = {
       user: process.env.SMTP_USER || process.env.EMAIL_USER || "",
       pass: process.env.SMTP_PASS || process.env.EMAIL_PASS || "",
     },
+  },
+  workers: {
+    enabled: process.env.WORKERS_ENABLED === "true" || process.env.ENABLE_WORKERS === "true",
+    holdExpirationEnabled: process.env.HOLD_EXPIRATION_WORKER_ENABLED === "true",
+    notificationEnabled: process.env.NOTIFICATION_WORKER_ENABLED === "true",
   },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || "",
@@ -134,7 +143,7 @@ export const config = {
     webhookSecret: (process.env.RAZORPAY_WEBHOOK_SECRET || "").replace(/^["']|["']$/g, "").trim(),
   },
   notification: {
-    workerEnabled: process.env.NOTIFICATION_WORKER_ENABLED !== "false",
+    workerEnabled: process.env.NOTIFICATION_WORKER_ENABLED === "true" || process.env.WORKERS_ENABLED === "true",
     pollIntervalMs: process.env.NOTIFICATION_POLL_INTERVAL_MS ? Number(process.env.NOTIFICATION_POLL_INTERVAL_MS) : 10000,
     batchSize: process.env.NOTIFICATION_BATCH_SIZE ? Number(process.env.NOTIFICATION_BATCH_SIZE) : 10,
     maxAttempts: process.env.NOTIFICATION_MAX_ATTEMPTS ? Number(process.env.NOTIFICATION_MAX_ATTEMPTS) : 5,
@@ -203,6 +212,26 @@ export function validateConfig() {
       },
       "Console email provider active. External delivery disabled; transactional emails will be simulated and logged."
     );
+  } else if (config.email.provider === "brevo") {
+    if (!config.email.brevo?.apiKey) {
+      logger.warn(
+        {
+          provider: "brevo",
+          from: config.email.from,
+        },
+        "EMAIL_PROVIDER is 'brevo' but BREVO_API_KEY is not configured."
+      );
+    } else {
+      logger.info(
+        {
+          provider: "brevo",
+          from: config.email.from,
+          hasApiKey: true,
+          hasSenderEmail: Boolean(config.email.brevo.senderEmail),
+        },
+        "Brevo email provider configured successfully."
+      );
+    }
   } else if (config.email.provider === "resend") {
     if (!config.email.resendApiKey) {
       logger.warn(

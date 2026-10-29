@@ -51,7 +51,7 @@ export class NotificationWorker {
    * Starts the background outbox processing worker loop.
    */
   start() {
-    const enabled = config.notification?.workerEnabled ?? true;
+    const enabled = config.workers?.notificationEnabled || config.workers?.enabled || config.notification?.workerEnabled || false;
     if (!enabled) {
       logger.info({ event: "notification_worker.disabled" }, "Notification worker is disabled by configuration.");
       return;

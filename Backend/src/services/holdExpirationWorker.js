@@ -1,4 +1,5 @@
 import { bookingService } from "../modules/booking/booking.service.js";
+import { config } from "../config/index.js";
 import { logger } from "../utils/logger.js";
 
 export class HoldExpirationWorker {
@@ -13,6 +14,12 @@ export class HoldExpirationWorker {
    * Starts periodic expiration worker
    */
   start(intervalMs = 30000) {
+    const enabled = config.workers?.holdExpirationEnabled || config.workers?.enabled;
+    if (!enabled) {
+      logger.info({ event: "hold_expiration_worker.disabled" }, "Hold expiration worker is disabled by configuration.");
+      return;
+    }
+
     if (this.isRunning) return;
 
     this.intervalMs = intervalMs;

@@ -232,7 +232,86 @@ class EmailService {
       }
     }
 
-    // 3. SMTP provider fallback
+    // 3. Brevo provider
+    if (provider === "brevo") {
+      const apiKey = config.email.brevo?.apiKey;
+      if (!apiKey) {
+        logger.warn(
+          { event: "email.brevo.verify.missing_key", provider: "brevo" },
+          "Brevo provider active but BREVO_API_KEY is not configured in .env."
+        );
+        return {
+          success: false,
+          provider: "brevo",
+          error: "Missing BREVO_API_KEY",
+        };
+      }
+
+      logger.info(
+        { event: "email.brevo.verify.started", provider: "brevo" },
+        "Verifying Brevo credentials and account status..."
+      );
+
+      try {
+        const response = await fetch("https://api.brevo.com/v3/senders", {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+            "api-key": apiKey,
+          },
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          const sendersList = data.senders || [];
+          logger.info(
+            {
+              event: "email.brevo.verify.success",
+              provider: "brevo",
+              totalSenders: sendersList.length,
+            },
+            `Brevo API verified successfully (${sendersList.length} sender(s) configured).`
+          );
+          return { success: true, provider: "brevo", senders: sendersList };
+        }
+
+        // If 401, the API key itself is invalid
+        if (response.status === 401) {
+          const data = await response.json().catch(() => ({}));
+          logger.error(
+            {
+              event: "email.brevo.verify.failed",
+              status: 401,
+              message: data.message || "Invalid API key",
+            },
+            `Brevo verification failed: ${data.message || "Invalid API key"}`
+          );
+          return {
+            success: false,
+            provider: "brevo",
+            error: data.message || "Invalid API key",
+          };
+        }
+
+        // If 403, key is valid but scoped specifically to transactional email sending
+        logger.info(
+          {
+            event: "email.brevo.verify.transactional_ready",
+            provider: "brevo",
+          },
+          "Brevo API key active and ready for transactional email delivery."
+        );
+        return { success: true, provider: "brevo" };
+      } catch (err) {
+        logger.error(
+          { event: "email.brevo.verify.exception", errorMessage: err.message },
+          `Brevo verification network error: ${err.message}`
+        );
+        return { success: false, provider: "brevo", error: err.message };
+      }
+    }
+
+    // 4. SMTP provider fallback
     const { host, port, user } = config.email.smtp;
     const maskedUser = maskEmail(user);
 
@@ -420,6 +499,118 @@ class EmailService {
       }
     }
 
+    // ── Brevo Provider ────────────────────────────────────────────────────────
+    if (provider === "brevo") {
+      const apiKey = config.email.brevo?.apiKey;
+
+      if (!apiKey) {
+        const errMessage = "BREVO_API_KEY is not configured in environment variables.";
+        logger.error({ event: "email.brevo.missing_key", provider: "brevo", purpose, to: maskedTo }, errMessage);
+        throw new Error(errMessage);
+      }
+
+      // Parse sender email and name
+      let senderName = "City Lodge";
+      let senderEmail = config.email.brevo?.senderEmail || "";
+      const fromMatch = (config.email.from || "").match(/^(.*?)\s*<([^\s@]+@[^\s@]+\.[^\s@]+)>$/);
+      if (fromMatch) {
+        senderName = fromMatch[1].replace(/["']/g, "").trim() || senderName;
+        senderEmail = fromMatch[2].trim() || senderEmail;
+      } else if (config.email.from && config.email.from.includes("@")) {
+        senderEmail = config.email.from.replace(/["']/g, "").trim();
+      }
+
+      // Format attachments for Brevo REST API: [{ name, content: base64 }]
+      const brevoAttachments = (attachments || []).map((a) => {
+        let base64Content = "";
+        if (Buffer.isBuffer(a.content)) {
+          base64Content = a.content.toString("base64");
+        } else if (typeof a.content === "string") {
+          base64Content = Buffer.from(a.content).toString("base64");
+        }
+        return {
+          name: a.filename || a.name || "attachment",
+          content: base64Content,
+        };
+      });
+
+      const recipientList = Array.isArray(to) ? to : [to];
+
+      const brevoPayload = {
+        sender: {
+          name: senderName,
+          email: senderEmail,
+        },
+        to: recipientList.map((addr) => ({ email: addr })),
+        subject,
+        htmlContent: html,
+        ...(text ? { textContent: text } : {}),
+        ...(brevoAttachments.length > 0 ? { attachment: brevoAttachments } : {}),
+      };
+
+      try {
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          headers: {
+            accept: "application/json",
+            "api-key": apiKey,
+            "content-type": "application/json",
+          },
+          body: JSON.stringify(brevoPayload),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          const err = new Error(data.message || `Brevo delivery rejected (status ${response.status})`);
+          err.statusCode = response.status;
+          err.code = data.code;
+          logger.error(
+            {
+              event: "email.brevo.failed",
+              provider: "brevo",
+              purpose,
+              to: maskedTo,
+              errorCode: data.code,
+              errorMessage: data.message,
+            },
+            `Brevo delivery rejected for ${maskedTo}: ${data.message}`
+          );
+          throw err;
+        }
+
+        logger.info(
+          {
+            event: "email.brevo.accepted",
+            provider: "brevo",
+            purpose,
+            to: maskedTo,
+            messageId: data.messageId,
+          },
+          `Brevo accepted email for ${maskedTo} (messageId: ${data.messageId})`
+        );
+
+        return {
+          messageId: data.messageId || `brevo-${Date.now()}`,
+          provider: "brevo",
+          accepted: recipientList,
+          simulated: false,
+        };
+      } catch (err) {
+        logger.error(
+          {
+            event: "email.brevo.error",
+            provider: "brevo",
+            purpose,
+            to: maskedTo,
+            errorMessage: err.message,
+          },
+          `Brevo send failed for ${purpose} email to ${maskedTo}: ${err.message}`
+        );
+        throw err;
+      }
+    }
+
     // ── Console / SMTP Provider ────────────────────────────────────────────────
     const transporter = this.getTransporter();
 
@@ -496,6 +687,7 @@ class EmailService {
       to: email,
       subject: "Verify Your Email - Lodge Booking",
       html,
+      text: `Welcome to Lodge Booking, ${name || "Guest"}! Your verification code is: ${otp}. This code will expire in ${AUTH_CONSTANTS.OTP_EXPIRY_MINUTES} minutes.`,
       purpose: "EMAIL_VERIFICATION",
     });
   }
@@ -525,6 +717,7 @@ class EmailService {
       to: email,
       subject: "Password Reset Request - Lodge Booking",
       html,
+      text: `Hello ${name || "Guest"}, your password reset code is: ${otp}. This code will expire in ${AUTH_CONSTANTS.OTP_EXPIRY_MINUTES} minutes.`,
       purpose: "PASSWORD_RESET",
     });
   }

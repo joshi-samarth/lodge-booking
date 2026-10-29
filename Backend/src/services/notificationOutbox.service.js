@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma.js";
 import { logger } from "../utils/logger.js";
+import { notificationWorker } from "./notificationWorker.js";
 
 export class NotificationOutboxService {
   /**
@@ -56,6 +57,24 @@ export class NotificationOutboxService {
         },
         `Notification outbox event ${eventType} enqueued for ${recipientEmail}`
       );
+
+      // If background polling worker is disabled, dispatch immediately in background without polling
+      if (!notificationWorker.isRunning) {
+        setImmediate(async () => {
+          try {
+            await notificationWorker.processSingleRecord(record);
+          } catch (dispatchErr) {
+            logger.error(
+              {
+                event: "notification.direct_dispatch_failed",
+                notificationId: record.id,
+                errorMessage: dispatchErr.message,
+              },
+              `Direct notification dispatch failed: ${dispatchErr.message}`
+            );
+          }
+        });
+      }
 
       return record;
     } catch (error) {
