@@ -42,7 +42,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="relative overflow-hidden rounded-xl border border-border dark:border-navy-700 bg-sand-light dark:bg-navy-800 p-5 shadow-xs">
         <div className="flex items-center gap-4">
-          <CheckCircle2 className="w-9 h-9 text-success" />
+          <CheckCircle2 className="w-9 h-9 text-[#1EAA64]" />
           <div>
             <p className="font-bold text-navy dark:text-ivory text-lg">Stay Completed</p>
             <p className="text-sm text-slate dark:text-slate-light mt-0.5">
@@ -58,7 +58,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5">
         <div className="flex items-center gap-4">
-          <AlertTriangle className="w-9 h-9 text-warning" />
+          <AlertTriangle className="w-9 h-9 text-[#F59E0B]" />
           <div>
             <p className="font-bold text-amber-900 dark:text-amber-200 text-base">Marked as No-Show</p>
             <p className="text-sm text-amber-700 dark:text-amber-300 mt-0.5">

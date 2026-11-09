@@ -308,14 +308,16 @@ export default function AdminCancellationRulesPage() {
             type="datetime-local"
             value={testCheckInDate}
             onChange={(e) => setTestCheckInDate(e.target.value)}
-            className="bg-[#101A20] text-ivory border-[#40515A]"
+            labelClassName="text-ivory dark:text-ivory"
+            className="bg-[#101A20] dark:bg-[#101A20] text-ivory dark:text-ivory border-[#40515A] dark:border-[#40515A] [color-scheme:dark]"
           />
           <Input
             label="Cancellation Request Date & Time *"
             type="datetime-local"
             value={testCancellationDate}
             onChange={(e) => setTestCancellationDate(e.target.value)}
-            className="bg-[#101A20] text-ivory border-[#40515A]"
+            labelClassName="text-ivory dark:text-ivory"
+            className="bg-[#101A20] dark:bg-[#101A20] text-ivory dark:text-ivory border-[#40515A] dark:border-[#40515A] [color-scheme:dark]"
           />
           <Button
             type="submit"
@@ -341,7 +343,7 @@ export default function AdminCancellationRulesPage() {
             </div>
             <div className="flex items-center justify-between text-sand/80">
               <span>Applicable Refund Percentage:</span>
-              <span className="font-bold text-success text-sm">
+              <span className="font-bold text-[#1EAA64] text-sm">
                 {testResult.refundPercentage !== undefined ? `${testResult.refundPercentage}% Refund` : '0%'}
               </span>
             </div>
@@ -369,9 +371,9 @@ export default function AdminCancellationRulesPage() {
             error={errors.minHoursBeforeCheckIn?.message}
             {...register('minHoursBeforeCheckIn')}
           />
-          <p className="text-[11px] text-muted -mt-2">
+          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] -mt-2">
             Duration preview:{' '}
-            <strong className="text-gold-700">
+            <strong className="text-[#B77952] dark:text-[#D79B72]">
               {formatHoursDuration(Number(register('minHoursBeforeCheckIn').value || 0))}
             </strong>
           </p>

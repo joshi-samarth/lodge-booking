@@ -1,3 +1,5 @@
+import { withOverrides } from '../../utils/classNames.js';
+
 // Classes that control how a container lays out its *children* (spacing, flex/grid flow).
 // Card renders children inside an inner wrapper, so these must be applied to that wrapper —
 // otherwise e.g. `space-y-6` lands on a div with a single child and does nothing.
@@ -25,9 +27,12 @@ export default function Card({
 
   return (
     <div
-      className={`bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs text-[#1F3442] dark:text-[#F7F5F0] transition-colors ${
-        hoverable ? 'hover:shadow-md hover:border-[#B77952]/40 dark:hover:border-[#D79B72]/40 transition-all duration-200' : ''
-      } ${outer}`}
+      className={withOverrides(
+        `bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs text-[#1F3442] dark:text-[#F7F5F0] transition-colors ${
+          hoverable ? 'hover:shadow-md hover:border-[#B77952]/40 dark:hover:border-[#D79B72]/40 transition-all duration-200' : ''
+        }`,
+        outer
+      )}
       {...props}
     >
       {header && (
