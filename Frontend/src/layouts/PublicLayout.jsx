@@ -1,100 +1,120 @@
-import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { Link, Outlet } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Hotel, Phone, Mail, MapPin, Clock } from 'lucide-react';
 import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
-import { Hotel } from 'lucide-react';
+import SessionExpiredBanner from '../components/navigation/SessionExpiredBanner.jsx';
+import { lodgeApi } from '../api/lodge.api.js';
+
+function buildAddress(lodge) {
+  return [lodge?.addressLine, lodge?.city, lodge?.state, [lodge?.country, lodge?.pincode].filter(Boolean).join(' ')]
+    .filter(Boolean)
+    .join(', ');
+}
+
+const FOOTER_LINKS = [
+  ['/', 'Home'],
+  ['/rooms', 'Browse rooms'],
+  ['/my-bookings', 'My bookings'],
+  ['/lodge', 'About the lodge'],
+];
 
 export default function PublicLayout() {
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const scrollToSection = (sectionId) => {
-    if (location.pathname !== '/') {
-      navigate(`/#${sectionId}`);
-      setTimeout(() => {
-        const el = document.getElementById(sectionId);
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 150);
-    } else {
-      const el = document.getElementById(sectionId);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const { data: lodge } = useQuery({
+    queryKey: ['public-lodge'],
+    queryFn: async () => (await lodgeApi.getAllLodges())?.data?.[0] || null,
+  });
+  const brand = lodge?.name || 'City Lodge';
+  const address = buildAddress(lodge);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7F5F0] dark:bg-[#101A20] font-sans text-[#1F3442] dark:text-[#F7F5F0] transition-colors duration-200">
+    <div className="flex min-h-screen flex-col bg-background font-sans text-foreground transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
       <PublicNavbar />
+      <SessionExpiredBanner />
 
-
-      {/* Main Page Content */}
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <Outlet />
       </main>
 
-      {/* Footer */}
-      <footer id="contact" className="bg-[#1F3442] dark:bg-[#101A20] text-[#F7F5F0]/80 dark:text-[#CDD5D8] border-t border-[#DCD7CF]/20 dark:border-[#40515A] text-xs py-14 mt-20 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
-          <div className="space-y-3 md:col-span-1">
+      <footer id="contact" className="mt-16 border-t border-border bg-navy text-ivory/80 dark:bg-navy-dark">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 text-sm sm:px-6 md:grid-cols-3 lg:px-8">
+          <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#B77952] text-white flex items-center justify-center font-bold text-sm">
-                <Hotel className="w-4 h-4" />
-              </div>
-              <span className="font-bold text-white text-base">City Lodge</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-copper text-white">
+                <Hotel className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <span className="text-base font-bold text-white">{brand}</span>
             </div>
-            <p className="text-[#F7F5F0]/70 dark:text-[#CDD5D8]/70 leading-relaxed text-xs">
-              Comfortable, modern boutique stays designed for business travelers, couples, and families.
-            </p>
+            {lodge?.description && <p className="line-clamp-3 leading-relaxed text-ivory/70">{lodge.description}</p>}
           </div>
 
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-xs uppercase tracking-wider">Quick Navigation</h4>
-            <ul className="space-y-2 text-[#F7F5F0]/70 dark:text-[#CDD5D8]/70">
-              <li>
-                <Link to="/" className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  Home
-                </Link>
-              </li>
-              <li>
-                <Link to="/rooms" className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  Rooms &amp; Rates
-                </Link>
-              </li>
-              <li>
-                <Link to="/login" className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  Guest Sign In
-                </Link>
-              </li>
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">Explore</h2>
+            <ul className="space-y-1">
+              {FOOTER_LINKS.map(([to, label]) => (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    className="inline-flex min-h-9 items-center text-ivory/70 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-copper-light"
+                  >
+                    {label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-xs uppercase tracking-wider">Information</h4>
-            <ul className="space-y-2 text-[#F7F5F0]/70 dark:text-[#CDD5D8]/70">
-              <li>
-                <button type="button" onClick={() => scrollToSection('facilities')} className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  Property Facilities
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => scrollToSection('location')} className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  Location &amp; Directions
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => scrollToSection('house-rules')} className="hover:text-white dark:hover:text-[#D79B72] transition-colors">
-                  House Rules &amp; Check-In
-                </button>
-              </li>
+          <div>
+            <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-white">Contact</h2>
+            <ul className="space-y-2.5 text-ivory/70">
+              {address && (
+                <li className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-copper-light" aria-hidden="true" />
+                  {lodge?.googleMapsUrl ? (
+                    <a href={lodge.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
+                      {address}
+                    </a>
+                  ) : (
+                    <span>{address}</span>
+                  )}
+                </li>
+              )}
+              {lodge?.phone && (
+                <li className="flex items-center gap-2.5">
+                  <Phone className="h-4 w-4 shrink-0 text-copper-light" aria-hidden="true" />
+                  <a href={`tel:${lodge.phone}`} className="hover:text-white">
+                    {lodge.phone}
+                  </a>
+                </li>
+              )}
+              {lodge?.email && (
+                <li className="flex items-center gap-2.5">
+                  <Mail className="h-4 w-4 shrink-0 text-copper-light" aria-hidden="true" />
+                  <a href={`mailto:${lodge.email}`} className="break-all hover:text-white">
+                    {lodge.email}
+                  </a>
+                </li>
+              )}
+              {(lodge?.checkInTime || lodge?.checkOutTime) && (
+                <li className="flex items-center gap-2.5">
+                  <Clock className="h-4 w-4 shrink-0 text-copper-light" aria-hidden="true" />
+                  <span>
+                    {lodge?.checkInTime && `Check-in ${lodge.checkInTime}`}
+                    {lodge?.checkInTime && lodge?.checkOutTime && ' · '}
+                    {lodge?.checkOutTime && `Check-out ${lodge.checkOutTime}`}
+                  </span>
+                </li>
+              )}
             </ul>
           </div>
-
-          <div className="space-y-3">
-            <h4 className="font-bold text-white text-xs uppercase tracking-wider">Front Desk</h4>
-            <p className="text-[#F7F5F0]/70 dark:text-[#CDD5D8]/70 leading-relaxed text-xs">
-              Open 24 hours for guest assistance, check-in, and accommodation inquiries.
-            </p>
-            <p className="text-[#D79B72] font-semibold text-[11px] pt-2">
-              &copy; {new Date().getFullYear()} City Lodge. All rights reserved.
-            </p>
-          </div>
+        </div>
+        <div className="border-t border-white/10 px-4 py-4 text-center text-xs text-ivory/60">
+          &copy; {new Date().getFullYear()} {brand}. All rights reserved.
         </div>
       </footer>
     </div>

@@ -8,12 +8,10 @@ import { amenityApi } from '../../api/amenity.api.js';
 import { lodgeFormSchema } from '../../schemas/lodge.schema.js';
 import Input from '../../components/ui/Input.jsx';
 import Textarea from '../../components/ui/Textarea.jsx';
-import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
-import Card from '../../components/ui/Card.jsx';
 import AuthLoadingSpinner from '../../components/ui/AuthLoadingSpinner.jsx';
 import AmenitySelector from '../../components/amenities/AmenitySelector.jsx';
-import { ArrowLeft, Camera, ExternalLink } from 'lucide-react';
+import { Camera, ExternalLink } from 'lucide-react';
 
 export default function AdminLodgePage() {
   const queryClient = useQueryClient();
@@ -140,225 +138,198 @@ export default function AdminLodgePage() {
 
   const allAmenities = allAmenitiesData?.data || [];
 
+  const sectionClass =
+    'rounded-xl border border-[#DCD7CF] bg-white p-5 dark:border-[#40515A] dark:bg-[#1B2A32] sm:p-6';
+  const saving = isSubmitting || saveLodgeMutation.isPending;
+
   return (
-    <div className="max-w-4xl mx-auto space-y-8 font-sans">
-      {/* Header */}
-      <div>
-        <Link
-          to="/admin/lodges"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] transition-colors mb-3"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Lodges Overview
-        </Link>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">Lodge Information</h1>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
-              {primaryLodge
-                ? 'View and update property details, contact info, check-in/out times, and property amenities.'
-                : 'Initialize property details for your lodge.'}
-            </p>
-          </div>
-          {primaryLodge && (
-            <Link to="/admin/lodge/images">
-              <Button type="button" variant="outline" className="sm:self-start inline-flex items-center">
-                <Camera className="w-4 h-4 mr-2" />
-                Manage Property Photos
-              </Button>
-            </Link>
-          )}
+    <div className="mx-auto max-w-3xl pb-28 sm:pb-10">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F3442] dark:text-[#F7F5F0]">Lodge profile</h1>
+          <p className="mt-1 text-sm text-[#38444B] dark:text-[#CDD5D8]">
+            {primaryLodge
+              ? 'What guests see about your lodge. The profile saves with the Save button at the bottom.'
+              : 'Set up your lodge to start adding rooms.'}
+          </p>
         </div>
+        {primaryLodge && (
+          <Link
+            to="/admin/lodge/images"
+            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#DCD7CF] bg-white px-4 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:bg-[#1B2A32] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
+          >
+            <Camera className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Lodge photos
+          </Link>
+        )}
       </div>
 
-      {feedback && (
-        <Alert variant={feedback.type} onClose={() => setFeedback(null)}>
-          {feedback.message}
-        </Alert>
-      )}
+      <div className="space-y-4">
+        {feedback && (
+          <Alert variant={feedback.type} onClose={() => setFeedback(null)}>
+            {feedback.message}
+          </Alert>
+        )}
+        {lodgesError && <Alert variant="danger">{lodgesError.response?.data?.message || lodgesError.message}</Alert>}
+      </div>
 
-      {lodgesError && (
-        <Alert variant="danger">
-          {lodgesError.response?.data?.message || lodgesError.message}
-        </Alert>
-      )}
-
-      {/* Lodge Details Form */}
-      <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            Basic Details &amp; Contact
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-4 space-y-5" noValidate>
+        <section className={sectionClass} aria-labelledby="sec-property">
+          <h2 id="sec-property" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            Property information
           </h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <Input
-              label="Lodge Name *"
-              placeholder="e.g. Pinecrest Mountain Lodge"
-              error={errors.name?.message}
-              {...register('name')}
+          <div className="mt-4 space-y-4">
+            <Input label="Lodge name" placeholder="Name shown on the website" error={errors.name?.message} {...register('name')} />
+            <Textarea
+              label="Description"
+              rows={4}
+              placeholder="A short introduction: location, atmosphere, who it suits"
+              error={errors.description?.message}
+              {...register('description')}
             />
+          </div>
+        </section>
 
+        <section className={sectionClass} aria-labelledby="sec-contact">
+          <h2 id="sec-contact" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            Contact details
+          </h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Input
-              label="Phone Number *"
-              placeholder="e.g. +91 9876543210"
+              label="Phone"
+              type="tel"
+              inputMode="tel"
+              placeholder="+91 98765 43210"
               error={errors.phone?.message}
               {...register('phone')}
             />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <Input
-              label="Email Address *"
+              label="Email"
               type="email"
-              placeholder="e.g. info@pinecrestlodge.com"
+              inputMode="email"
+              placeholder="stay@yourlodge.com"
               error={errors.email?.message}
               {...register('email')}
             />
-
-            <div className="grid grid-cols-2 gap-4">
-              <Input
-                label="Check-In Time *"
-                type="text"
-                placeholder="14:00"
-                error={errors.checkInTime?.message}
-                {...register('checkInTime')}
-              />
-              <Input
-                label="Check-Out Time *"
-                type="text"
-                placeholder="11:00"
-                error={errors.checkOutTime?.message}
-                {...register('checkOutTime')}
-              />
-            </div>
           </div>
+        </section>
 
-          <Textarea
-            label="Lodge Description *"
-            rows={3}
-            placeholder="Describe your lodge location, views, and atmosphere..."
-            error={errors.description?.message}
-            {...register('description')}
-          />
-
-          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pt-4 pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            Address &amp; Location
+        <section className={sectionClass} aria-labelledby="sec-address">
+          <h2 id="sec-address" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            Address and map
           </h2>
-
-          <Input
-            label="Address Line *"
-            placeholder="e.g. 100 Mountain View Trail"
-            error={errors.addressLine?.message}
-            {...register('addressLine')}
-          />
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <Input label="City *" placeholder="Manali" error={errors.city?.message} {...register('city')} />
-            <Input label="State *" placeholder="Himachal Pradesh" error={errors.state?.message} {...register('state')} />
-            <Input label="Country *" placeholder="India" error={errors.country?.message} {...register('country')} />
-            <Input label="Pincode *" placeholder="175131" error={errors.pincode?.message} {...register('pincode')} />
-          </div>
-
-          <div className="space-y-2">
-            <Input
-              label="Google Maps Location Link"
-              type="url"
-              placeholder="Paste your lodge's Google Maps share link"
-              error={errors.googleMapsUrl?.message}
-              {...register('googleMapsUrl')}
-            />
-            <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-              Open Google Maps, find your lodge, click Share, then Copy Link.
-            </p>
-            {primaryLodge?.googleMapsUrl && (
-              <div className="pt-1">
+          <div className="mt-4 space-y-4">
+            <Input label="Street address" placeholder="Building, street, area" error={errors.addressLine?.message} {...register('addressLine')} />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Input label="City" error={errors.city?.message} {...register('city')} />
+              <Input label="State" error={errors.state?.message} {...register('state')} />
+              <Input label="Country" error={errors.country?.message} {...register('country')} />
+              <Input label="Pincode" inputMode="numeric" error={errors.pincode?.message} {...register('pincode')} />
+            </div>
+            <div className="space-y-1.5">
+              <Input
+                label="Google Maps link"
+                type="url"
+                inputMode="url"
+                placeholder="Paste the share link from Google Maps"
+                error={errors.googleMapsUrl?.message}
+                helperText="In Google Maps, find your lodge, choose Share, then Copy link. Guests use this for directions."
+                {...register('googleMapsUrl')}
+              />
+              {primaryLodge?.googleMapsUrl && (
                 <a
                   href={primaryLodge.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline gap-1"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[#B77952] hover:underline dark:text-[#D79B72]"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  Open Saved Location in Google Maps
+                  <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open saved location
                 </a>
+              )}
+            </div>
+            <details className="rounded-lg border border-[#DCD7CF] p-3 dark:border-[#40515A]">
+              <summary className="min-h-8 cursor-pointer text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+                Map coordinates (optional)
+              </summary>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Input label="Latitude" inputMode="decimal" placeholder="For example 9.9312" error={errors.latitude?.message} {...register('latitude')} />
+                <Input label="Longitude" inputMode="decimal" placeholder="For example 76.2673" error={errors.longitude?.message} {...register('longitude')} />
               </div>
-            )}
+            </details>
           </div>
+        </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Latitude (Optional Coordinates)"
-              type="text"
-              placeholder="e.g. 32.2396"
-              error={errors.latitude?.message}
-              {...register('latitude')}
-            />
-            <Input
-              label="Longitude (Optional Coordinates)"
-              type="text"
-              placeholder="e.g. 77.1887"
-              error={errors.longitude?.message}
-              {...register('longitude')}
-            />
-          </div>
-
-          <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] pt-4 pb-2 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            House Rules
+        <section className={sectionClass} aria-labelledby="sec-stay">
+          <h2 id="sec-stay" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            Check-in, check-out and rules
           </h2>
-
-          <Textarea
-            label="House Rules (Optional)"
-            rows={3}
-            placeholder="e.g. Quiet hours after 10 PM. No smoking inside rooms."
-            error={errors.houseRules?.message}
-            {...register('houseRules')}
-          />
-
-          <div className="flex justify-end pt-4">
-            <Button
-              type="submit"
-              variant="primary"
-              isLoading={isSubmitting || saveLodgeMutation.isPending}
-              className="px-8"
-            >
-              {primaryLodge ? 'Save Lodge Information' : 'Create Initial Lodge'}
-            </Button>
+          <div className="mt-4 space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <Input
+                label="Check-in time"
+                placeholder="14:00"
+                helperText="24-hour format, for example 14:00"
+                error={errors.checkInTime?.message}
+                {...register('checkInTime')}
+              />
+              <Input
+                label="Check-out time"
+                placeholder="11:00"
+                helperText="24-hour format, for example 11:00"
+                error={errors.checkOutTime?.message}
+                {...register('checkOutTime')}
+              />
+            </div>
+            <Textarea
+              label="House rules (optional)"
+              rows={3}
+              placeholder="Quiet hours, smoking policy, ID requirements"
+              error={errors.houseRules?.message}
+              {...register('houseRules')}
+            />
           </div>
-        </form>
-      </Card>
+        </section>
 
-      {/* Lodge Property-Wide Amenities Section (Reference Bug Fixed) */}
+        <div
+          className="fixed inset-x-0 bottom-0 z-20 flex justify-end border-t border-[#DCD7CF] bg-white px-4 py-3 dark:border-[#40515A] dark:bg-[#1B2A32] sm:static sm:border-0 sm:bg-transparent sm:p-0 dark:sm:bg-transparent"
+          style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+        >
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-8 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#B77952] dark:text-[#101A20] sm:w-auto"
+          >
+            {saving ? 'Saving...' : primaryLodge ? 'Save lodge profile' : 'Create lodge'}
+          </button>
+        </div>
+      </form>
+
       {primaryLodge && (
-        <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
-          <div>
-            <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-              Property-Wide Amenities
-            </h2>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
-              Select amenities provided property-wide (e.g. Free Parking, High-Speed Wi-Fi, Swimming Pool, Power Backup).
-            </p>
-          </div>
-
-          <AmenitySelector
-            amenities={allAmenities}
-            selectedIds={selectedAmenityIds}
-            onChange={setUserSelectedAmenityIds}
-            disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
-          />
-
-          <div className="flex justify-end pt-2">
-            <Button
-              type="button"
-              variant="primary"
-              onClick={handleSaveAmenities}
-              isLoading={saveAmenitiesMutation.isPending}
+        <section className={`${sectionClass} mt-5`} aria-labelledby="sec-amenities">
+          <h2 id="sec-amenities" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+            Lodge amenities
+          </h2>
+          <p className="mt-1 text-sm text-[#38444B] dark:text-[#CDD5D8]">
+            Facilities available to every guest, such as parking or Wi-Fi. These save separately from the profile above.
+          </p>
+          <div className="mt-4">
+            <AmenitySelector
+              amenities={allAmenities}
+              selectedIds={selectedAmenityIds}
+              onChange={setUserSelectedAmenityIds}
               disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
-              className="px-6 text-xs"
-            >
-              Save Property Amenities
-            </Button>
+            />
           </div>
-        </Card>
+          <div className="mt-5 flex justify-end">
+            <button
+              type="button"
+              onClick={handleSaveAmenities}
+              disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
+              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-6 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#B77952] dark:text-[#101A20] sm:w-auto"
+            >
+              {saveAmenitiesMutation.isPending ? 'Saving...' : 'Save amenities'}
+            </button>
+          </div>
+        </section>
       )}
     </div>
   );

@@ -1,51 +1,34 @@
-export default function ImageOrderControls({
-  index,
-  totalImages,
-  onMoveLeft,
-  onMoveRight,
-  disabled = false,
-}) {
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
+const btn =
+  'inline-flex h-10 w-10 items-center justify-center rounded-lg text-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white';
+
+export default function ImageOrderControls({ index, totalImages, onMoveLeft, onMoveRight, disabled = false }) {
   const isFirst = index === 0;
   const isLast = index === totalImages - 1;
 
   return (
-    <div className="flex items-center gap-1 bg-slate-900/80 backdrop-blur-xs p-1 rounded-xl shadow-md border border-slate-700/50">
+    <div className="flex items-center gap-0.5 rounded-xl bg-navy-dark/85 p-0.5 backdrop-blur-xs">
       <button
         type="button"
         onClick={onMoveLeft}
         disabled={disabled || isFirst}
-        className={`p-1.5 rounded-lg text-white transition-all ${
-          disabled || isFirst
-            ? 'opacity-30 cursor-not-allowed'
-            : 'hover:bg-slate-700 hover:text-purple-300 active:scale-95'
-        }`}
-        title="Move Left"
-        aria-label="Move image left"
+        className={`${btn} ${disabled || isFirst ? 'cursor-not-allowed opacity-30' : 'cursor-pointer hover:bg-white/15'}`}
+        aria-label={`Move photo ${index + 1} earlier`}
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
-        </svg>
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
-
-      <span className="text-[10px] font-mono text-slate-300 px-1 font-semibold">
+      <span className="px-1 text-[11px] font-semibold tabular-nums text-white" aria-hidden="true">
         {index + 1}/{totalImages}
       </span>
-
       <button
         type="button"
         onClick={onMoveRight}
         disabled={disabled || isLast}
-        className={`p-1.5 rounded-lg text-white transition-all ${
-          disabled || isLast
-            ? 'opacity-30 cursor-not-allowed'
-            : 'hover:bg-slate-700 hover:text-purple-300 active:scale-95'
-        }`}
-        title="Move Right"
-        aria-label="Move image right"
+        className={`${btn} ${disabled || isLast ? 'cursor-not-allowed opacity-30' : 'cursor-pointer hover:bg-white/15'}`}
+        aria-label={`Move photo ${index + 1} later`}
       >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-        </svg>
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

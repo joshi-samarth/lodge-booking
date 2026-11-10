@@ -216,7 +216,7 @@ export default function AdminAmenitiesPage() {
             Amenity Catalog Management
           </h1>
           <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
-            Configure global property facilities and in-room amenities with validated Lucide icons.
+            Manage the facilities and room features you can assign to the lodge and its rooms.
           </p>
         </div>
         <Button
@@ -425,11 +425,11 @@ export default function AdminAmenitiesPage() {
             {...register('name')}
           />
 
-          {/* Lucide Icon Picker Grid */}
+          {/* Icon picker grid */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                Choose Lucide Icon *
+                Choose an icon *
               </label>
               <span className="text-[11px] font-mono text-[#B77952] dark:text-[#D79B72]">
                 Selected: {selectedIconId}

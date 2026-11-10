@@ -49,7 +49,7 @@ export default function AccountDropdown({ className = '' }) {
         const currentActive = document.activeElement;
         const currentIndex = Array.from(focusableElements).indexOf(currentActive);
 
-        let nextIndex = 0;
+        let nextIndex;
         if (event.key === 'ArrowDown') {
           nextIndex = currentIndex < focusableElements.length - 1 ? currentIndex + 1 : 0;
         } else {

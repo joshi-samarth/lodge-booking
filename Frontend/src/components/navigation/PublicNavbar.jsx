@@ -1,257 +1,277 @@
-import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Hotel, Menu, X, Calendar, User, LogOut, Shield, LogIn, UserPlus } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { Hotel, Menu, X, LogIn, LogOut, User, CalendarCheck, Shield, UserPlus } from 'lucide-react';
 import ThemeToggle from '../ui/ThemeToggle.jsx';
 import AccountDropdown from './AccountDropdown.jsx';
-import Button from '../ui/Button.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
+import { lodgeApi } from '../../api/lodge.api.js';
+
+const linkBase =
+  'inline-flex min-h-10 items-center border-b-2 px-0.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+const desktopLink = ({ isActive }) =>
+  `${linkBase} ${
+    isActive
+      ? 'border-accent font-semibold text-foreground'
+      : 'border-transparent font-medium text-foreground-secondary hover:text-foreground'
+  }`;
+const drawerItem = (isActive) =>
+  `flex min-h-12 items-center rounded-lg px-3 text-base ${
+    isActive ? 'bg-surface-secondary font-semibold text-foreground' : 'font-medium text-foreground hover:bg-surface-secondary'
+  } focus:outline-none focus-visible:ring-2 focus-visible:ring-accent`;
+const drawerLink = ({ isActive }) => drawerItem(isActive);
 
 export default function PublicNavbar() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpenAt, setDrawerOpenAt] = useState(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, isInitializing, logout } = useAuth();
+  const drawerRef = useRef(null);
+  const toggleRef = useRef(null);
 
-  // Close mobile drawer on route change
+  const { data: lodge } = useQuery({
+    queryKey: ['public-lodge'],
+    queryFn: async () => (await lodgeApi.getAllLodges())?.data?.[0] || null,
+  });
+  const brand = lodge?.name || 'City Lodge';
+
+  // The drawer is open only for the exact location it was opened on, so any navigation closes it
+  const locationKey = `${location.pathname}${location.search}${location.hash}`;
+  const drawerOpen = drawerOpenAt === locationKey;
+  const closeDrawer = () => setDrawerOpenAt(null);
+
+  // Escape closes, background does not scroll while open, focus moves into the drawer
   useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname, location.hash]);
-
-  // Handle Contact navigation with smooth scrolling
-  const handleContactClick = (e) => {
-    e.preventDefault();
-    setMobileMenuOpen(false);
-
-    if (location.pathname === '/') {
-      const contactEl = document.getElementById('contact');
-      if (contactEl) {
-        contactEl.scrollIntoView({ behavior: 'smooth' });
-        window.history.pushState(null, '', '#contact');
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setDrawerOpenAt(null);
+        toggleRef.current?.focus();
       }
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    drawerRef.current?.querySelector('a, button')?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [drawerOpen]);
+
+  const goToContact = (e) => {
+    e.preventDefault();
+    closeDrawer();
+    const scroll = () => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+    if (location.pathname === '/' || document.getElementById('contact')) {
+      scroll();
     } else {
-      navigate('/#contact');
-      setTimeout(() => {
-        const contactEl = document.getElementById('contact');
-        if (contactEl) {
-          contactEl.scrollIntoView({ behavior: 'smooth' });
-        }
-      }, 150);
+      navigate('/');
+      setTimeout(scroll, 250);
     }
   };
 
-  const handleMobileLogout = async () => {
-    setMobileMenuOpen(false);
+  const handleLogout = async () => {
+    closeDrawer();
     await logout();
-    navigate('/login');
+    navigate('/');
   };
 
-  // Determine which single top-level link is active
-  const isContactActive = location.hash === '#contact';
-  const isHomeActive = location.pathname === '/' && !isContactActive;
-  const isRoomsActive = location.pathname.startsWith('/rooms');
-  const isLodgeActive = location.pathname.startsWith('/lodge');
-
-  const getNavLinkClass = (isActive) =>
-    `text-xs tracking-wide whitespace-nowrap transition-colors pb-1 border-b-2 ${
-      isActive
-        ? 'font-bold text-[#1F3442] dark:text-[#F7F5F0] border-[#B77952]'
-        : 'font-medium text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] border-transparent'
-    }`;
-
-  const getMobileNavLinkClass = (isActive) =>
-    `block py-2 text-xs transition-colors rounded-lg px-3 ${
-      isActive
-        ? 'font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640] border-l-3 border-[#B77952]'
-        : 'font-medium text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#F0EBE4]/60 dark:hover:bg-[#243640]/60'
-    }`;
-
   return (
-    <header className="sticky top-0 z-40 bg-white/95 dark:bg-[#1B2A32]/95 backdrop-blur-md border-b border-[#DCD7CF] dark:border-[#40515A] transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        {/* Left: Lodge Logo & Brand */}
-        <Link to="/" className="flex items-center gap-2.5 sm:gap-3 group shrink-0" aria-label="City Lodge Homepage">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] flex items-center justify-center font-bold text-lg shadow-xs transition-colors duration-200 shrink-0">
-            <Hotel className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base sm:text-lg tracking-tight leading-tight block truncate">
-              City Lodge
-            </span>
-            <span className="text-[9px] sm:text-[10px] text-[#B77952] dark:text-[#D79B72] font-semibold uppercase tracking-wider block truncate">
-              Urban Boutique Stays
-            </span>
-          </div>
+    <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-8">
+        <Link
+          to="/"
+          className="flex min-w-0 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label={`${brand} home`}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Hotel className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="truncate text-lg font-bold tracking-tight text-foreground">{brand}</span>
         </Link>
 
-        {/* Center: Simplified Desktop Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-8" aria-label="Main Navigation">
-          <Link to="/" className={getNavLinkClass(isHomeActive)}>
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
+          <NavLink to="/" end className={desktopLink}>
             Home
-          </Link>
-          <Link to="/rooms" className={getNavLinkClass(isRoomsActive)}>
-            Rooms
-          </Link>
-          <Link to="/lodge" className={getNavLinkClass(isLodgeActive)}>
-            The Lodge
-          </Link>
+          </NavLink>
+          <NavLink to="/rooms" className={desktopLink}>
+            Browse rooms
+          </NavLink>
+          {isAuthenticated && (
+            <NavLink to="/my-bookings" className={desktopLink}>
+              My bookings
+            </NavLink>
+          )}
+          <NavLink to="/lodge" className={desktopLink}>
+            About
+          </NavLink>
           <a
             href="#contact"
-            onClick={handleContactClick}
-            className={getNavLinkClass(isContactActive)}
+            onClick={goToContact}
+            className={`${linkBase} border-transparent font-medium text-foreground-secondary hover:text-foreground`}
           >
             Contact
           </a>
         </nav>
 
-        {/* Right: Theme Toggle, Check Availability & Account Dropdown */}
-        <div className="hidden lg:flex items-center gap-3 shrink-0">
+        <div className="hidden shrink-0 items-center gap-3 lg:flex">
           <ThemeToggle />
-
-          <Link to="/rooms">
-            <Button
-              type="button"
-              variant="primary"
-              className="text-xs py-2 px-4 shadow-xs font-semibold whitespace-nowrap"
-            >
-              Check Availability
-            </Button>
+          <Link
+            to="/rooms"
+            className="inline-flex min-h-10 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            Book a room
           </Link>
-
-          <AccountDropdown />
+          {isInitializing ? (
+            <span className="h-9 w-24 rounded-lg bg-surface-secondary" aria-hidden="true" />
+          ) : (
+            <AccountDropdown />
+          )}
         </div>
 
-        {/* Mobile / Tablet Header Controls (< 1024px) */}
-        <div className="lg:hidden flex items-center gap-2 shrink-0">
+        {/* Compact controls below 1024px: account stays one tap away */}
+        <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
           <ThemeToggle />
-
+          {!isInitializing && !isAuthenticated && (
+            <Link
+              to="/login"
+              state={{ from: location }}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            >
+              <LogIn className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden min-[400px]:inline">Sign in</span>
+            </Link>
+          )}
+          {isAuthenticated && (
+            <Link
+              to="/my-bookings"
+              aria-label="My bookings"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+            >
+              {user?.name?.charAt(0).toUpperCase() || <User className="h-4 w-4" aria-hidden="true" />}
+            </Link>
+          )}
           <button
+            ref={toggleRef}
             type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="p-2 text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#B77952]/40 cursor-pointer"
-            aria-expanded={mobileMenuOpen}
-            aria-label="Toggle navigation menu"
+            onClick={() => setDrawerOpenAt(locationKey)}
+            aria-expanded={drawerOpen}
+            aria-controls="mobile-nav-drawer"
+            aria-label="Open menu"
+            className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {/* Mobile / Tablet Dropdown Drawer */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-b border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] px-4 pt-3 pb-6 space-y-4 animate-in slide-in-from-top duration-150">
-          {/* Primary Navigation Links */}
-          <nav className="space-y-1" aria-label="Mobile Navigation">
-            <Link
-              to="/"
-              onClick={() => setMobileMenuOpen(false)}
-              className={getMobileNavLinkClass(isHomeActive)}
-            >
-              Home
-            </Link>
-            <Link
-              to="/rooms"
-              onClick={() => setMobileMenuOpen(false)}
-              className={getMobileNavLinkClass(isRoomsActive)}
-            >
-              Rooms
-            </Link>
-            <Link
-              to="/lodge"
-              onClick={() => setMobileMenuOpen(false)}
-              className={getMobileNavLinkClass(isLodgeActive)}
-            >
-              The Lodge
-            </Link>
-            <a
-              href="#contact"
-              onClick={handleContactClick}
-              className={getMobileNavLinkClass(isContactActive)}
-            >
-              Contact
-            </a>
-          </nav>
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close menu"
+            tabIndex={-1}
+            onClick={closeDrawer}
+            className="absolute inset-0 cursor-default bg-black/50"
+          />
+          <div
+            id="mobile-nav-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="absolute inset-y-0 right-0 flex w-[min(20rem,88vw)] flex-col bg-surface shadow-xl"
+          >
+            <div className="flex h-16 items-center justify-between border-b border-border px-4">
+              <span className="truncate text-base font-bold text-foreground">{brand}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  closeDrawer();
+                  toggleRef.current?.focus();
+                }}
+                aria-label="Close menu"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
 
-          {/* Call to Action */}
-          <div className="pt-2">
-            <Link to="/rooms" onClick={() => setMobileMenuOpen(false)} className="block w-full">
-              <Button type="button" variant="primary" className="w-full text-xs py-2.5 font-semibold">
-                Check Availability
-              </Button>
-            </Link>
-          </div>
+            <nav className="flex-1 space-y-1 overflow-y-auto p-3" aria-label="Mobile">
+              <NavLink to="/" end className={drawerLink}>
+                Home
+              </NavLink>
+              <NavLink to="/rooms" className={drawerLink}>
+                Browse rooms
+              </NavLink>
+              {isAuthenticated && (
+                <NavLink to="/my-bookings" className={drawerLink}>
+                  My bookings
+                </NavLink>
+              )}
+              <NavLink to="/lodge" className={drawerLink}>
+                About
+              </NavLink>
+              <a href="#contact" onClick={goToContact} className={drawerItem(false)}>
+                Contact
+              </a>
+            </nav>
 
-          {/* Account / Authentication Section */}
-          <div className="pt-3 border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60">
-            {isAuthenticated ? (
-              <div className="space-y-2">
-                {/* User identity card */}
-                <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-[#F0EBE4]/60 dark:bg-[#243640]/60">
-                  <div className="w-7 h-7 rounded-full bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-bold text-xs flex items-center justify-center shrink-0">
-                    {user?.name?.charAt(0).toUpperCase() || 'U'}
+            <div
+              className="space-y-2 border-t border-border p-4"
+              style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+            >
+              <Link
+                to="/rooms"
+                className="flex min-h-12 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Book a room
+              </Link>
+              {isAuthenticated ? (
+                <>
+                  <div className="px-1 pt-2">
+                    <p className="truncate text-sm font-semibold text-foreground">{user?.name}</p>
+                    <p className="truncate text-xs text-foreground-secondary">{user?.email}</p>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] truncate">
-                      {user?.name || 'Account'}
-                    </p>
-                    <p className="text-[10px] text-[#38444B]/80 dark:text-[#CDD5D8]/80 truncate">
-                      {user?.email}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <Link
-                    to="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] rounded-lg"
-                  >
-                    <User className="w-4 h-4 text-[#B77952]" />
-                    <span>My Profile</span>
-                  </Link>
-                  <Link
-                    to="/my-bookings"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] rounded-lg"
-                  >
-                    <Calendar className="w-4 h-4 text-[#B77952]" />
-                    <span>My Bookings</span>
+                  <Link to="/profile" className={`${drawerItem(false)} gap-2.5`}>
+                    <User className="h-4 w-4 text-accent" aria-hidden="true" /> Profile
                   </Link>
                   {user?.role === 'ADMIN' && (
-                    <Link
-                      to="/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] rounded-lg"
-                    >
-                      <Shield className="w-4 h-4 text-[#B77952]" />
-                      <span>Admin Portal</span>
+                    <Link to="/admin" className={`${drawerItem(false)} gap-2.5`}>
+                      <Shield className="h-4 w-4 text-accent" aria-hidden="true" /> Admin area
                     </Link>
                   )}
+                  <Link to="/my-bookings" className={`${drawerItem(false)} gap-2.5`}>
+                    <CalendarCheck className="h-4 w-4 text-accent" aria-hidden="true" /> My bookings
+                  </Link>
                   <button
                     type="button"
-                    onClick={handleMobileLogout}
-                    className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-lg cursor-pointer"
+                    onClick={handleLogout}
+                    className={`${drawerItem(false)} w-full cursor-pointer gap-2.5 text-destructive`}
                   >
-                    <LogOut className="w-4 h-4" />
-                    <span>Sign Out</span>
+                    <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
                   </button>
+                </>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to="/login"
+                    state={{ from: location }}
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <LogIn className="h-4 w-4" aria-hidden="true" /> Sign in
+                  </Link>
+                  <Link
+                    to="/register"
+                    state={{ from: location }}
+                    className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border text-sm font-semibold text-foreground hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <UserPlus className="h-4 w-4" aria-hidden="true" /> Register
+                  </Link>
                 </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link to="/login" state={{ from: location }} onClick={() => setMobileMenuOpen(false)}>
-                  <Button type="button" variant="outline" className="w-full text-xs justify-center py-2 flex items-center gap-1.5">
-                    <LogIn className="w-3.5 h-3.5" />
-                    <span>Sign In</span>
-                  </Button>
-                </Link>
-                <Link to="/register" state={{ from: location }} onClick={() => setMobileMenuOpen(false)}>
-                  <Button type="button" variant="secondary" className="w-full text-xs justify-center py-2 flex items-center gap-1.5">
-                    <UserPlus className="w-3.5 h-3.5" />
-                    <span>Register</span>
-                  </Button>
-                </Link>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
       )}

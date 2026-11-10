@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { ImageIcon } from 'lucide-react';
 import ImageCard from './ImageCard.jsx';
 import ConfirmModal from '../ui/ConfirmModal.jsx';
 
@@ -12,21 +13,17 @@ export default function ImageGallery({
 }) {
   const [deletingImage, setDeletingImage] = useState(null);
 
-  // Sort images by sortOrder ascending
-  const sortedImages = useMemo(() => {
-    return [...images].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-  }, [images]);
+  const sortedImages = useMemo(
+    () => [...images].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+    [images]
+  );
 
-  // Handle reorder swap (Move Left / Move Right)
   const handleMove = (currentIndex, targetIndex) => {
     if (targetIndex < 0 || targetIndex >= sortedImages.length || isMutating) return;
-
-    const newArr = [...sortedImages];
-    const [movedItem] = newArr.splice(currentIndex, 1);
-    newArr.splice(targetIndex, 0, movedItem);
-
-    const newOrderedIds = newArr.map((img) => img.id);
-    onReorder(newOrderedIds);
+    const next = [...sortedImages];
+    const [moved] = next.splice(currentIndex, 1);
+    next.splice(targetIndex, 0, moved);
+    onReorder(next.map((img) => img.id));
   };
 
   const handleConfirmDelete = async () => {
@@ -40,46 +37,33 @@ export default function ImageGallery({
 
   if (isLoading) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-xs">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-purple-500 border-t-transparent mb-3" />
-        <p className="text-sm font-semibold text-slate-600">Loading photo gallery...</p>
+      <div className="rounded-xl border border-border bg-surface p-12 text-center" role="status">
+        <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-border border-t-accent motion-reduce:animate-none" aria-hidden="true" />
+        <p className="text-sm font-semibold text-foreground-secondary">Loading photos</p>
       </div>
     );
   }
 
   if (sortedImages.length === 0) {
     return (
-      <div className="bg-white p-12 text-center rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
-        <div className="w-12 h-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center mx-auto">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-            />
-          </svg>
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-10 text-center">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-surface-secondary text-accent">
+          <ImageIcon className="h-6 w-6" aria-hidden="true" />
         </div>
-        <h3 className="text-base font-bold text-slate-800">No Photos Uploaded Yet</h3>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Use the uploader above to add high-quality photos for your gallery.
-        </p>
+        <h3 className="text-base font-bold text-foreground">No photos yet</h3>
+        <p className="mx-auto max-w-sm text-sm text-foreground-secondary">Add photos above. The first one becomes the cover photo.</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between px-1">
-        <h3 className="text-sm font-bold text-slate-900">
-          Saved Gallery Images ({sortedImages.length})
-        </h3>
-        <p className="text-xs text-slate-400">
-          Use arrows to reorder photo display sequence.
-        </p>
+      <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="text-base font-bold text-foreground">Saved photos ({sortedImages.length})</h3>
+        <p className="text-sm text-foreground-secondary">Use the arrows on a photo to change the order guests see.</p>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {sortedImages.map((img, idx) => (
           <ImageCard
             key={img.id}
@@ -93,16 +77,15 @@ export default function ImageGallery({
             isMutating={isMutating}
           />
         ))}
-      </div>
+      </ul>
 
-      {/* Delete Confirmation Dialog */}
       <ConfirmModal
         isOpen={!!deletingImage}
         onClose={() => setDeletingImage(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Gallery Photo"
-        message="Are you sure you want to delete this photo from Cloudinary storage? This action cannot be undone."
-        confirmText="Delete Photo"
+        title="Delete this photo?"
+        message="The photo will be permanently removed and guests will no longer see it. This cannot be undone."
+        confirmText="Delete photo"
         variant="danger"
         isLoading={isMutating}
       />
