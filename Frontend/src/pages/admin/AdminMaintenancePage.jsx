@@ -7,13 +7,14 @@ import { roomApi } from '../../api/room.api.js';
 import { roomBlockApi } from '../../api/roomBlock.api.js';
 import { roomBlockFormSchema } from '../../schemas/roomBlock.schema.js';
 import Button from '../../components/ui/Button.jsx';
+import BlockList from '../../components/admin/BlockList.jsx';
 import Input from '../../components/ui/Input.jsx';
 import Select from '../../components/ui/Select.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
-import { CalendarDays, Wrench, Pencil, Trash2 } from 'lucide-react';
+import { CalendarDays, Wrench } from 'lucide-react';
 
 export default function AdminMaintenancePage() {
   const queryClient = useQueryClient();
@@ -235,11 +236,10 @@ export default function AdminMaintenancePage() {
       <Card className="bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 p-4 text-xs text-amber-950 dark:text-amber-200 space-y-1">
         <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-200 font-serif">
           <CalendarDays className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-          <span>Date Range &amp; Maintenance Rules</span>
+          <span>How maintenance dates work</span>
         </div>
         <p className="text-amber-900 dark:text-amber-300">
-          • Blocks use half-open intervals <code className="font-mono bg-amber-100 dark:bg-amber-900/50 px-1 rounded">[startDate, endDate)</code>.
-          A block from <strong>Oct 10 to Oct 12</strong> blocks nights Oct 10 & Oct 11; checkout is Oct 12.
+          The room cannot be booked from the start date up to, but not including, the end date. A block from <strong>10 Oct to 12 Oct</strong> covers the nights of 10 and 11 Oct, and guests can check in again on 12 Oct.
         </p>
       </Card>
 
@@ -270,53 +270,7 @@ export default function AdminMaintenancePage() {
           </Button>
         </Card>
       ) : (
-        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-white dark:text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold">
-                  <th className="py-3.5 px-4">Start Date (Check-in)</th>
-                  <th className="py-3.5 px-4">End Date (Check-out)</th>
-                  <th className="py-3.5 px-4">Reason / Notes</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DCD7CF] dark:divide-[#40515A] text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                {sortedBlocks.map((block) => {
-                  const start = new Date(block.startDate).toISOString().split('T')[0];
-                  const end = new Date(block.endDate).toISOString().split('T')[0];
-                  return (
-                    <tr key={block.id} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
-                      <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">{start}</td>
-                      <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">{end}</td>
-                      <td className="py-4 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">
-                        {block.reason || <span className="text-[#38444B] dark:text-[#CDD5D8] italic">No reason specified</span>}
-                      </td>
-                      <td className="py-4 px-4 text-right space-x-1">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(block)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
-                          title="Edit Block Dates"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingBlock(block)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
-                          title="Delete Block"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+        <BlockList blocks={sortedBlocks} onEdit={openEditModal} onDelete={setDeletingBlock} />
       )}
 
       {/* Create / Edit Modal */}

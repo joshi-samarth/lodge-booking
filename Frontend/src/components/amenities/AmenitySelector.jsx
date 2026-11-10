@@ -114,7 +114,7 @@ export default function AmenitySelector({
                     <Building2 className="w-2.5 h-2.5" /> Inherited (Lodge)
                   </span>
                 ) : isSelected ? (
-                  <span className="text-[10px] font-semibold text-[#1EAA64] mt-0.5 block">
+                  <span className="text-xs font-semibold text-[#166534] dark:text-[#4ade80] mt-0.5 block">
                     In-Room Feature
                   </span>
                 ) : null}

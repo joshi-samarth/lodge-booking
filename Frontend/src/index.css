@@ -223,3 +223,38 @@ html {
 .dark ::-webkit-scrollbar-thumb:hover {
   background: #B77952;
 }
+
+/* Accessibility baseline: visible keyboard focus where a component has not set its own ring,
+   and no decorative motion for people who ask the OS to reduce it. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Space reserved under the page while a fixed bottom action bar is visible (below lg).
+   A spacer in normal flow extends the scrollable area; padding would not, because
+   html, body and #root have a fixed height. */
+@media (max-width: 1023.98px) {
+  html.has-sticky-bar #root::after {
+    content: '';
+    display: block;
+    height: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* Native dropdown lists follow the theme instead of showing a light popup in dark mode */
+select option {
+  background-color: var(--surface);
+  color: var(--foreground);
+}

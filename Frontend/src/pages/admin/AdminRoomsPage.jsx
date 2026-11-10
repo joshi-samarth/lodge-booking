@@ -1,714 +1,417 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { DoorOpen, Camera, Wrench, Pencil, Trash2, Plus, Users, Search } from 'lucide-react';
 import { roomApi } from '../../api/room.api.js';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { roomTypeApi } from '../../api/roomType.api.js';
-import { amenityApi } from '../../api/amenity.api.js';
-import { roomFormSchema } from '../../schemas/room.schema.js';
-import Button from '../../components/ui/Button.jsx';
-import Input from '../../components/ui/Input.jsx';
-import Select from '../../components/ui/Select.jsx';
-import Textarea from '../../components/ui/Textarea.jsx';
 import Badge from '../../components/ui/Badge.jsx';
-import Modal from '../../components/ui/Modal.jsx';
+import Alert from '../../components/ui/Alert.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
-import Card from '../../components/ui/Card.jsx';
-import AmenitySelector from '../../components/amenities/AmenitySelector.jsx';
-import { Link, useNavigate } from 'react-router-dom';
-import { DoorOpen, Camera, Wrench, Pencil, Trash2, Plus } from 'lucide-react';
+import EmptyState from '../../components/ui/EmptyState.jsx';
+import Skeleton from '../../components/ui/Skeleton.jsx';
+import { formatCurrency } from '../../utils/formatCurrency.js';
+
+const STATUS_LABEL = { ACTIVE: 'Active', MAINTENANCE: 'Maintenance', INACTIVE: 'Inactive' };
+const STATUS_OPTIONS = [
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'INACTIVE', label: 'Inactive' },
+];
+
+const fieldClass =
+  'min-h-11 w-full rounded-lg border border-[#DCD7CF] bg-white px-3 text-base text-[#1F3442] focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:border-[#40515A] dark:bg-[#101A20] dark:text-[#F7F5F0] dark:focus:ring-[#B77952]/40 sm:min-h-10 sm:text-sm';
+const actionLink =
+  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:text-[#F7F5F0] dark:hover:bg-[#243640]';
 
 export default function AdminRoomsPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingRoom, setEditingRoom] = useState(null);
+
   const [deletingRoom, setDeletingRoom] = useState(null);
-  const [feedback, setFeedback] = useState({ type: null, message: '' });
-
-  // Filters state
+  const [feedback, setFeedback] = useState(
+    location.state?.successMessage ? { type: 'success', message: location.state.successMessage } : null
+  );
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTypeFilter, setSelectedTypeFilter] = useState('');
-  const [selectedStatusFilter, setSelectedStatusFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
 
-  // 1. Fetch Lodge info
-  const { data: lodgeData, isLoading: isLodgeLoading } = useQuery({
+  const { data: lodge, isLoading: isLodgeLoading } = useQuery({
     queryKey: ['lodge'],
-    queryFn: async () => {
-      const lodges = await lodgeApi.getAllLodges();
-      return lodges?.data?.[0] || null;
-    },
+    queryFn: async () => (await lodgeApi.getAllLodges())?.data?.[0] || null,
   });
 
-  const lodge = lodgeData;
-
-  // 2. Fetch Room Types for dropdowns/filters
   const { data: roomTypesData } = useQuery({
     queryKey: ['room-types', lodge?.id],
     queryFn: () => roomTypeApi.getRoomTypesByLodge(lodge.id),
-    enabled: !!lodge?.id,
+    enabled: Boolean(lodge?.id),
   });
+  const roomTypes = useMemo(() => roomTypesData?.data || [], [roomTypesData]);
 
-  const roomTypes = roomTypesData?.data || [];
-
-  // 3. Fetch All Amenities for multi-select
-  const { data: amenitiesData } = useQuery({
-    queryKey: ['amenities'],
-    queryFn: () => amenityApi.getAllAmenities(),
-  });
-
-  const amenities = amenitiesData?.data || [];
-
-  // 3b. Fetch Lodge-Wide Amenities for inheritance
-  const { data: lodgeAmenitiesData } = useQuery({
-    queryKey: ['lodge-amenities', lodge?.id],
-    queryFn: () => lodgeApi.getLodgeAmenities(lodge.id),
-    enabled: !!lodge?.id,
-  });
-
-  const inheritedAmenityIds = useMemo(() => {
-    return (lodgeAmenitiesData?.data || []).map((a) => a.id || a.amenityId).filter(Boolean);
-  }, [lodgeAmenitiesData]);
-
-  // 4. Fetch Physical Rooms
   const {
     data: roomsData,
     isLoading: isRoomsLoading,
     isError,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['rooms', lodge?.id],
     queryFn: () => roomApi.getRoomsByLodge(lodge.id),
-    enabled: !!lodge?.id,
+    enabled: Boolean(lodge?.id),
   });
+  const rooms = useMemo(() => roomsData?.data || [], [roomsData]);
 
-  const rooms = roomsData?.data || [];
+  const counts = useMemo(
+    () => ({
+      total: rooms.length,
+      ACTIVE: rooms.filter((r) => r.status === 'ACTIVE').length,
+      MAINTENANCE: rooms.filter((r) => r.status === 'MAINTENANCE').length,
+      INACTIVE: rooms.filter((r) => r.status === 'INACTIVE').length,
+    }),
+    [rooms]
+  );
 
-  // Form Setup
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm({
-    resolver: zodResolver(roomFormSchema),
-    defaultValues: {
-      roomNumber: '',
-      name: '',
-      description: '',
-      roomTypeId: '',
-      pricePerNight: '',
-      maxAdults: 2,
-      maxChildren: 0,
-      maxOccupancy: 2,
-      bedConfiguration: '',
-      floor: '',
-      status: 'ACTIVE',
-      amenityIds: [],
-    },
-  });
-
-  const selectedAmenityIds = watch('amenityIds') || [];
-
-  // Toggle amenity selection
-  const handleAmenityToggle = (amenityId) => {
-    if (selectedAmenityIds.includes(amenityId)) {
-      setValue(
-        'amenityIds',
-        selectedAmenityIds.filter((id) => id !== amenityId),
-        { shouldValidate: true }
-      );
-    } else {
-      setValue('amenityIds', [...selectedAmenityIds, amenityId], { shouldValidate: true });
-    }
-  };
-
-  // Status Change Mutation (quick status update from table/card)
   const statusMutation = useMutation({
     mutationFn: ({ id, status }) => roomApi.updateRoomStatus(id, status),
-    onSuccess: () => {
+    onSuccess: (_data, { status }) => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
-      setFeedback({ type: 'success', message: 'Room status updated successfully.' });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard-rooms'] });
+      setFeedback({ type: 'success', message: `Room status changed to ${STATUS_LABEL[status].toLowerCase()}.` });
     },
     onError: (err) => {
-      const msg = err?.response?.data?.message || 'Failed to update room status.';
-      setFeedback({ type: 'error', message: msg });
+      setFeedback({ type: 'error', message: err?.response?.data?.message || 'The status could not be changed.' });
     },
   });
 
-  // Save (Create/Update) Room Mutation
-  const [isSaving, setIsSaving] = useState(false);
-
-  const handleSaveRoom = async (formData) => {
-    if (!lodge?.id) return;
-    setIsSaving(true);
-    setFeedback({ type: null, message: '' });
-
-    const { amenityIds, ...roomPayload } = formData;
-
-    try {
-      let savedRoom;
-      if (editingRoom) {
-        const res = await roomApi.updateRoom(editingRoom.id, roomPayload);
-        savedRoom = res.data;
-      } else {
-        const res = await roomApi.createRoom(lodge.id, roomPayload);
-        savedRoom = res.data;
-      }
-
-      // Step 2: Assign amenities (save only room-specific, exclude inherited lodge amenities)
-      let amenitySuccess = true;
-      if (savedRoom?.id && amenityIds) {
-        try {
-          const roomSpecificAmenityIds = amenityIds.filter((id) => !inheritedAmenityIds.includes(id));
-          await roomApi.updateRoomAmenities(savedRoom.id, roomSpecificAmenityIds);
-        } catch (amenityErr) {
-          amenitySuccess = false;
-          console.error('Amenity assignment failed:', amenityErr);
-        }
-      }
-
-      queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
-
-      if (amenitySuccess) {
-        setFeedback({
-          type: 'success',
-          message: editingRoom ? 'Room updated successfully!' : 'Room created successfully!',
-        });
-      } else {
-        setFeedback({
-          type: 'error',
-          message: 'Room details saved, but amenity assignment encountered an error.',
-        });
-      }
-
-      closeModal();
-    } catch (err) {
-      const msg = err?.response?.data?.message || 'Failed to save room details.';
-      setFeedback({ type: 'error', message: msg });
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Delete Mutation
   const deleteMutation = useMutation({
     mutationFn: (id) => roomApi.deleteRoom(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['rooms'] });
-      queryClient.invalidateQueries({ queryKey: ['admin-rooms'] });
-      setFeedback({ type: 'success', message: 'Room deleted successfully.' });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard-rooms'] });
+      setFeedback({ type: 'success', message: 'Room deleted.' });
       setDeletingRoom(null);
     },
     onError: (err) => {
-      const msg = err?.response?.data?.message || 'Failed to delete room.';
-      setFeedback({ type: 'error', message: msg });
+      setFeedback({ type: 'error', message: err?.response?.data?.message || 'The room could not be deleted.' });
       setDeletingRoom(null);
     },
   });
 
-  const openCreateModal = () => {
-    setEditingRoom(null);
-    reset({
-      roomNumber: '',
-      name: '',
-      description: '',
-      roomTypeId: roomTypes[0]?.id || '',
-      pricePerNight: '',
-      maxAdults: 2,
-      maxChildren: 0,
-      maxOccupancy: 2,
-      bedConfiguration: '1 King Bed',
-      floor: 1,
-      status: 'ACTIVE',
-      amenityIds: [...inheritedAmenityIds],
-    });
-    setIsModalOpen(true);
-  };
-
-  const openEditModal = async (room) => {
-    setEditingRoom(room);
-    setIsModalOpen(true);
-
-    let currentAmenityIds;
-    try {
-      const res = await roomApi.getRoomAmenities(room.id);
-      currentAmenityIds = (res.data || []).map((a) => a.id || a.amenityId);
-    } catch {
-      currentAmenityIds = (room.roomAmenities || []).map((ra) => ra.amenityId || ra.amenity?.id);
-    }
-
-    const mergedAmenityIds = Array.from(new Set([...currentAmenityIds, ...inheritedAmenityIds]));
-
-    reset({
-      roomNumber: room.roomNumber || '',
-      name: room.name || '',
-      description: room.description || '',
-      roomTypeId: room.roomTypeId || '',
-      pricePerNight: room.pricePerNight || '',
-      maxAdults: room.maxAdults ?? 2,
-      maxChildren: room.maxChildren ?? 0,
-      maxOccupancy: room.maxOccupancy ?? 2,
-      bedConfiguration: room.bedConfiguration || '',
-      floor: room.floor ?? '',
-      status: room.status || 'ACTIVE',
-      amenityIds: mergedAmenityIds,
-    });
-  };
-
-  const closeModal = () => {
-    setIsModalOpen(false);
-    setEditingRoom(null);
-  };
-
-  // Filtered rooms list
   const filteredRooms = useMemo(() => {
-    const rawRooms = roomsData?.data || [];
-    return rawRooms.filter((room) => {
-      const matchesSearch =
-        !searchQuery.trim() ||
-        room.roomNumber?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        room.name?.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesType = !selectedTypeFilter || room.roomTypeId === selectedTypeFilter;
-      const matchesStatus = !selectedStatusFilter || room.status === selectedStatusFilter;
-
-      return matchesSearch && matchesType && matchesStatus;
+    const q = searchQuery.trim().toLowerCase();
+    return rooms.filter((room) => {
+      const matchesSearch = !q || room.roomNumber?.toLowerCase().includes(q) || room.name?.toLowerCase().includes(q);
+      return (
+        matchesSearch &&
+        (!typeFilter || room.roomTypeId === typeFilter) &&
+        (!statusFilter || room.status === statusFilter)
+      );
     });
-  }, [roomsData, searchQuery, selectedTypeFilter, selectedStatusFilter]);
+  }, [rooms, searchQuery, typeFilter, statusFilter]);
+
+  const typeName = (room) => roomTypes.find((rt) => rt.id === room.roomTypeId)?.name || room.roomType?.name || 'No type';
+  const hasFilters = Boolean(searchQuery || typeFilter || statusFilter);
 
   if (isLodgeLoading) {
     return (
-      <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
-        <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
-        <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading lodge settings...</p>
-      </Card>
+      <div className="mx-auto max-w-7xl space-y-4" aria-busy="true">
+        <Skeleton variant="rect" className="h-16" />
+        <Skeleton variant="rect" className="h-64" />
+      </div>
     );
   }
 
   if (!lodge) {
     return (
-      <Card className="p-8 border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 space-y-4 text-center max-w-xl mx-auto bg-amber-50 dark:bg-amber-950/40">
-        <div className="w-12 h-12 bg-amber-100 dark:bg-amber-900/60 rounded-full flex items-center justify-center mx-auto text-amber-700 dark:text-amber-300 font-bold text-xl">
-          !
-        </div>
-        <h2 className="font-serif text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">Lodge Setup Required</h2>
-        <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-          You must create or configure your lodge profile before managing physical rooms.
-        </p>
-        <Link to="/admin/lodge">
-          <Button type="button" variant="primary" className="mt-2">
-            Configure Lodge First
-          </Button>
-        </Link>
-      </Card>
+      <div className="mx-auto max-w-xl">
+        <EmptyState
+          title="Set up your lodge first"
+          description="Create the lodge profile before adding rooms."
+          actionLabel="Go to lodge profile"
+          actionTo="/admin/lodge"
+        />
+      </div>
     );
   }
 
+  const statusControl = (room) => (
+    <select
+      aria-label={`Change status of room ${room.roomNumber}`}
+      value={room.status}
+      disabled={statusMutation.isPending}
+      onChange={(e) => statusMutation.mutate({ id: room.id, status: e.target.value })}
+      className="min-h-10 cursor-pointer rounded-lg border border-[#DCD7CF] bg-white px-2 text-sm text-[#1F3442] focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:border-[#40515A] dark:bg-[#101A20] dark:text-[#F7F5F0]"
+    >
+      {STATUS_OPTIONS.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="mx-auto max-w-7xl space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Physical Room Inventory</h1>
-          <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
-            Manage physical rooms, operational status, nightly pricing, and assigned amenities.
+          <h1 className="text-2xl font-bold tracking-tight text-[#1F3442] dark:text-[#F7F5F0]">Rooms</h1>
+          <p className="mt-1 text-sm text-[#38444B] dark:text-[#CDD5D8]">
+            Add rooms, set prices and capacity, and control which rooms guests can book.
           </p>
         </div>
-        <Button type="button" variant="primary" onClick={() => navigate('/admin/rooms/new')} className="sm:self-start inline-flex items-center gap-1.5">
-          <Plus className="w-4 h-4" />
-          Add Physical Room
-        </Button>
+        <button
+          type="button"
+          onClick={() => navigate('/admin/rooms/new')}
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-[#B77952] dark:text-[#101A20]"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add room
+        </button>
       </div>
 
-      {/* Feedback Messages */}
-      {feedback.message && (
-        <div
-          className={`p-4 rounded-xl text-xs font-medium flex items-center justify-between ${feedback.type === 'success'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-            }`}
-        >
-          <span>{feedback.message}</span>
-          <button
-            type="button"
-            onClick={() => setFeedback({ type: null, message: '' })}
-            className="text-xs opacity-70 hover:opacity-100"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
+      {feedback && <Alert type={feedback.type} message={feedback.message} onClose={() => setFeedback(null)} />}
 
-      {/* Filter Bar */}
-      <Card className="p-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="w-full md:w-72">
-          <Input
-            placeholder="Search by room # or name..."
+      {/* Status summary doubles as a quick filter */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4" role="group" aria-label="Filter rooms by status">
+        {[
+          { key: '', label: 'All rooms', value: counts.total },
+          { key: 'ACTIVE', label: 'Active', value: counts.ACTIVE },
+          { key: 'MAINTENANCE', label: 'Maintenance', value: counts.MAINTENANCE },
+          { key: 'INACTIVE', label: 'Inactive', value: counts.INACTIVE },
+        ].map((item) => {
+          const on = statusFilter === item.key;
+          return (
+            <button
+              key={item.label}
+              type="button"
+              aria-pressed={on}
+              onClick={() => setStatusFilter(item.key)}
+              className={`cursor-pointer rounded-xl border p-4 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] ${
+                on
+                  ? 'border-[#1F3442] bg-white dark:border-[#B77952] dark:bg-[#243640]'
+                  : 'border-[#DCD7CF] bg-white hover:bg-[#FAF8F4] dark:border-[#40515A] dark:bg-[#1B2A32] dark:hover:bg-[#243640]'
+              }`}
+            >
+              <span className="block text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">{item.value}</span>
+              <span className="text-sm text-[#38444B] dark:text-[#CDD5D8]">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#38444B]/60 dark:text-[#CDD5D8]/60" aria-hidden="true" />
+          <input
+            type="search"
+            aria-label="Search rooms by number or name"
+            placeholder="Search by room number or name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            className={`${fieldClass} pl-9`}
           />
         </div>
+        <select
+          aria-label="Filter by room type"
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value)}
+          className={`${fieldClass} cursor-pointer`}
+        >
+          <option value="">All room types</option>
+          {roomTypes.map((rt) => (
+            <option key={rt.id} value={rt.id}>
+              {rt.name}
+            </option>
+          ))}
+        </select>
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchQuery('');
+              setTypeFilter('');
+              setStatusFilter('');
+            }}
+            className="min-h-11 cursor-pointer px-3 text-sm font-semibold text-[#B77952] hover:underline dark:text-[#D79B72] sm:min-h-10"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-          <div className="w-full sm:w-48">
-            <Select
-              value={selectedTypeFilter}
-              onChange={(e) => setSelectedTypeFilter(e.target.value)}
-              options={[
-                { value: '', label: 'All Room Types' },
-                ...roomTypes.map((rt) => ({ value: rt.id, label: rt.name })),
-              ]}
-            />
-          </div>
-
-          <div className="w-full sm:w-44">
-            <Select
-              value={selectedStatusFilter}
-              onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              options={[
-                { value: '', label: 'All Statuses' },
-                { value: 'ACTIVE', label: 'ACTIVE' },
-                { value: 'MAINTENANCE', label: 'MAINTENANCE' },
-                { value: 'INACTIVE', label: 'INACTIVE' },
-              ]}
-            />
-          </div>
-
-          {(searchQuery || selectedTypeFilter || selectedStatusFilter) && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setSelectedTypeFilter('');
-                setSelectedStatusFilter('');
-              }}
-              className="text-xs text-[#B77952] dark:text-[#D79B72] font-semibold hover:underline px-2 cursor-pointer"
-            >
-              Reset Filters
-            </button>
-          )}
-        </div>
-      </Card>
-
-      {/* Main Rooms Table/List */}
       {isRoomsLoading ? (
-        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32]">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-[#B77952] border-t-transparent mb-3" />
-          <p className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8]">Loading rooms list...</p>
-        </Card>
+        <div className="space-y-3" aria-busy="true">
+          <Skeleton variant="rect" className="h-24" />
+          <Skeleton variant="rect" className="h-24" />
+          <Skeleton variant="rect" className="h-24" />
+        </div>
       ) : isError ? (
-        <Card className="p-6 border-rose-200 dark:border-rose-900/60 text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40">
-          <h3 className="font-bold text-base mb-1">Error Loading Rooms</h3>
-          <p className="text-xs">{error?.response?.data?.message || 'Could not fetch rooms inventory.'}</p>
-        </Card>
+        <EmptyState
+          title="Rooms could not be loaded"
+          description={error?.response?.data?.message || 'Check your connection and try again.'}
+          actionLabel="Try again"
+          onAction={() => refetch()}
+        />
       ) : filteredRooms.length === 0 ? (
-        <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
-            <DoorOpen className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
-          </div>
-          <div>
-            <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-              {rooms.length === 0 ? 'No Physical Rooms Added Yet' : 'No Rooms Match Filters'}
-            </h3>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto mt-1">
-              {rooms.length === 0
-                ? 'Click "Add Physical Room" to add rooms 101, 102, etc. to your lodge inventory.'
-                : 'Try adjusting your search term or filter criteria.'}
-            </p>
-          </div>
-          {rooms.length === 0 && (
-            <Button type="button" variant="primary" onClick={() => navigate('/admin/rooms/new')}>
-              Add First Room
-            </Button>
-          )}
-        </Card>
+        <EmptyState
+          icon={<DoorOpen className="h-6 w-6" />}
+          title={rooms.length === 0 ? 'No rooms yet' : 'No rooms match these filters'}
+          description={
+            rooms.length === 0
+              ? 'Add your first room so guests can start booking.'
+              : 'Try a different search or clear the filters.'
+          }
+          actionLabel={rooms.length === 0 ? 'Add room' : undefined}
+          onAction={rooms.length === 0 ? () => navigate('/admin/rooms/new') : undefined}
+        />
       ) : (
-        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+        <>
+          {/* Desktop table */}
+          <div className="hidden overflow-hidden rounded-xl border border-[#DCD7CF] bg-white dark:border-[#40515A] dark:bg-[#1B2A32] md:block">
+            <table className="w-full border-collapse text-left">
+              <caption className="sr-only">Rooms</caption>
               <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-white dark:text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold">
-                  <th className="py-3.5 px-4">Room #</th>
-                  <th className="py-3.5 px-4">Name & Category</th>
-                  <th className="py-3.5 px-4">Price / Night</th>
-                  <th className="py-3.5 px-4">Capacity</th>
-                  <th className="py-3.5 px-4">Floor</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
+                <tr className="bg-[#F0EBE4] text-xs font-semibold uppercase tracking-wider text-[#38444B] dark:bg-[#243640] dark:text-[#CDD5D8]">
+                  <th scope="col" className="px-4 py-3">Room</th>
+                  <th scope="col" className="px-4 py-3">Type</th>
+                  <th scope="col" className="px-4 py-3">Price / night</th>
+                  <th scope="col" className="px-4 py-3">Guests</th>
+                  <th scope="col" className="px-4 py-3">Status</th>
+                  <th scope="col" className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCD7CF] dark:divide-[#40515A] text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                {filteredRooms.map((room) => {
-                  const roomType = roomTypes.find((rt) => rt.id === room.roomTypeId) || room.roomType;
-                  return (
-                    <tr key={room.id} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
-                      <td className="py-4 px-4 font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                        <span className="inline-block px-2.5 py-1 bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] rounded-md font-mono text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                          {room.roomNumber}
-                        </span>
-                      </td>
-                      <td className="py-4 px-4">
-                        <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{room.name}</p>
-                        <p className="text-xs text-[#B77952] dark:text-[#D79B72] font-medium">
-                          {roomType ? roomType.name : 'Unassigned Category'}
-                        </p>
-                      </td>
-                      <td className="py-4 px-4 font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">
-                        ₹{Number(room.pricePerNight).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-4 px-4">
-                        <p className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">{room.maxOccupancy} Guests</p>
-                        <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
-                          {room.maxAdults} Adults, {room.maxChildren} Children
-                        </p>
-                      </td>
-                      <td className="py-4 px-4 text-[#38444B] dark:text-[#CDD5D8]">
-                        {room.floor !== null && room.floor !== undefined ? `Floor ${room.floor}` : 'N/A'}
-                      </td>
-                      <td className="py-4 px-4">
-                        <div className="flex items-center gap-2">
-                          <Badge
-                            variant={
-                              room.status === 'ACTIVE'
-                                ? 'success'
-                                : room.status === 'MAINTENANCE'
-                                  ? 'warning'
-                                  : 'neutral'
-                            }
-                          >
-                            {room.status}
-                          </Badge>
-                          <select
-                            value={room.status}
-                            onChange={(e) =>
-                              statusMutation.mutate({ id: room.id, status: e.target.value })
-                            }
-                            className="text-[10px] font-medium border border-[#DCD7CF] dark:border-[#40515A] rounded px-1.5 py-0.5 bg-white dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] focus:outline-none"
-                            title="Quick Status Change"
-                          >
-                            <option value="ACTIVE">ACTIVE</option>
-                            <option value="MAINTENANCE">MAINTENANCE</option>
-                            <option value="INACTIVE">INACTIVE</option>
-                          </select>
-                        </div>
-                      </td>
-                      <td className="py-4 px-4 text-right space-x-1">
+              <tbody className="divide-y divide-[#DCD7CF] text-sm text-[#1F3442] dark:divide-[#40515A] dark:text-[#F7F5F0]">
+                {filteredRooms.map((room) => (
+                  <tr key={room.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640]/50">
+                    <td className="px-4 py-3">
+                      <p className="font-semibold">{room.name}</p>
+                      <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+                        Room {room.roomNumber}
+                        {room.floor !== null && room.floor !== undefined ? ` · Floor ${room.floor}` : ''}
+                      </p>
+                    </td>
+                    <td className="px-4 py-3 text-[#38444B] dark:text-[#CDD5D8]">{typeName(room)}</td>
+                    <td className="px-4 py-3 font-semibold">{formatCurrency(room.pricePerNight)}</td>
+                    <td className="px-4 py-3">{room.maxOccupancy}</td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <Badge status={room.status}>{STATUS_LABEL[room.status] || room.status}</Badge>
+                        {statusControl(room)}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-1.5">
+                        <Link to={`/admin/rooms/${room.id}/edit`} className={actionLink}>
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+                        </Link>
                         <Link
                           to={`/admin/rooms/${room.id}/images`}
-                          className="inline-block p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors"
-                          title="Manage Room Photos"
+                          className={actionLink}
+                          aria-label={`Photos for room ${room.roomNumber}`}
                         >
-                          <Camera className="w-3.5 h-3.5" />
+                          <Camera className="h-3.5 w-3.5" aria-hidden="true" /> Photos
                         </Link>
                         <Link
                           to={`/admin/rooms/${room.id}/maintenance`}
-                          className="inline-block p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors"
-                          title="Manage Room Maintenance"
+                          className={actionLink}
+                          aria-label={`Maintenance for room ${room.roomNumber}`}
                         >
-                          <Wrench className="w-3.5 h-3.5" />
+                          <Wrench className="h-3.5 w-3.5" aria-hidden="true" /> Maintenance
                         </Link>
                         <button
                           type="button"
-                          onClick={() => openEditModal(room)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
-                          title="Edit Details & Amenities"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => setDeletingRoom(room)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
-                          title="Delete Room"
+                          aria-label={`Delete room ${room.roomNumber}`}
+                          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg text-[#38444B] hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:text-[#CDD5D8] dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        </Card>
+
+          {/* Mobile cards */}
+          <ul className="space-y-3 md:hidden">
+            {filteredRooms.map((room) => (
+              <li
+                key={room.id}
+                className="space-y-3 rounded-xl border border-[#DCD7CF] bg-white p-4 dark:border-[#40515A] dark:bg-[#1B2A32]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-[#B77952] dark:text-[#D79B72]">
+                      Room {room.roomNumber} · {typeName(room)}
+                    </p>
+                    <h2 className="mt-0.5 truncate text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">{room.name}</h2>
+                  </div>
+                  <Badge status={room.status}>{STATUS_LABEL[room.status] || room.status}</Badge>
+                </div>
+                <div className="flex items-center justify-between text-sm text-[#38444B] dark:text-[#CDD5D8]">
+                  <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                    {formatCurrency(room.pricePerNight)} <span className="font-normal">/ night</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-4 w-4" aria-hidden="true" /> {room.maxOccupancy} guests
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label htmlFor={`status-${room.id}`} className="text-sm text-[#38444B] dark:text-[#CDD5D8]">
+                    Status
+                  </label>
+                  <select
+                    id={`status-${room.id}`}
+                    value={room.status}
+                    disabled={statusMutation.isPending}
+                    onChange={(e) => statusMutation.mutate({ id: room.id, status: e.target.value })}
+                    className={`${fieldClass} flex-1 cursor-pointer`}
+                  >
+                    {STATUS_OPTIONS.map((o) => (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    to={`/admin/rooms/${room.id}/edit`}
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] text-sm font-semibold text-white dark:bg-[#B77952] dark:text-[#101A20]"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
+                  </Link>
+                  <Link to={`/admin/rooms/${room.id}/images`} className={`${actionLink} min-h-11 justify-center`}>
+                    <Camera className="h-4 w-4" aria-hidden="true" /> Photos
+                  </Link>
+                  <Link to={`/admin/rooms/${room.id}/maintenance`} className={`${actionLink} min-h-11 justify-center`}>
+                    <Wrench className="h-4 w-4" aria-hidden="true" /> Maintenance
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setDeletingRoom(room)}
+                    className={`${actionLink} min-h-11 cursor-pointer justify-center text-rose-700 dark:text-rose-300`}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
-      {/* Create / Edit Room Modal grouped into 5 required sections */}
-      <Modal
-        isOpen={isModalOpen}
-        onClose={closeModal}
-        title={editingRoom ? `Edit Room ${editingRoom.roomNumber}` : 'Add Physical Room'}
-      >
-        <form onSubmit={handleSubmit(handleSaveRoom)} className="space-y-6">
-          {/* Section 1: Basic Information */}
-          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
-            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
-              1. Basic Information
-            </legend>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input
-                label="Room Number *"
-                placeholder="e.g. 101, 102, A-1"
-                error={errors.roomNumber?.message}
-                {...register('roomNumber')}
-              />
-
-              <Input
-                label="Room Name *"
-                placeholder="e.g. Deluxe Garden Room 101"
-                error={errors.name?.message}
-                {...register('name')}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Select
-                label="Room Category / Type *"
-                error={errors.roomTypeId?.message}
-                options={[
-                  { value: '', label: '-- Select Room Category --' },
-                  ...roomTypes.map((rt) => ({ value: rt.id, label: rt.name })),
-                ]}
-                {...register('roomTypeId')}
-              />
-
-              <Input
-                label="Floor Level"
-                type="number"
-                placeholder="e.g. 1"
-                error={errors.floor?.message}
-                {...register('floor')}
-              />
-            </div>
-
-            <Textarea
-              label="Room Description"
-              placeholder="Detailed description of room views, balcony, furnishings, etc."
-              rows={2}
-              error={errors.description?.message}
-              {...register('description')}
-            />
-          </fieldset>
-
-          {/* Section 2: Pricing */}
-          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
-            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
-              2. Pricing
-            </legend>
-            <Input
-              label="Nightly Price (₹ INR) *"
-              type="number"
-              step="0.01"
-              placeholder="e.g. 3500"
-              error={errors.pricePerNight?.message}
-              {...register('pricePerNight')}
-            />
-          </fieldset>
-
-          {/* Section 3: Occupancy */}
-          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
-            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
-              3. Occupancy Capacity
-            </legend>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <Input
-                label="Max Adults *"
-                type="number"
-                error={errors.maxAdults?.message}
-                {...register('maxAdults')}
-              />
-
-              <Input
-                label="Max Children *"
-                type="number"
-                error={errors.maxChildren?.message}
-                {...register('maxChildren')}
-              />
-
-              <Input
-                label="Total Max Guests *"
-                type="number"
-                error={errors.maxOccupancy?.message}
-                {...register('maxOccupancy')}
-              />
-            </div>
-          </fieldset>
-
-          {/* Section 4: Room Features & Amenities */}
-          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
-            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
-              4. Room Features & Amenities
-            </legend>
-            <Input
-              label="Bed Configuration"
-              placeholder="e.g. 1 King Bed or 2 Twin Beds"
-              error={errors.bedConfiguration?.message}
-              {...register('bedConfiguration')}
-            />
-
-            <div>
-              <label className="block text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider mb-1.5">
-                Room &amp; Property Amenities
-              </label>
-              <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mb-3">
-                Lodge-wide amenities are inherited automatically. Select any additional in-room amenities.
-              </p>
-              <AmenitySelector
-                amenities={amenities}
-                selectedIds={selectedAmenityIds}
-                inheritedIds={inheritedAmenityIds}
-                onChange={(ids) => setValue('amenityIds', ids, { shouldValidate: true })}
-                gridCols="grid-cols-1 sm:grid-cols-2 md:grid-cols-3"
-              />
-            </div>
-          </fieldset>
-
-          {/* Section 5: Status */}
-          <fieldset className="p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] space-y-4">
-            <legend className="px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#B77952] dark:text-[#C7B6A0] bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] rounded-md">
-              5. Operational Status
-            </legend>
-            <Select
-              label="Room Status *"
-              error={errors.status?.message}
-              options={[
-                { value: 'ACTIVE', label: 'ACTIVE (Operational & Visible)' },
-                { value: 'MAINTENANCE', label: 'MAINTENANCE (Blocked)' },
-                { value: 'INACTIVE', label: 'INACTIVE (Hidden)' },
-              ]}
-              {...register('status')}
-            />
-          </fieldset>
-
-          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF] dark:border-[#40515A]">
-            <Button type="button" variant="secondary" onClick={closeModal}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" isLoading={isSaving}>
-              {editingRoom ? 'Save Room Changes' : 'Create Room'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Delete Confirmation Modal */}
       <ConfirmModal
-        isOpen={!!deletingRoom}
+        isOpen={Boolean(deletingRoom)}
         onClose={() => setDeletingRoom(null)}
         onConfirm={() => deleteMutation.mutate(deletingRoom.id)}
-        title="Delete Room"
-        message={`Are you sure you want to delete room "${deletingRoom?.roomNumber} - ${deletingRoom?.name}"? This action cannot be undone.`}
-        confirmText="Delete Room"
-        variant="danger"
+        title={`Delete room ${deletingRoom?.roomNumber || ''}?`}
+        message="The room will be removed from your inventory. Rooms with bookings may not be deletable; set them to inactive instead."
+        confirmText="Delete room"
         isLoading={deleteMutation.isPending}
       />
     </div>
   );
 }
-

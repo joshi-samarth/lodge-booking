@@ -133,6 +133,7 @@ export default function App() {
                           <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
                           <Route path="/admin/rooms" element={<AdminRoomsPage />} />
                           <Route path="/admin/rooms/new" element={<AdminRoomCreatePage />} />
+                          <Route path="/admin/rooms/:roomId/edit" element={<AdminRoomCreatePage />} />
                           <Route path="/admin/rooms/:roomId/images" element={<AdminRoomImagesPage />} />
                           <Route path="/admin/rooms/:roomId/maintenance" element={<AdminRoomMaintenancePage />} />
                           <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />

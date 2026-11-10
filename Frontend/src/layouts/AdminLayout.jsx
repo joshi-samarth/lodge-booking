@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { NavLink, Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
+import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
-import Button from '../components/ui/Button.jsx';
 import ThemeToggle from '../components/ui/ThemeToggle.jsx';
+import SessionExpiredBanner from '../components/navigation/SessionExpiredBanner.jsx';
 import {
   LayoutDashboard,
   BarChart3,
@@ -10,6 +10,7 @@ import {
   Key,
   CalendarCheck,
   Building2,
+  Images,
   Tags,
   DoorOpen,
   Sparkles,
@@ -20,22 +21,143 @@ import {
   Menu,
   X,
   Hotel,
-  UserCheck,
+  UserCog,
+  ExternalLink,
 } from 'lucide-react';
+
+/**
+ * Each entry maps to one real page. `match` decides when the entry is highlighted, so
+ * nested pages (for example a single room's photos) keep their section active.
+ */
+const NAV_GROUPS = [
+  {
+    label: null,
+    items: [{ label: 'Overview', to: '/admin', Icon: LayoutDashboard, match: (p) => p === '/admin' }],
+  },
+  {
+    label: 'Bookings',
+    items: [
+      { label: 'Reservations', to: '/admin/bookings', Icon: CalendarCheck, match: (p) => p.startsWith('/admin/bookings') },
+      { label: 'Guest stays', to: '/admin/stays', Icon: Key, match: (p) => p.startsWith('/admin/stays') },
+    ],
+  },
+  {
+    label: 'Lodge',
+    items: [
+      {
+        label: 'Lodge profile',
+        to: '/admin/lodge',
+        Icon: Building2,
+        match: (p) => p === '/admin/lodge' || p.startsWith('/admin/lodges'),
+      },
+      { label: 'Photos', to: '/admin/lodge/images', Icon: Images, match: (p) => p.startsWith('/admin/lodge/images') },
+      { label: 'Amenities', to: '/admin/amenities', Icon: Sparkles, match: (p) => p.startsWith('/admin/amenities') },
+    ],
+  },
+  {
+    label: 'Rooms',
+    items: [
+      { label: 'Rooms', to: '/admin/rooms', Icon: DoorOpen, match: (p) => p.startsWith('/admin/rooms') },
+      { label: 'Room types', to: '/admin/room-types', Icon: Tags, match: (p) => p.startsWith('/admin/room-types') },
+      { label: 'Maintenance', to: '/admin/maintenance', Icon: Wrench, match: (p) => p.startsWith('/admin/maintenance') },
+    ],
+  },
+  {
+    label: 'Policies',
+    items: [
+      {
+        label: 'Cancellation policy',
+        to: '/admin/cancellation-rules',
+        Icon: ShieldCheck,
+        match: (p) => p.startsWith('/admin/cancellation-rules'),
+      },
+    ],
+  },
+  {
+    label: 'Insights',
+    items: [
+      { label: 'Analytics', to: '/admin/analytics', Icon: BarChart3, match: (p) => p.startsWith('/admin/analytics') },
+      { label: 'Reports', to: '/admin/reports', Icon: FileSpreadsheet, match: (p) => p.startsWith('/admin/reports') },
+    ],
+  },
+];
+
+const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+function NavList({ pathname, onNavigate }) {
+  return (
+    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin">
+      {NAV_GROUPS.map((group, gi) => (
+        <div key={group.label || gi}>
+          {group.label && (
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#C7B6A0]/80">
+              {group.label}
+            </p>
+          )}
+          <ul className="space-y-0.5">
+            {group.items.map(({ label, to, Icon, match }) => {
+              const active = match(pathname);
+              return (
+                <li key={to}>
+                  <Link
+                    to={to}
+                    onClick={onNavigate}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors md:min-h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72] ${
+                      active
+                        ? 'bg-[#2B3D47] font-semibold text-white'
+                        : 'font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white'
+                    }`}
+                  >
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#D79B72]' : 'text-[#C7B6A0]'}`} aria-hidden="true" />
+                    {label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpenAt, setDrawerOpenAt] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const mainContentRef = useRef(null);
+  const drawerRef = useRef(null);
+  const toggleRef = useRef(null);
+
+  const pathname = location.pathname;
+  const drawerOpen = drawerOpenAt === pathname;
+  const closeDrawer = () => setDrawerOpenAt(null);
+  const currentTitle = ALL_ITEMS.find((i) => i.match(pathname))?.label || 'Admin';
 
   useEffect(() => {
-    if (mainContentRef.current) {
-      mainContentRef.current.scrollTo({ top: 0, left: 0, behavior: 'instant' });
-    }
-  }, [location.pathname]);
+    mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        setDrawerOpenAt(null);
+        toggleRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    drawerRef.current?.querySelector('a, button')?.focus();
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [drawerOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -49,169 +171,134 @@ export default function AdminLayout() {
     }
   };
 
-  const navItems = [
-    { label: 'Dashboard', path: '/admin', Icon: LayoutDashboard, exact: true },
-    { label: 'Analytics', path: '/admin/analytics', Icon: BarChart3 },
-    { label: 'Reports', path: '/admin/reports', Icon: FileSpreadsheet },
-    { label: 'Guest Stays', path: '/admin/stays', Icon: Key },
-    { label: 'Reservations', path: '/admin/bookings', Icon: CalendarCheck },
-    { label: 'Lodges', path: '/admin/lodges', Icon: Building2 },
-    { label: 'Room Types', path: '/admin/room-types', Icon: Tags },
-    { label: 'Physical Rooms', path: '/admin/rooms', Icon: DoorOpen },
-    { label: 'Amenities', path: '/admin/amenities', Icon: Sparkles },
-    { label: 'Maintenance', path: '/admin/maintenance', Icon: Wrench },
-    { label: 'Cancellation Policy', path: '/admin/cancellation-rules', Icon: ShieldCheck },
-    { label: 'Admin Profile', path: '/admin/profile', Icon: UserCheck },
-  ];
+  const renderAccountBlock = (onNavigate) => (
+    <div className="shrink-0 space-y-1 border-t border-[#2B3D47] p-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+      <Link
+        to="/"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+      >
+        <ExternalLink className="h-4 w-4 text-[#C7B6A0]" aria-hidden="true" /> View website
+      </Link>
+      <Link
+        to="/admin/profile"
+        onClick={onNavigate}
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+      >
+        <UserCog className="h-4 w-4 text-[#C7B6A0]" aria-hidden="true" />
+        <span className="min-w-0">
+          <span className="block truncate">{user?.name || 'Administrator'}</span>
+          <span className="block truncate text-[11px] font-normal text-[#CDD5D8]/70">Account and password</span>
+        </span>
+      </Link>
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+      >
+        <LogOut className="h-4 w-4 text-[#D79B72]" aria-hidden="true" /> Sign out
+      </button>
+    </div>
+  );
 
-  const isLodgeActive = location.pathname.startsWith('/admin/lodge');
+  const renderBrand = () => (
+    <div className="flex items-center gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#B77952] text-white">
+        <Hotel className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span>
+        <span className="block text-base font-bold leading-tight text-white">City Lodge</span>
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#D79B72]">Admin</span>
+      </span>
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 overflow-hidden bg-[#F7F5F0] dark:bg-[#101A20] flex flex-col md:flex-row font-sans text-[#1F3442] dark:text-[#F7F5F0] transition-colors duration-200">
-      {/* Mobile Top Header */}
-      <div className="md:hidden bg-[#1F3442] text-white px-4 py-3 flex items-center justify-between shadow-sm border-b border-[#2B3D47] sticky top-0 z-30 shrink-0">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#B77952] text-white flex items-center justify-center font-bold text-sm">
-            <Hotel className="w-4 h-4" />
-          </div>
-          <div>
-            <span className="font-bold text-sm tracking-tight block leading-tight">City Lodge</span>
-            <span className="text-[10px] text-[#C7B6A0] tracking-wider block">Admin Portal</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F7F5F0] font-sans text-[#1F3442] transition-colors duration-200 dark:bg-[#101A20] dark:text-[#F7F5F0] md:flex-row">
+      {/* Mobile top bar */}
+      <header className="z-30 flex shrink-0 items-center justify-between border-b border-[#2B3D47] bg-[#1F3442] px-3 py-2 text-white md:hidden">
+        <div className="flex min-w-0 items-center gap-2">
           <button
+            ref={toggleRef}
             type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 text-white/80 hover:text-white rounded-lg focus:outline-none"
-            aria-label="Toggle navigation menu"
+            onClick={() => setDrawerOpenAt(pathname)}
+            aria-expanded={drawerOpen}
+            aria-controls="admin-drawer"
+            aria-label="Open admin menu"
+            className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-[#2B3D47] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
+          <span className="truncate text-base font-semibold">{currentTitle}</span>
         </div>
-      </div>
+        <ThemeToggle />
+      </header>
 
-      {/* Sidebar Navigation */}
-      <aside
-        className={`${
-          mobileMenuOpen ? 'flex' : 'hidden'
-        } md:flex w-full md:w-64 h-full bg-[#1F3442] dark:bg-[#101A20] text-[#CDD5D8] shrink-0 flex-col border-r border-[#2B3D47] dark:border-[#40515A] transition-colors duration-200 z-30`}
-      >
-        {/* Logo Banner */}
-        <div className="p-6 hidden md:flex items-center gap-3 border-b border-[#2B3D47] dark:border-[#40515A] shrink-0">
-          <div className="w-9 h-9 rounded-lg bg-[#B77952] text-white flex items-center justify-center font-bold shadow-xs">
-            <Hotel className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-bold text-white text-base leading-tight">City Lodge</h1>
-            <p className="text-[10px] text-[#C7B6A0] dark:text-[#D79B72] font-semibold uppercase tracking-wider">
-              Admin Portal
-            </p>
-          </div>
+      {/* Desktop sidebar */}
+      <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-[#2B3D47] bg-[#1F3442] text-[#CDD5D8] dark:border-[#40515A] dark:bg-[#101A20] md:flex">
+        <div className="flex h-[72px] shrink-0 items-center border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
+          {renderBrand()}
         </div>
-
-        {/* Navigation List - independently scrollable if screen height is small */}
-        <nav className="flex-1 min-h-0 px-3 py-4 space-y-1 overflow-y-auto">
-          {navItems.map((item) => {
-            const isActive =
-              item.path === '/admin/lodges'
-                ? isLodgeActive
-                : item.exact
-                ? location.pathname === '/admin'
-                : location.pathname.startsWith(item.path);
-
-            const Icon = item.Icon;
-
-            return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                end={item.exact}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all ${
-                  isActive
-                    ? 'bg-[#2B3D47] text-white font-semibold shadow-xs'
-                    : 'text-[#CDD5D8] hover:text-white hover:bg-[#2B3D47]/50'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    isActive ? 'text-[#D79B72]' : 'text-[#C7B6A0]'
-                  }`}
-                />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        {/* User Info & Sign Out Footer - strictly pinned to bottom of sidebar */}
-        <div className="p-4 border-t border-[#2B3D47] dark:border-[#40515A] space-y-3 shrink-0">
-          <Link
-            to="/admin/profile"
-            className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-[#2B3D47]/40 transition-colors"
-            title="Manage Admin Profile & Credentials"
-          >
-            <div className="w-8 h-8 rounded-full bg-[#B77952] text-white flex items-center justify-center font-bold text-xs shrink-0">
-              {user?.name?.charAt(0).toUpperCase() || 'A'}
-            </div>
-            <div className="overflow-hidden min-w-0">
-              <p className="text-xs font-semibold text-white truncate">{user?.name || 'Administrator'}</p>
-              <p className="text-[10px] text-[#CDD5D8]/70 truncate">{user?.email || 'admin@citylodge.com'}</p>
-            </div>
-          </Link>
-
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleLogout}
-            className="w-full justify-start text-xs text-[#CDD5D8] hover:text-white hover:bg-[#2B3D47]/60 py-2 px-2"
-          >
-            <LogOut className="w-4 h-4 mr-2 text-[#D79B72]" />
-            Sign Out
-          </Button>
-        </div>
+        <NavList pathname={pathname} />
+        {renderAccountBlock()}
       </aside>
 
-      {/* Main Content Area - independently scrollable with full height */}
-      <main ref={mainContentRef} className="flex-1 h-full flex flex-col min-w-0 overflow-y-auto">
-        {/* Top Header Bar */}
-        <header className="hidden md:flex items-center justify-between px-8 py-3.5 bg-white dark:bg-[#1B2A32] border-b border-[#DCD7CF] dark:border-[#40515A] shadow-xs transition-colors duration-200 sticky top-0 z-20 shrink-0">
-          {/* Search Bar matching Reference Image */}
-          <form onSubmit={handleSearchSubmit} className="relative w-80 max-w-sm">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#38444B]/50 dark:text-[#CDD5D8]/50" />
+      {/* Mobile drawer */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <button
+            type="button"
+            aria-label="Close admin menu"
+            tabIndex={-1}
+            onClick={closeDrawer}
+            className="absolute inset-0 cursor-default bg-black/60"
+          />
+          <div
+            id="admin-drawer"
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Admin menu"
+            className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col bg-[#1F3442] text-[#CDD5D8] shadow-xl"
+          >
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#2B3D47] px-4">
+              {renderBrand()}
+              <button
+                type="button"
+                onClick={() => {
+                  closeDrawer();
+                  toggleRef.current?.focus();
+                }}
+                aria-label="Close admin menu"
+                className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white hover:bg-[#2B3D47] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <NavList pathname={pathname} onNavigate={closeDrawer} />
+            {renderAccountBlock(closeDrawer)}
+          </div>
+        </div>
+      )}
+
+      <main ref={mainContentRef} className="flex h-full min-w-0 flex-1 flex-col overflow-y-auto">
+        <SessionExpiredBanner />
+        <header className="sticky top-0 z-20 hidden shrink-0 items-center justify-between border-b border-[#DCD7CF] bg-white px-8 py-3 dark:border-[#40515A] dark:bg-[#1B2A32] md:flex">
+          <form onSubmit={handleSearchSubmit} role="search" className="relative w-80 max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#38444B]/60 dark:text-[#CDD5D8]/60" aria-hidden="true" />
             <input
-              type="text"
-              placeholder="Search..."
+              type="search"
+              aria-label="Search reservations"
+              placeholder="Search reservations by name, email or number"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] rounded-lg text-xs text-[#1F3442] dark:text-[#F7F5F0] placeholder-[#38444B]/50 dark:placeholder-[#CDD5D8]/50 focus:outline-none focus:ring-1 focus:ring-[#1F3442] dark:focus:ring-[#B77952]"
+              className="min-h-10 w-full rounded-lg border border-[#DCD7CF] bg-[#F7F5F0] pl-9 pr-3 text-sm text-[#1F3442] placeholder-[#38444B]/60 focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:border-[#40515A] dark:bg-[#101A20] dark:text-[#F7F5F0] dark:placeholder-[#CDD5D8]/60 dark:focus:ring-[#B77952]/40"
             />
           </form>
-
-          {/* Right Header Controls */}
-          <div className="flex items-center gap-4">
-            <ThemeToggle />
-
-            {/* Admin Avatar & Label */}
-            <Link
-              to="/admin/profile"
-              className="flex items-center gap-2 pl-2 border-l border-[#DCD7CF] dark:border-[#40515A] hover:opacity-85 transition-opacity"
-              title="View Admin Profile & Security Settings"
-            >
-              <div className="w-7 h-7 rounded-full bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] flex items-center justify-center font-bold text-xs">
-                {user?.name?.charAt(0).toUpperCase() || 'A'}
-              </div>
-              <span className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                {user?.name || 'Administrator'}
-              </span>
-            </Link>
-          </div>
+          <ThemeToggle />
         </header>
 
-        {/* Dynamic Route Content */}
-        <div className="p-4 sm:p-6 lg:p-8 pb-24 flex-1">
+        <div className="flex-1 p-4 pb-24 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>

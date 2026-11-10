@@ -12,14 +12,14 @@ import { calculateNights, isValidCalendarDate } from '../../utils/dateValidation
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import { useBooking } from '../../hooks/useBooking.js';
-import { useAuth } from '../../hooks/useAuth.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingSearch from '../../components/booking/BookingSearch.jsx';
-import BookingSummary from '../../components/booking/BookingSummary.jsx';
+import SelectionPanel from '../../components/booking/SelectionPanel.jsx';
+import { estimateTotal } from '../../utils/bookingFlow.js';
 import {
   DoorOpen,
   CheckCircle2,
@@ -41,7 +41,6 @@ export default function PublicRoomDetailsPage() {
   const { roomId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
 
   const checkInParam = searchParams.get('checkIn') || '';
   const checkOutParam = searchParams.get('checkOut') || '';
@@ -56,7 +55,7 @@ export default function PublicRoomDetailsPage() {
     isRoomSelected,
     removeRoomSelection,
     clearRoomSelection,
-    totalEstimatedSubtotal,
+    setSearchCriteria,
   } = useBooking();
 
   const hasValidDates =
@@ -149,6 +148,19 @@ export default function PublicRoomDetailsPage() {
 
   const currentQueryString = searchParams.toString();
 
+  // Checkout itself asks for sign-in at the point it is needed, so guests keep their progress.
+  const goToCheckout = () => {
+    if (hasValidDates) {
+      setSearchCriteria({
+        checkIn: checkInParam,
+        checkOut: checkOutParam,
+        adults: Number(adultsParam),
+        children: Number(childrenParam),
+      });
+    }
+    navigate('/checkout');
+  };
+
   const handleReserveRoom = () => {
     if (!hasValidDates) {
       const searchEl = document.getElementById('room-booking-search');
@@ -165,11 +177,7 @@ export default function PublicRoomDetailsPage() {
       });
     }
 
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: '/checkout' } });
-    } else {
-      navigate('/checkout');
-    }
+    goToCheckout();
   };
 
   if (isRoomLoading) {
@@ -203,7 +211,7 @@ export default function PublicRoomDetailsPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+    <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8`}>
       {/* Header Breadcrumb */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
         <div className="space-y-1">
@@ -221,7 +229,7 @@ export default function PublicRoomDetailsPage() {
             <Badge variant="copper">{room.roomType?.name || 'Standard Room'}</Badge>
           </div>
           <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs font-medium">
-            Floor {room.floor || 1} • Max Occupancy: {room.maxOccupancy} Persons ({room.maxAdults} Adults, {room.maxChildren} Children)
+            {room.floor !== null && room.floor !== undefined && room.floor !== '' ? `Floor ${room.floor} • ` : ''}Up to {room.maxOccupancy} guests ({room.maxAdults} adults, {room.maxChildren} children)
           </p>
         </div>
 
@@ -512,23 +520,19 @@ export default function PublicRoomDetailsPage() {
 
           {/* Selected Reservation Summary */}
           {selectedRooms.length > 0 && (
-            <BookingSummary
-              selectedRooms={selectedRooms}
+            <SelectionPanel
+              rooms={selectedRooms}
               checkIn={checkInParam}
               checkOut={checkOutParam}
-              nights={nights}
+              nights={nights || 1}
               adults={Number(adultsParam)}
               children={Number(childrenParam)}
-              totalEstimatedSubtotal={totalEstimatedSubtotal}
-              onRemoveRoom={removeRoomSelection}
-              onClearSelection={clearRoomSelection}
-              onProceed={() => {
-                if (!isAuthenticated) {
-                  navigate('/login', { state: { from: '/checkout' } });
-                } else {
-                  navigate('/checkout');
-                }
-              }}
+              total={estimateTotal(selectedRooms, nights || 1)}
+              onRemove={removeRoomSelection}
+              onClear={clearRoomSelection}
+              onContinue={goToCheckout}
+              continueLabel="Continue to details"
+              disabled={!hasValidDates}
             />
           )}
         </div>

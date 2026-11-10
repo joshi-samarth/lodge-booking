@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import BlockList from '../../components/admin/BlockList.jsx';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -253,65 +254,7 @@ export default function AdminRoomMaintenancePage() {
           </Button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-[#1B2A32] rounded-2xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#FAF8F4] dark:bg-[#101A20] border-b border-[#DCD7CF] dark:border-[#40515A] text-[11px] uppercase tracking-wider font-bold text-[#38444B] dark:text-[#CDD5D8]">
-                  <th className="py-3.5 px-4">Start Date</th>
-                  <th className="py-3.5 px-4">End Date</th>
-                  <th className="py-3.5 px-4">Reason / Notes</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                {sortedBlocks.map((block) => {
-                  const start = new Date(block.startDate).toISOString().split('T')[0];
-                  const end = new Date(block.endDate).toISOString().split('T')[0];
-                  return (
-                    <tr key={block.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
-                      <td className="py-4 px-4 font-bold font-mono text-[#1F3442] dark:text-[#F7F5F0]">{start}</td>
-                      <td className="py-4 px-4 font-bold font-mono text-[#1F3442] dark:text-[#F7F5F0]">{end}</td>
-                      <td className="py-4 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">{block.reason || 'N/A'}</td>
-                      <td className="py-4 px-4 text-right space-x-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(block)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#C7B6A0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded-lg transition-colors cursor-pointer"
-                          title="Edit Block"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"
-                            />
-                          </svg>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setDeletingBlock(block)}
-                          className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition-colors cursor-pointer"
-                          title="Delete Block"
-                        >
-                          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-                            />
-                          </svg>
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <BlockList blocks={sortedBlocks} onEdit={openEditModal} onDelete={setDeletingBlock} />
       )}
 
       {/* Modal */}
@@ -343,7 +286,7 @@ export default function AdminRoomMaintenancePage() {
             {...register('reason')}
           />
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
+          <div className="flex justify-end gap-3 pt-4 border-t border-[#DCD7CF]">
             <Button type="button" variant="secondary" onClick={closeModal}>
               Cancel
             </Button>

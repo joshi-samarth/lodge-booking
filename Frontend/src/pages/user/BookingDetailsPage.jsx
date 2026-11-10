@@ -145,13 +145,13 @@ function RefundStatusSection({ booking }) {
   const statusConfig = {
     SUCCESS:    { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
     COMPLETED:  { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
-    PENDING:    { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  Icon: Clock },
-    PROCESSING: { label: 'Refund Processing',   color: 'bg-indigo-50 border-indigo-200 text-indigo-900',  Icon: Clock },
+    PENDING:    { label: 'Refund Processing',   color: 'bg-[#F0EBE4] border-[#DCD7CF] text-[#1F3442]',  Icon: Clock },
+    PROCESSING: { label: 'Refund Processing',   color: 'bg-[#F0EBE4] border-[#DCD7CF] text-[#1F3442]',  Icon: Clock },
     REQUESTED:  { label: 'Refund Requested',    color: 'bg-amber-50 border-amber-200 text-amber-900',     Icon: FileText },
     FAILED:     { label: 'Refund Failed',       color: 'bg-rose-50 border-rose-200 text-rose-900',        Icon: AlertCircle },
   };
 
-  const cfg = statusConfig[rs] || { label: rs, color: 'bg-slate-50 border-slate-200 text-slate-800', Icon: DollarSign };
+  const cfg = statusConfig[rs] || { label: rs, color: 'bg-[#F7F5F0] border-[#DCD7CF] text-[#1F3442]', Icon: DollarSign };
 
   return (
     <div className={`p-4 rounded-2xl border ${cfg.color} space-y-2 text-xs`} role="status" aria-label={`Refund status: ${cfg.label}`}>
@@ -296,7 +296,7 @@ function ReviewSection({ booking, queryClient }) {
     <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
       <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
         <h3 className="text-base font-bold text-[#252A27] font-serif">
-          {existingReview ? '⭐ Your Review' : '⭐ Leave a Review'}
+          {existingReview ? 'Your Review' : 'Leave a Review'}
         </h3>
         {existingReview && <Badge variant="forest">Review Submitted</Badge>}
       </div>
@@ -422,7 +422,7 @@ function ReviewSection({ booking, queryClient }) {
             Share your experience to help other travellers. Your review will be verified against your stay.
           </p>
           <Button type="button" variant="gold" onClick={() => setShowForm(true)} className="text-xs py-2.5 px-5 font-bold">
-            ⭐ Write a Review
+            Write a Review
           </Button>
         </div>
       )}

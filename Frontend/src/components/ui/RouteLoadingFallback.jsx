@@ -1,7 +1,11 @@
 export default function RouteLoadingFallback() {
   return (
-    <div className="min-h-[50vh] flex flex-col justify-center items-center p-8">
-      <div className="w-8 h-8 border-3 border-[#DCD7CF] dark:border-[#40515A] border-t-[#B77952] rounded-full animate-spin" aria-label="Loading page content" />
+    <div className="flex min-h-[50vh] flex-col items-center justify-center p-8" role="status" aria-live="polite">
+      <div
+        className="h-8 w-8 animate-spin rounded-full border-[3px] border-border border-t-accent motion-reduce:animate-none"
+        aria-hidden="true"
+      />
+      <span className="sr-only">Loading page content</span>
     </div>
   );
 }

@@ -8,7 +8,7 @@ export default function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 text-xs font-semibold tracking-wide transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 min-h-10 text-xs font-semibold tracking-wide transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
   const variants = {
     // Primary: Deep Navy in Light Mode (#1F3442), Copper in Dark Mode (#B77952)
@@ -44,7 +44,8 @@ export default function Button({
       {isLoading ? (
         <>
           <svg
-            className="animate-spin -ml-1 mr-2 h-3.5 w-3.5 text-current"
+            aria-hidden="true"
+            className="animate-spin motion-reduce:animate-none -ml-1 mr-2 h-3.5 w-3.5 text-current"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

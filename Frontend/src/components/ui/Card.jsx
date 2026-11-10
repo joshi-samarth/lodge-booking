@@ -25,14 +25,21 @@ export default function Card({
 }) {
   const { outer, inner } = splitLayoutClasses(className);
 
+  // A background or text colour passed by the caller replaces the default instead of
+  // competing with it (both would have equal CSS weight, so the winner was arbitrary).
+  const tokens = outer.split(/\s+/).filter(Boolean);
+  const hasBg = tokens.some((t) => /^bg-/.test(t));
+  const hasDarkBg = tokens.some((t) => /^dark:bg-/.test(t));
+  const hasText = tokens.some((t) => /^text-(ivory|white|black|navy|copper|slate|foreground|\[#|[a-z]+-\d{2,3}$)/.test(t));
+  const hasDarkText = tokens.some((t) => /^dark:text-/.test(t));
+  const bgClass = `${hasBg ? '' : 'bg-white'} ${hasDarkBg || hasBg ? '' : 'dark:bg-[#1B2A32]'}`;
+  const textClass = `${hasText ? '' : 'text-[#1F3442]'} ${hasDarkText || hasText ? '' : 'dark:text-[#F7F5F0]'}`;
+
   return (
     <div
-      className={withOverrides(
-        `bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs text-[#1F3442] dark:text-[#F7F5F0] transition-colors ${
-          hoverable ? 'hover:shadow-md hover:border-[#B77952]/40 dark:hover:border-[#D79B72]/40 transition-all duration-200' : ''
-        }`,
-        outer
-      )}
+      className={`${bgClass} ${textClass} rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-xs transition-colors ${
+        hoverable ? 'hover:shadow-md hover:border-[#B77952]/40 dark:hover:border-[#D79B72]/40 transition-all duration-200' : ''
+      } ${outer}`}
       {...props}
     >
       {header && (

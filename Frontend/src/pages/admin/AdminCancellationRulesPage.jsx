@@ -59,6 +59,7 @@ export default function AdminCancellationRulesPage() {
   // Form Setup
   const {
     register,
+    watch,
     handleSubmit,
     reset,
     formState: { errors },
@@ -176,9 +177,9 @@ export default function AdminCancellationRulesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Cancellation Policy & Refund Rules</h1>
+          <h1 className="font-serif text-2xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Cancellation policy</h1>
           <p className="text-[#38444B] dark:text-[#CDD5D8] text-xs mt-1">
-            Configure tiered refund percentages based on notice duration before guest check-in.
+            Set how much of the booking is refunded depending on how early a guest cancels. Changes apply to future cancellations; refund calculations are unchanged.
           </p>
         </div>
         <Button type="button" variant="primary" onClick={openCreateModal} className="sm:self-start">
@@ -236,69 +237,86 @@ export default function AdminCancellationRulesPage() {
           </Button>
         </Card>
       ) : (
-        <Card className="border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#DCD7CF] dark:border-[#40515A] flex items-center justify-between bg-[#FAF8F4] dark:bg-[#101A20]">
-            <h2 className="text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">Configured Refund Tiers ({sortedRules.length})</h2>
-            <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider font-semibold">Sorted by Notice Threshold</span>
+        <section className="overflow-hidden rounded-xl border border-[#DCD7CF] bg-white dark:border-[#40515A] dark:bg-[#1B2A32]" aria-labelledby="tiers-heading">
+          <div className="border-b border-[#DCD7CF] bg-[#FAF8F4] px-5 py-4 dark:border-[#40515A] dark:bg-[#101A20]">
+            <h2 id="tiers-heading" className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+              Refund tiers ({sortedRules.length})
+            </h2>
+            <p className="mt-0.5 text-sm text-[#38444B] dark:text-[#CDD5D8]">
+              A guest gets the refund of the first tier they meet, counted back from check-in time.
+            </p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#1F3442] dark:bg-[#101A20] text-[#F7F5F0] text-[11px] uppercase tracking-wider font-semibold border-b border-[#DCD7CF] dark:border-[#40515A]">
-                  <th className="py-3.5 px-4">Minimum Notice</th>
-                  <th className="py-3.5 px-4">Duration Threshold</th>
-                  <th className="py-3.5 px-4">Refund Percentage</th>
-                  <th className="py-3.5 px-4 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60 text-xs text-[#1F3442] dark:text-[#F7F5F0]">
-                {sortedRules.map((rule) => (
-                  <tr key={rule.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
-                    <td className="py-4 px-4 font-mono font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                      {rule.minHoursBeforeCheckIn} Hours
-                    </td>
-                    <td className="py-4 px-4 font-semibold text-[#B77952] dark:text-[#C7B6A0]">
-                      {formatHoursDuration(rule.minHoursBeforeCheckIn)}
-                    </td>
-                    <td className="py-4 px-4">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-bold bg-[#1EAA64]/10 text-[#1EAA64] border border-[#1EAA64]/30">
-                        {rule.refundPercentage}% Refund
-                      </span>
-                    </td>
-                    <td className="py-4 px-4 text-right space-x-1">
+          <ul className="divide-y divide-[#DCD7CF] dark:divide-[#40515A]">
+            {sortedRules.map((rule) => {
+              const hours = Number(rule.minHoursBeforeCheckIn);
+              const days = hours >= 24 && hours % 24 === 0 ? hours / 24 : null;
+              const pct = Number(rule.refundPercentage);
+              return (
+                <li key={rule.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+                      {hours === 0
+                        ? 'Cancelled at any time'
+                        : `Cancelled ${hours} ${hours === 1 ? 'hour' : 'hours'} or more before check-in`}
+                    </p>
+                    {days !== null && (
+                      <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+                        That is {days} {days === 1 ? 'day' : 'days'} ahead
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-3 sm:justify-end">
+                    <span
+                      className={`inline-flex items-center rounded-md border px-3 py-1 text-sm font-bold ${
+                        pct === 0
+                          ? 'border-[#DC2626]/30 bg-[#DC2626]/10 text-[#b91c1c] dark:text-[#f87171]'
+                          : 'border-[#1EAA64]/30 bg-[#1EAA64]/10 text-[#166534] dark:text-[#4ade80]'
+                      }`}
+                    >
+                      {pct === 0 ? 'No refund' : `${pct}% refund`}
+                    </span>
+                    <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEditModal(rule)}
-                        className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] hover:bg-[#FAF8F4] dark:hover:bg-[#243640] rounded transition-colors cursor-pointer"
-                        title="Edit Rule"
+                        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => setDeletingRule(rule)}
-                        className="p-1.5 text-[#38444B] dark:text-[#CDD5D8] hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded transition-colors cursor-pointer"
-                        title="Delete Rule"
+                        className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold text-rose-700 hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-[#40515A] dark:text-rose-300 dark:hover:bg-rose-950/30"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Delete
                       </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+            {Number(sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn) > 0 && (
+              <li className="flex items-center justify-between gap-3 bg-[#FAF8F4] px-5 py-4 dark:bg-[#101A20]">
+                <p className="text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+                  Cancelled less than {Number(sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn)} hours before check-in
+                </p>
+                <span className="inline-flex shrink-0 items-center rounded-md border border-[#DC2626]/30 bg-[#DC2626]/10 px-3 py-1 text-sm font-bold text-[#b91c1c] dark:text-[#f87171]">
+                  No refund
+                </span>
+              </li>
+            )}
+          </ul>
+        </section>
       )}
 
       {/* Interactive Policy Preview Tester Tool */}
-      <Card className="bg-[#1F3442] dark:bg-[#1B2A32] text-ivory p-6 border-[#40515A] space-y-4">
+      <Card className="p-6 space-y-4">
         <div>
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-copper-light" /> Interactive Refund Calculator
+          <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#B77952]" aria-hidden="true" /> Refund calculator
           </h2>
-          <p className="text-xs text-sand/80 mt-0.5">
-            Test how check-in date and cancellation timestamps calculate refundable percentages under your configured rules.
+          <p className="text-sm text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
+            Try a check-in date and a cancellation time to see what refund your tiers would give. This only previews; nothing is changed.
           </p>
         </div>
 
@@ -308,16 +326,14 @@ export default function AdminCancellationRulesPage() {
             type="datetime-local"
             value={testCheckInDate}
             onChange={(e) => setTestCheckInDate(e.target.value)}
-            labelClassName="text-ivory dark:text-ivory"
-            className="bg-[#101A20] dark:bg-[#101A20] text-ivory dark:text-ivory border-[#40515A] dark:border-[#40515A] [color-scheme:dark]"
+            
           />
           <Input
             label="Cancellation Request Date & Time *"
             type="datetime-local"
             value={testCancellationDate}
             onChange={(e) => setTestCancellationDate(e.target.value)}
-            labelClassName="text-ivory dark:text-ivory"
-            className="bg-[#101A20] dark:bg-[#101A20] text-ivory dark:text-ivory border-[#40515A] dark:border-[#40515A] [color-scheme:dark]"
+            
           />
           <Button
             type="submit"
@@ -329,26 +345,26 @@ export default function AdminCancellationRulesPage() {
           </Button>
         </form>
 
-        {testError && <p className="text-xs text-rose-400 font-semibold">{testError}</p>}
+        {testError && <p className="text-sm text-rose-700 dark:text-rose-300 font-semibold">{testError}</p>}
 
         {testResult && (
-          <div className="bg-[#101A20] p-4 rounded-xl border border-[#40515A] text-xs space-y-2">
-            <div className="flex items-center justify-between text-sand/80">
+          <div className="bg-[#F7F5F0] dark:bg-[#101A20] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-sm space-y-2">
+            <div className="flex items-center justify-between text-[#38444B] dark:text-[#CDD5D8]">
               <span>Notice Window:</span>
-              <span className="font-bold text-ivory font-mono">
+              <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 {testResult.hoursBeforeCheckIn !== undefined
                   ? `${testResult.hoursBeforeCheckIn.toFixed(1)} Hours`
                   : 'N/A'}
               </span>
             </div>
-            <div className="flex items-center justify-between text-sand/80">
+            <div className="flex items-center justify-between text-[#38444B] dark:text-[#CDD5D8]">
               <span>Applicable Refund Percentage:</span>
-              <span className="font-bold text-[#1EAA64] text-sm">
+              <span className="font-bold text-[#166534] dark:text-[#4ade80]">
                 {testResult.refundPercentage !== undefined ? `${testResult.refundPercentage}% Refund` : '0%'}
               </span>
             </div>
             {testResult.applicableRule && (
-              <p className="text-[11px] text-copper-light pt-1 border-t border-[#40515A]">
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] pt-2 border-t border-[#DCD7CF] dark:border-[#40515A]">
                 Matched Rule Tier: Minimum {testResult.applicableRule.minHoursBeforeCheckIn} hrs notice for{' '}
                 {testResult.applicableRule.refundPercentage}% refund.
               </p>
@@ -371,10 +387,10 @@ export default function AdminCancellationRulesPage() {
             error={errors.minHoursBeforeCheckIn?.message}
             {...register('minHoursBeforeCheckIn')}
           />
-          <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] -mt-2">
-            Duration preview:{' '}
-            <strong className="text-[#B77952] dark:text-[#D79B72]">
-              {formatHoursDuration(Number(register('minHoursBeforeCheckIn').value || 0))}
+          <p className="text-sm text-[#38444B] dark:text-[#CDD5D8] -mt-2">
+            Means:{' '}
+            <strong className="text-[#1F3442] dark:text-[#F7F5F0]">
+              {formatHoursDuration(Number(watch('minHoursBeforeCheckIn')) || 0)}
             </strong>
           </p>
 

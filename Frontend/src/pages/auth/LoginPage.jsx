@@ -15,11 +15,13 @@ import Alert from '../../components/ui/Alert.jsx';
 export default function LoginPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { loginSession } = useAuth();
+  const { loginSession, sessionExpired } = useAuth();
 
   const [showPassword, setShowPassword] = useState(false);
   const [googleError, setGoogleError] = useState('');
-  const [infoMessage] = useState(location.state?.message || '');
+  const [stateMessage] = useState(location.state?.message || '');
+  const infoMessage =
+    stateMessage || (sessionExpired ? 'Your session expired. Sign in again to continue.' : '');
   const isProcessingGoogleRef = useRef(false);
 
   const {

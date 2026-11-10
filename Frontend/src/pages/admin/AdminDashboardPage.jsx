@@ -24,6 +24,9 @@ import {
   ExternalLink,
   Wrench,
   ShieldAlert,
+  Plus,
+  Building2,
+  Images,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -159,43 +162,35 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto font-sans">
-      {/* Header & Quick Links */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-5">
+      {/* Header & Quick Actions */}
+      <div className="flex flex-col gap-4 border-b border-[#DCD7CF] pb-5 dark:border-[#40515A]">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
-            Admin Operations Dashboard
-          </h1>
-          <p className="text-xs sm:text-sm text-[#38444B] dark:text-[#CDD5D8] mt-1">
-            Real-time lodge occupancy, stay arrivals, maintenance inventory, and refund obligations.
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">Overview</h1>
+          <p className="text-sm text-[#38444B] dark:text-[#CDD5D8] mt-1">
+            Today at the lodge: rooms, arrivals, departures and anything that needs your attention.
           </p>
         </div>
 
-        {/* Action Navigation Shortcuts */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to="/admin/bookings">
-            <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
-              <CalendarDays className="w-3.5 h-3.5 mr-1 text-[#B77952]" />
-              Reservations
-            </Button>
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Quick actions">
+          <Link
+            to="/admin/rooms/new"
+            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-[#B77952] dark:text-[#101A20] sm:col-span-1"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add room
           </Link>
-          <Link to="/admin/stays">
-            <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
-              <Key className="w-3.5 h-3.5 mr-1 text-[#1EAA64]" />
-              Guest Stays
-            </Button>
-          </Link>
-          <Link to="/admin/rooms">
-            <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
-              <DoorOpen className="w-3.5 h-3.5 mr-1 text-[#3B82F6]" />
-              Rooms
-            </Button>
-          </Link>
-          <Link to="/admin/reports">
-            <Button type="button" variant="outline" className="text-xs py-1.5 px-3">
-              <RotateCcw className="w-3.5 h-3.5 mr-1 text-amber-600" />
-              Refunds
-            </Button>
-          </Link>
+          {[
+            ['/admin/rooms', 'Manage rooms', DoorOpen],
+            ['/admin/lodge', 'Update lodge', Building2],
+            ['/admin/lodge/images', 'Manage photos', Images],
+          ].map(([to, label, Icon]) => (
+            <Link
+              key={to}
+              to={to}
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#DCD7CF] bg-white px-4 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:bg-[#1B2A32] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
+            >
+              <Icon className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> {label}
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -220,11 +215,11 @@ export default function AdminDashboardPage() {
 
       {/* Operational KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Physical Rooms */}
+        {/* Total rooms */}
         <Card className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-2">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
-              Total Physical Rooms
+              Total rooms
             </span>
             <div className="w-8 h-8 rounded-lg bg-[#1F3442]/10 dark:bg-[#F7F5F0]/10 text-[#1F3442] dark:text-[#F7F5F0] flex items-center justify-center">
               <DoorOpen className="w-4 h-4" />
@@ -237,7 +232,7 @@ export default function AdminDashboardPage() {
             to="/admin/rooms"
             className="text-[11px] font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline flex items-center gap-1"
           >
-            Manage physical rooms inventory &rarr;
+            Manage rooms &rarr;
           </Link>
         </Card>
 
