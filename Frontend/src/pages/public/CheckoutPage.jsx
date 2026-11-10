@@ -12,6 +12,7 @@ import {
   Phone,
   ArrowLeft,
   RefreshCw,
+  Pencil,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useBooking } from '../../hooks/useBooking.js';
@@ -198,14 +199,15 @@ export default function CheckoutPage() {
   const [form, setForm] = useState(() => {
     const draft = loadCheckoutDraft() || {};
     return {
-      contactName: draft.contactName,
-      contactEmail: draft.contactEmail,
-      countryCode: draft.countryCode,
-      contactPhone: draft.contactPhone,
+      contactName: draft.contactName || undefined,
+      contactEmail: draft.contactEmail || undefined,
+      countryCode: draft.countryCode || undefined,
+      contactPhone: draft.contactPhone || undefined,
       specialRequest: draft.specialRequest ?? '',
     };
   });
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [editingGuest, setEditingGuest] = useState(false);
   const [savePhone, setSavePhone] = useState(true);
   const [fieldErrors, setFieldErrors] = useState({});
   const [termsError, setTermsError] = useState('');
@@ -245,10 +247,14 @@ export default function CheckoutPage() {
     specialRequest: form.specialRequest ?? '',
   };
 
+  // With complete details on the account, show a one-line summary instead of a form to re-fill
+  const guestErrors = validateGuestDetails(values);
+  const showGuestSummary = isAuthenticated && !editingGuest && Object.keys(guestErrors).length === 0;
+
   // Persist guest details while the tab is open so refreshing or signing in does not lose them
   useEffect(() => {
-    saveCheckoutDraft(values);
-  }, [values.contactName, values.contactEmail, values.countryCode, values.contactPhone, values.specialRequest]); // eslint-disable-line react-hooks/exhaustive-deps
+    saveCheckoutDraft(form);
+  }, [form]);
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -641,12 +647,32 @@ export default function CheckoutPage() {
 
               <section id="guest-details" className="scroll-mt-24 rounded-xl border border-border bg-surface p-5 sm:p-6">
                 <h2 className="text-lg font-bold text-foreground">Primary guest</h2>
-                <p className="mt-1 text-sm text-foreground-secondary">
-                  {isAuthenticated
-                    ? 'Prefilled from your account. Change anything that is different for this stay.'
-                    : 'We will use these details for your confirmation. You can sign in before payment.'}
-                </p>
+                {showGuestSummary ? (
+                  <div className="mt-3 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-surface-secondary p-4">
+                    <div className="min-w-0 text-sm">
+                      <p className="font-semibold text-foreground">{values.contactName}</p>
+                      <p className="break-all text-foreground-secondary">{values.contactEmail}</p>
+                      <p className="text-foreground-secondary">
+                        {values.countryCode} {values.contactPhone}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingGuest(true)}
+                      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-foreground hover:bg-background focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Change
+                    </button>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-sm text-foreground-secondary">
+                    {isAuthenticated
+                      ? 'Add or correct anything that is different for this stay.'
+                      : 'We will use these details for your confirmation. You can sign in before payment.'}
+                  </p>
+                )}
 
+                {!showGuestSummary && (<>
                 <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Input
                     label="Full name"
@@ -721,6 +747,7 @@ export default function CheckoutPage() {
                     </label>
                   )}
                 </fieldset>
+                </>)}
 
                 <div className="mt-4">
                   <Textarea

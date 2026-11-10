@@ -79,13 +79,10 @@ function safeParse(raw) {
 /** Fields that are safe to keep in sessionStorage while the tab is open. */
 export function saveCheckoutDraft(draft) {
   try {
-    const safe = {
-      contactName: String(draft.contactName || ''),
-      contactEmail: String(draft.contactEmail || ''),
-      countryCode: String(draft.countryCode || '+91'),
-      contactPhone: String(draft.contactPhone || ''),
-      specialRequest: String(draft.specialRequest || ''),
-    };
+    const safe = {};
+    for (const key of ['contactName', 'contactEmail', 'countryCode', 'contactPhone', 'specialRequest']) {
+      if (typeof draft[key] === 'string') safe[key] = draft[key];
+    }
     sessionStorage.setItem(DRAFT_KEY, JSON.stringify(safe));
   } catch {
     // storage unavailable; the form still works

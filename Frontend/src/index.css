@@ -252,3 +252,9 @@ html {
     height: calc(6rem + env(safe-area-inset-bottom));
   }
 }
+
+/* Native dropdown lists follow the theme instead of showing a light popup in dark mode */
+select option {
+  background-color: var(--surface);
+  color: var(--foreground);
+}
