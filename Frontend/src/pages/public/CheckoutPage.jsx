@@ -821,7 +821,7 @@ export default function CheckoutPage() {
                     <Link
                       to="/login"
                       state={{ from: '/checkout', message: 'Sign in to finish your booking. Your selected rooms are saved.' }}
-                      className={`${outlineBtn} bg-primary text-primary-foreground hover:bg-primary hover:opacity-90`}
+                      className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                     >
                       <LogIn className="h-4 w-4" aria-hidden="true" /> Sign in
                     </Link>

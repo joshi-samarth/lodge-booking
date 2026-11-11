@@ -21,8 +21,10 @@ const STATUS_OPTIONS = [
 
 const fieldClass =
   'min-h-11 w-full rounded-lg border border-[#DCD7CF] bg-white px-3 text-base text-[#1F3442] focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:border-[#40515A] dark:bg-[#101A20] dark:text-[#F7F5F0] dark:focus:ring-[#B77952]/40 sm:min-h-10 sm:text-sm';
-const actionLink =
-  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:text-[#F7F5F0] dark:hover:bg-[#243640]';
+const actionBase =
+  'inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A]';
+const actionLink = `${actionBase} text-[#1F3442] hover:bg-[#F0EBE4] dark:text-[#F7F5F0] dark:hover:bg-[#243640]`;
+const actionDanger = `${actionBase} text-rose-700 hover:bg-rose-50 dark:text-rose-300 dark:hover:bg-rose-950/30`;
 
 export default function AdminRoomsPage() {
   const navigate = useNavigate();
@@ -392,7 +394,7 @@ export default function AdminRoomsPage() {
                   <button
                     type="button"
                     onClick={() => setDeletingRoom(room)}
-                    className={`${actionLink} min-h-11 cursor-pointer justify-center text-rose-700 dark:text-rose-300`}
+                    className={`${actionDanger} min-h-11 cursor-pointer justify-center`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" /> Delete
                   </button>
