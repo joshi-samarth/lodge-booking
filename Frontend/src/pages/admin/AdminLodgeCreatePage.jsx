@@ -25,7 +25,7 @@ import {
   MapPin,
 } from 'lucide-react';
 
-const MAX_PHOTOS = 5;
+const MAX_PHOTOS = 8;
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 
@@ -566,7 +566,7 @@ export default function AdminLodgeCreatePage() {
                   Section 5 — Property Gallery Photos
                 </h2>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
-                  Upload up to 5 photos (exterior, lobby, reception, grounds)
+                  Upload up to {MAX_PHOTOS} photos (exterior, lobby, reception, grounds)
                 </p>
               </div>
             </div>
@@ -622,7 +622,7 @@ export default function AdminLodgeCreatePage() {
             </div>
             <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               {selectedPhotos.length >= MAX_PHOTOS
-                ? 'Maximum 5 photos selected'
+                ? `Maximum ${MAX_PHOTOS} photos selected`
                 : 'Click to browse or drag and drop property photos'}
             </p>
             <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-1">

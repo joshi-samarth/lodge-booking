@@ -28,7 +28,8 @@ export default function AdminCancellationRulesPage() {
 
   // 1. Fetch Primary Lodge
   const { data: lodgeData, isLoading: isLodgeLoading } = useQuery({
-    queryKey: ['admin-lodges'],
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape (full response vs first lodge)
+    queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();
       return res?.data?.[0] || null;
@@ -127,6 +128,16 @@ export default function AdminCancellationRulesPage() {
     reset({
       minHoursBeforeCheckIn: 24,
       refundPercentage: 100,
+    });
+    setIsModalOpen(true);
+  };
+
+  // The automatic "below the lowest tier" row is not stored; editing it creates a real 0-hour tier
+  const openFallbackModal = () => {
+    setEditingRule(null);
+    reset({
+      minHoursBeforeCheckIn: 0,
+      refundPercentage: 0,
     });
     setIsModalOpen(true);
   };
@@ -297,12 +308,26 @@ export default function AdminCancellationRulesPage() {
             })}
             {Number(sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn) > 0 && (
               <li className="flex items-center justify-between gap-3 bg-[#FAF8F4] px-5 py-4 dark:bg-[#101A20]">
-                <p className="text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                  Cancelled less than {Number(sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn)} hours before check-in
-                </p>
-                <span className="inline-flex shrink-0 items-center rounded-md border border-[#DC2626]/30 bg-[#DC2626]/10 px-3 py-1 text-sm font-bold text-[#b91c1c] dark:text-[#f87171]">
-                  No refund
-                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
+                    Cancelled less than {Number(sortedRules[sortedRules.length - 1].minHoursBeforeCheckIn)} hours before check-in
+                  </p>
+                  <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+                    Default when no tier above matches. Edit it to save it as your own tier.
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="inline-flex items-center rounded-md border border-[#DC2626]/30 bg-[#DC2626]/10 px-3 py-1 text-sm font-bold text-[#b91c1c] dark:text-[#f87171]">
+                    No refund
+                  </span>
+                  <button
+                    type="button"
+                    onClick={openFallbackModal}
+                    className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCD7CF] px-3 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
+                  >
+                    <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
+                  </button>
+                </div>
               </li>
             )}
           </ul>

@@ -15,7 +15,8 @@ export default function AdminLodgeImagesPage() {
 
   // 1. Fetch Lodge info
   const { data: lodgesData, isLoading: isLodgeLoading } = useQuery({
-    queryKey: ['admin-lodges'],
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape
+    queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();
       return res?.data?.[0] || null;
@@ -183,7 +184,7 @@ export default function AdminLodgeImagesPage() {
       <ImageUploader
         onUpload={handleUpload}
         isUploading={isUploading}
-        maxAllowed={5}
+        maxAllowed={8}
         currentImageCount={images.length}
       />
 

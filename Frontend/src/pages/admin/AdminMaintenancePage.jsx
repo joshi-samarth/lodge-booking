@@ -26,7 +26,8 @@ export default function AdminMaintenancePage() {
 
   // 1. Fetch primary lodge
   const { data: lodgeData, isLoading: isLodgeLoading } = useQuery({
-    queryKey: ['admin-lodges'],
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape
+    queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();
       return res?.data?.[0] || null;
