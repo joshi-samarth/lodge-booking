@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+﻿import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -48,7 +48,7 @@ function DrawerNavItem({ to, end, icon: Icon, children }) {
       {({ isActive }) => (
         <>
           {isActive && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" aria-hidden="true" />}
-          <Icon className={`h-[18px] w-[18px] shrink-0 ${isActive ? 'text-accent' : ''}`} aria-hidden="true" />
+          <Icon className={`h-4.5 w-4.5 shrink-0 ${isActive ? 'text-accent' : ''}`} aria-hidden="true" />
           {children}
         </>
       )}
@@ -244,30 +244,27 @@ export default function PublicNavbar() {
                 </button>
               </div>
 
-              <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-3" aria-label="Mobile">
+              {/* One scroll area for links + account, so nothing is ever clipped on short screens */}
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              <nav className="space-y-0.5 p-3" aria-label="Mobile">
                 <DrawerNavItem to="/" end icon={Home}>
                   Home
                 </DrawerNavItem>
                 <DrawerNavItem to="/rooms" icon={BedDouble}>
                   Browse rooms
                 </DrawerNavItem>
-                {isAuthenticated && (
-                  <DrawerNavItem to="/my-bookings" icon={CalendarCheck}>
-                    My bookings
-                  </DrawerNavItem>
-                )}
                 <DrawerNavItem to="/lodge" icon={Info}>
                   About
                 </DrawerNavItem>
                 <a href="#contact" onClick={goToContact} className={drawerRow(false)}>
-                  <Mail className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  <Mail className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
                   Contact
                 </a>
               </nav>
 
               <div
-                className="shrink-0 space-y-3 border-t border-border bg-surface p-4"
-                style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+                className="space-y-3 border-t border-border p-4"
+                style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
               >
                 <Link
                   to="/rooms"
@@ -287,22 +284,23 @@ export default function PublicNavbar() {
                         <p className="truncate text-xs text-foreground-secondary">{user?.email}</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-1">
-                      <Link to="/profile" className={`${drawerRow(false)} min-h-11 text-sm`}>
-                        <User className="h-4 w-4 shrink-0" aria-hidden="true" /> Profile
+                    <Link to="/profile" className={drawerRow(false)}>
+                      <User className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> Profile
+                    </Link>
+                    {user?.role === 'ADMIN' && (
+                      <Link to="/admin" className={drawerRow(false)}>
+                        <Shield className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> Admin area
                       </Link>
-                      {user?.role === 'ADMIN' && (
-                        <Link to="/admin" className={`${drawerRow(false)} min-h-11 text-sm`}>
-                          <Shield className="h-4 w-4 shrink-0" aria-hidden="true" /> Admin area
-                        </Link>
-                      )}
-                    </div>
+                    )}
+                    <Link to="/my-bookings" className={drawerRow(false)}>
+                      <CalendarCheck className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> My bookings
+                    </Link>
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className={`${drawerRowBase} min-h-11 cursor-pointer text-sm font-medium text-destructive hover:bg-destructive/10`}
+                      className={`${drawerRowBase} cursor-pointer font-medium text-destructive hover:bg-destructive/10`}
                     >
-                      <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" /> Sign out
+                      <LogOut className="h-4.5 w-4.5 shrink-0" aria-hidden="true" /> Sign out
                     </button>
                   </div>
                 ) : (
@@ -323,6 +321,7 @@ export default function PublicNavbar() {
                     </Link>
                   </div>
                 )}
+              </div>
               </div>
             </div>
           </div>,
