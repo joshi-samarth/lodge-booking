@@ -39,8 +39,9 @@ app.use(
   })
 );
 
-app.use(apiLimiter);
-
+// CORS must run BEFORE the rate limiter. Otherwise a rate-limited (429) response carries no
+// Access-Control-Allow-Origin header and the browser reports it as a CORS failure, which hides the real
+// cause and breaks login/refresh for the whole client.
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -51,8 +52,11 @@ app.use(
       }
     },
     credentials: true,
+    maxAge: 600, // browsers may cache preflight answers for 10 minutes (fewer OPTIONS requests)
   })
 );
+
+app.use(apiLimiter);
 
 // CSRF Defense: Validate Origin and Referer for state-changing requests (POST, PUT, PATCH, DELETE)
 // Allows legitimate server-to-server requests without Origin or Referer (e.g. webhooks, backend tests)

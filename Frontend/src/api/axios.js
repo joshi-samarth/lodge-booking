@@ -14,9 +14,74 @@ export const apiClient = axios.create({
 // Single-flight refresh lock / shared promise
 let refreshPromise = null;
 
+// Waits before retrying a refresh that failed for a temporary reason (server waking up, 429, network drop)
+const TRANSIENT_RETRY_DELAYS_MS = [1000, 2500, 5000];
+// Another tab may have rotated the shared refresh cookie a moment ago; one quick retry picks up the new cookie
+const COOKIE_RACE_RETRY_DELAY_MS = 400;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * True only when the server explicitly rejected the refresh token (invalid, revoked or expired session).
+ * Network errors, timeouts, 429 and 5xx are temporary and must NOT sign the user out.
+ * @param {unknown} error
+ */
+export function isSessionRejection(error) {
+  const status = error?.response?.status;
+  return status === 401 || status === 403;
+}
+
+async function requestRefresh() {
+  // Use direct axios call to avoid interceptor recursion
+  const response = await axios.post(
+    `${baseURL}/auth/refresh`,
+    {},
+    {
+      withCredentials: true,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+
+  const newAccessToken = response.data?.data?.accessToken;
+  if (!newAccessToken) {
+    throw new Error('No access token returned from refresh');
+  }
+  return newAccessToken;
+}
+
+async function refreshWithRetry() {
+  // A signed-in tab that gets a 401 may just have lost a rotation race with another tab
+  const hadSession = Boolean(getAccessToken());
+  let cookieRaceRetried = !hadSession;
+  let transientAttempts = 0;
+
+  for (;;) {
+    try {
+      return await requestRefresh();
+    } catch (error) {
+      if (isSessionRejection(error)) {
+        if (!cookieRaceRetried) {
+          cookieRaceRetried = true;
+          await sleep(COOKIE_RACE_RETRY_DELAY_MS);
+          continue;
+        }
+        throw error;
+      }
+      if (transientAttempts >= TRANSIENT_RETRY_DELAYS_MS.length) {
+        throw error;
+      }
+      await sleep(TRANSIENT_RETRY_DELAYS_MS[transientAttempts]);
+      transientAttempts += 1;
+    }
+  }
+}
+
 /**
  * Performs a single-flight token refresh request.
  * If multiple requests call this concurrently, all await the same single HTTP request.
+ * Temporary failures are retried; the session is only cleared when the server rejects the refresh token.
  * @returns {Promise<string>} newAccessToken
  */
 export async function singleFlightRefresh() {
@@ -26,27 +91,13 @@ export async function singleFlightRefresh() {
 
   refreshPromise = (async () => {
     try {
-      // Use direct axios call to avoid interceptor recursion
-      const response = await axios.post(
-        `${baseURL}/auth/refresh`,
-        {},
-        {
-          withCredentials: true,
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        }
-      );
-
-      const newAccessToken = response.data?.data?.accessToken;
-      if (!newAccessToken) {
-        throw new Error('No access token returned from refresh');
-      }
-
+      const newAccessToken = await refreshWithRetry();
       setAccessToken(newAccessToken);
       return newAccessToken;
     } catch (error) {
-      clearAccessToken();
+      if (isSessionRejection(error)) {
+        clearAccessToken();
+      }
       throw error;
     } finally {
       refreshPromise = null;
@@ -91,7 +142,10 @@ apiClient.interceptors.response.use(
           originalRequest.headers.Authorization = `Bearer ${newToken}`;
           return apiClient(originalRequest);
         } catch (refreshError) {
-          notifyAuthFailure();
+          // Only end the session when the server rejected it; a temporary outage keeps the user signed in
+          if (isSessionRejection(refreshError)) {
+            notifyAuthFailure();
+          }
           return Promise.reject(refreshError);
         }
       }

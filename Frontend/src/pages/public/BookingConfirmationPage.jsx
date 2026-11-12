@@ -59,7 +59,10 @@ export default function BookingConfirmationPage() {
       const b = query.state.data?.data;
       if (!b) return false;
       const terminalStatuses = ['CONFIRMED', 'CANCELLED', 'EXPIRED', 'COMPLETED'];
-      return terminalStatuses.includes(b.status) ? false : 3000;
+      if (terminalStatuses.includes(b.status)) return false;
+      // An expired hold stays PENDING in the API; polling it forever only wastes requests
+      if (b.status === 'PENDING' && b.expiresAt && new Date(b.expiresAt).getTime() <= Date.now()) return false;
+      return 3000;
     },
     staleTime: 0,
   });

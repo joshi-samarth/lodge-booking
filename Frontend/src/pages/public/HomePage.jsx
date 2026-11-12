@@ -264,8 +264,8 @@ export default function HomePage() {
           <h3 id="visit-heading" className="sr-only">
             Location and contact
           </h3>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-5">
+            <div className="space-y-3 rounded-xl border border-border bg-surface p-5 md:col-span-3">
               <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <MapPin className="h-4 w-4 text-accent" aria-hidden="true" /> Location
               </h3>
@@ -277,7 +277,7 @@ export default function HomePage() {
                     src={mapEmbedUrl}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
-                    className="h-56 w-full border-0 sm:h-64"
+                    className="h-56 w-full border-0 sm:h-64 md:h-72"
                   />
                 </div>
               )}
@@ -303,6 +303,8 @@ export default function HomePage() {
               )}
             </div>
 
+            {/* Right side: the two short cards stack so they fill the height of the location card */}
+            <div className="flex flex-col gap-5 md:col-span-2">
             <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
               <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> Check-in and check-out
@@ -324,7 +326,7 @@ export default function HomePage() {
             </div>
 
             {lodge?.houseRules && (
-              <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+              <div className="flex-1 space-y-3 rounded-xl border border-border bg-surface p-5">
                 <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                   <FileText className="h-4 w-4 text-accent" aria-hidden="true" /> House rules
                 </h3>
@@ -333,6 +335,7 @@ export default function HomePage() {
                 </p>
               </div>
             )}
+            </div>
           </div>
         </section>
 

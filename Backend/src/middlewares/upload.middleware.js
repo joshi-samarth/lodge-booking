@@ -7,7 +7,7 @@ const upload = multer({
   storage,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5 MB max per file
-    files: 5, // 5 files max per request
+    files: 8, // 8 files max per request (lodge allows 8 in total; the room limit of 5 is enforced in image.service.js)
   },
   fileFilter: (_req, file, cb) => {
     const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -17,7 +17,7 @@ const upload = multer({
       cb(new AppError("Invalid image format. Supported formats: JPEG, PNG, WebP.", 400), false);
     }
   },
-}).array("images", 5);
+}).array("images", 8);
 
 /**
  * Validates actual file buffer headers (magic numbers) for JPEG, PNG, or WebP.
@@ -67,7 +67,7 @@ export const handleImageUpload = (req, res, next) => {
           return next(new AppError("File size exceeds maximum limit of 5MB", 400));
         }
         if (err.code === "LIMIT_FILE_COUNT") {
-          return next(new AppError("Maximum of 5 images allowed per upload request", 400));
+          return next(new AppError("Maximum of 8 images allowed per upload request", 400));
         }
         return next(new AppError("File upload error", 400));
       }

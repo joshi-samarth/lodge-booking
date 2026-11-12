@@ -151,8 +151,12 @@ export default function MyBookingsPage() {
       bookingApi.getUserBookings({ page, limit: 10, status: activeTab.backendStatus }),
     refetchInterval: (query) => {
       const bookings = query.state.data?.data || [];
-      const hasPending = bookings.some((b) => b.status === 'PENDING');
-      return hasPending ? 8000 : false;
+      // Only poll for holds that can still be paid: an expired PENDING hold never changes on its own
+      const now = Date.now();
+      const hasLivePending = bookings.some(
+        (b) => b.status === 'PENDING' && (!b.expiresAt || new Date(b.expiresAt).getTime() > now)
+      );
+      return hasLivePending ? 8000 : false;
     },
   });
 

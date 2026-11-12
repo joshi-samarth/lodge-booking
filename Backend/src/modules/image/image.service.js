@@ -22,14 +22,14 @@ export class ImageService {
       throw new AppError("No image files provided", 400);
     }
 
-    // 1. Enforce maximum 5 images limit for Lodge
+    // 1. Enforce maximum 8 images limit for Lodge
     const existingCount = await prisma.image.count({
       where: { lodgeId },
     });
 
-    if (existingCount + files.length > 5) {
+    if (existingCount + files.length > 8) {
       throw new AppError(
-        `A lodge can have a maximum of 5 images. Existing: ${existingCount}, Attempted: ${files.length}`,
+        `A lodge can have a maximum of 8 images. Existing: ${existingCount}, Attempted: ${files.length}`,
         400
       );
     }

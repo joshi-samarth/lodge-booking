@@ -213,19 +213,20 @@ export default function PublicRoomDetailsPage() {
       </div>
 
       {/* Product-page layout: photos first, then the details and the booking panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: auto-rotating photo gallery (sticks while the details scroll on large screens) */}
-        <div className="lg:col-span-7 lg:sticky lg:top-24 lg:self-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-8 items-start">
+        {/* Left Column: auto-rotating photo gallery  */}
+        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
           <PhotoShowcase
             images={images}
             alt={`Room ${room.roomNumber} — ${room.name}`}
             thumbsPosition="left"
             aspectClassName="aspect-4/3"
           />
+
         </div>
 
         {/* Right Column: title, price, booking, then details (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2 space-y-6">
           <div className="space-y-3">
             <Badge variant="copper">{room.roomType?.name || 'Standard Room'}</Badge>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
@@ -294,6 +295,7 @@ export default function PublicRoomDetailsPage() {
                 setSearchParams(new URLSearchParams(searchData.queryString));
               }}
               variant="card"
+              compact
             />
           </div>
 
@@ -335,37 +337,6 @@ export default function PublicRoomDetailsPage() {
               </div>
             </div>
           )}
-          {/* Room Overview */}
-          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
-            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Overview</h3>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
-              {room.description || 'This physical room offers high quality furnishings, daily housekeeping support, and comfortable sleeping arrangements for guests.'}
-            </p>
-          </Card>
-
-          {/* Specifications */}
-          <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
-            <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Details &amp; Capacity</h3>
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Bed Configuration</p>
-                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.bedConfiguration || '1 King Bed'}</p>
-              </div>
-              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Max Occupancy</p>
-                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxOccupancy} Persons</p>
-              </div>
-              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Adult Capacity</p>
-                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxAdults} Adults</p>
-              </div>
-              <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Child Capacity</p>
-                <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxChildren} Children</p>
-              </div>
-            </div>
-          </Card>
-
           {/* Amenities Sections with Strict Separation */}
           <div className="space-y-4">
             {/* Dedicated In-Room Amenities */}
@@ -436,6 +407,39 @@ export default function PublicRoomDetailsPage() {
               disabled={!hasValidDates}
             />
           )}
+        </div>
+        {/* Details under the photos on large screens; after the booking panel on phones */}
+        <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 space-y-6">
+            {/* Room Overview */}
+            <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
+              <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Overview</h3>
+              <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
+                {room.description || 'This physical room offers high quality furnishings, daily housekeeping support, and comfortable sleeping arrangements for guests.'}
+              </p>
+            </Card>
+
+            {/* Specifications */}
+            <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
+              <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Room Details &amp; Capacity</h3>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Bed Configuration</p>
+                  <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.bedConfiguration || '1 King Bed'}</p>
+                </div>
+                <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Max Occupancy</p>
+                  <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxOccupancy} Persons</p>
+                </div>
+                <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Adult Capacity</p>
+                  <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxAdults} Adults</p>
+                </div>
+                <div className="p-3 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] font-semibold uppercase text-[10px]">Child Capacity</p>
+                  <p className="font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">{room.maxChildren} Children</p>
+                </div>
+              </div>
+            </Card>
         </div>
       </div>
 

@@ -543,8 +543,10 @@ export default function BookingDetailsPage() {
     // Auto-poll every 6s while booking is still PENDING (awaiting payment webhook)
     refetchInterval: (query) => {
       const b = query.state.data?.data;
-      if (!b) return false;
-      return b.status === 'PENDING' ? 6000 : false;
+      if (!b || b.status !== 'PENDING') return false;
+      // Stop polling once the hold has expired: it stays PENDING in the API but can no longer be paid
+      if (b.expiresAt && new Date(b.expiresAt).getTime() <= Date.now()) return false;
+      return 6000;
     },
     staleTime: 0,
   });

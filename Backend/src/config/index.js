@@ -110,6 +110,9 @@ export const config = {
   refreshToken: {
     expiresInDays: process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS ? Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) : 7,
     cookieName: "refreshToken",
+    // Path the browser sends the refresh cookie to. "/" works both when the frontend calls the API directly
+    // and when it is proxied under /api (Vercel/Nginx rewrite). A fixed "/auth" is never sent to "/api/auth/*".
+    cookiePath: (process.env.REFRESH_COOKIE_PATH || "/").trim() || "/",
   },
   email: {
     from: process.env.EMAIL_FROM || "City Lodge <noreply@lodgebooking.com>",

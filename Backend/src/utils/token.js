@@ -50,13 +50,43 @@ export const hashRefreshToken = (token) => {
  * Returns configuration options for the HttpOnly refresh token cookie.
  * In production HTTPS with cross-site frontend/backend, SameSite=None and Secure=true are enforced.
  * In development, SameSite=Lax and Secure=false allow standard localhost interactions.
- * The cookie path is strictly narrowed to /auth to prevent transmission on unrelated API requests.
+ * The cookie path is configurable (REFRESH_COOKIE_PATH, default "/") so it is also sent when the API is
+ * reached through a reverse proxy prefix such as /api.
  * @returns {Object} Cookie options object
  */
 export const getRefreshCookieOptions = () => ({
   httpOnly: true,
   secure: config.cookieSecure,
   sameSite: config.cookieSecure ? "none" : "lax",
-  path: "/auth",
+  path: config.refreshToken.cookiePath,
   maxAge: config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000,
 });
+
+/**
+ * Sets the refresh cookie and removes the legacy cookie that older builds stored under path "/auth".
+ * A stale cookie with the longer path is sent first by browsers and would shadow the new one,
+ * so existing sessions would fail to refresh until it is cleared.
+ * @param {import("express").Response} res
+ * @param {string} rawRefreshToken
+ */
+export const setRefreshCookie = (res, rawRefreshToken) => {
+  const options = getRefreshCookieOptions();
+  // Real cookie first: simple clients (and tests) read the first `refreshToken=` Set-Cookie header
+  res.cookie(config.refreshToken.cookieName, rawRefreshToken, options);
+  if (options.path !== "/auth") {
+    const { maxAge: _maxAge, ...legacy } = options;
+    res.clearCookie(config.refreshToken.cookieName, { ...legacy, path: "/auth" });
+  }
+};
+
+/**
+ * Clears the refresh cookie (current and legacy path).
+ * @param {import("express").Response} res
+ */
+export const clearRefreshCookie = (res) => {
+  const { maxAge: _maxAge, ...options } = getRefreshCookieOptions();
+  res.clearCookie(config.refreshToken.cookieName, options);
+  if (options.path !== "/auth") {
+    res.clearCookie(config.refreshToken.cookieName, { ...options, path: "/auth" });
+  }
+};
