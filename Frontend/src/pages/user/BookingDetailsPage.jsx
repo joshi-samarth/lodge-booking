@@ -1161,7 +1161,7 @@ export default function BookingDetailsPage() {
             </Link>
             <Link to="/rooms">
               <Button type="button" variant="primary" className="w-full text-xs py-2.5 px-5 font-bold">
-                Browse Rooms
+                View Rooms
               </Button>
             </Link>
           </div>

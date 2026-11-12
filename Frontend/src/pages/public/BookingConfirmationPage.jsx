@@ -566,11 +566,11 @@ export default function BookingConfirmationPage() {
             </span>
             <span>•</span>
             <span>
-              Check-in begins at: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">14:00 (2:00 PM)</strong>
+              Check-in begins at: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">2:00 PM</strong>
             </span>
             <span>•</span>
             <span>
-              Check-out until: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">11:00 (11:00 AM)</strong>
+              Check-out until: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">11:00 AM</strong>
             </span>
           </div>
         </div>

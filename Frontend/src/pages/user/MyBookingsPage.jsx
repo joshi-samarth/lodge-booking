@@ -257,7 +257,7 @@ export default function MyBookingsPage() {
           }
           description={
             activeFilter === 'ALL'
-              ? 'Browse our boutique rooms and check live calendar availability to reserve your stay.'
+              ? 'View our boutique rooms and check live calendar availability to reserve your stay.'
               : 'Try selecting a different filter above to review other reservations.'
           }
           actionLabel="Explore Available Rooms"

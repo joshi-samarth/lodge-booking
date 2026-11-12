@@ -566,11 +566,11 @@ export default function ProfilePage() {
                   No reservation history found
                 </p>
                 <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto">
-                  Ready for your next city getaway? Browse our tranquil boutique rooms and book your first stay.
+                  Ready for your next city getaway? View our tranquil boutique rooms and book your first stay.
                 </p>
                 <Link to="/rooms">
                   <Button type="button" variant="primary" className="text-xs py-2 px-4 shadow-xs mt-2">
-                    Browse Rooms & Suites
+                    View Rooms & Suites
                   </Button>
                 </Link>
               </div>

@@ -4,6 +4,7 @@ import { Hotel, Phone, Mail, MapPin, Clock } from 'lucide-react';
 import PublicNavbar from '../components/navigation/PublicNavbar.jsx';
 import SessionExpiredBanner from '../components/navigation/SessionExpiredBanner.jsx';
 import { lodgeApi } from '../api/lodge.api.js';
+import { formatClockTime } from '../utils/formatDateTime.js';
 
 function buildAddress(lodge) {
   return [lodge?.addressLine, lodge?.city, lodge?.state, [lodge?.country, lodge?.pincode].filter(Boolean).join(' ')]
@@ -13,7 +14,7 @@ function buildAddress(lodge) {
 
 const FOOTER_LINKS = [
   ['/', 'Home'],
-  ['/rooms', 'Browse rooms'],
+  ['/rooms', 'View rooms'],
   ['/my-bookings', 'My bookings'],
   ['/lodge', 'About the lodge'],
 ];
@@ -104,9 +105,9 @@ export default function PublicLayout() {
                 <li className="flex items-center gap-2.5">
                   <Clock className="h-4 w-4 shrink-0 text-copper-light" aria-hidden="true" />
                   <span>
-                    {lodge?.checkInTime && `Check-in ${lodge.checkInTime}`}
+                    {lodge?.checkInTime && `Check-in ${formatClockTime(lodge.checkInTime)}`}
                     {lodge?.checkInTime && lodge?.checkOutTime && ' · '}
-                    {lodge?.checkOutTime && `Check-out ${lodge.checkOutTime}`}
+                    {lodge?.checkOutTime && `Check-out ${formatClockTime(lodge.checkOutTime)}`}
                   </span>
                 </li>
               )}

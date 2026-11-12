@@ -48,6 +48,27 @@ export function formatTime(dateInput, options = {}) {
 }
 
 /**
+ * Converts a stored 24-hour clock time ("14:00", "09:30") into 12-hour AM/PM ("2:00 PM", "9:30 AM").
+ * Lodge check-in/check-out times are stored as "HH:mm" strings, not timestamps.
+ * Anything that is not HH:mm is returned unchanged so odd data never shows as blank.
+ *
+ * @param {string | null | undefined} hhmm
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+export function formatClockTime(hhmm, fallback = '') {
+  if (!hhmm) return fallback;
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(hhmm).trim());
+  if (!match) return String(hhmm);
+  const hours = Number(match[1]);
+  const minutes = match[2];
+  if (hours > 23 || Number(minutes) > 59) return String(hhmm);
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${minutes} ${period}`;
+}
+
+/**
  * Formats a calendar date (or ISO string) into a readable Indian date format.
  * Example output: "19 Oct 2026"
  *

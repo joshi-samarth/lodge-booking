@@ -258,3 +258,11 @@ select option {
   background-color: var(--surface);
   color: var(--foreground);
 }
+
+/* Hides the scrollbar on horizontal rails (photo thumbnails, quick-jump pills) while keeping them scrollable */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

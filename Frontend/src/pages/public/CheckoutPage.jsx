@@ -23,6 +23,7 @@ import { userApi } from '../../api/user.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatClockTime } from '../../utils/formatDateTime.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { loadRazorpayScript } from '../../utils/loadRazorpayScript.js';
 import { calculateNights, getTodayDateString, getNextDayString } from '../../utils/dateValidation.js';
@@ -796,7 +797,7 @@ export default function CheckoutPage() {
                 )}
                 <p className="mt-3 text-xs text-foreground-secondary">
                   Refund windows are counted back from check-in
-                  {lodge?.checkInTime ? ` at ${lodge.checkInTime}` : ''} on {formatStayDate(checkIn)}.
+                  {lodge?.checkInTime ? ` at ${formatClockTime(lodge.checkInTime)}` : ''} on {formatStayDate(checkIn)}.
                 </p>
 
                 <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
