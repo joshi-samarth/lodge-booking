@@ -1,15 +1,14 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
+import { config } from "../../config/index.js";
 import { AppError } from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
 import { getTodayDateString } from "../availability/availability.schema.js";
 import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
 import { razorpayClient } from "../payment/payment.service.js";
 
-const HOLD_DURATION_MINUTES = process.env.BOOKING_HOLD_DURATION_MINUTES
-  ? parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10)
-  : 10;
+const HOLD_DURATION_MINUTES = config.booking.holdDurationMinutes; // set BOOKING_HOLD_DURATION_MINUTES in .env
 
 /**
  * Valid state transitions for Booking status machine

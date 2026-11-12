@@ -127,6 +127,13 @@ export const config = {
       pass: process.env.SMTP_PASS || process.env.EMAIL_PASS || "",
     },
   },
+  booking: {
+    // How long unpaid rooms stay reserved at checkout. Must be a positive whole number of minutes.
+    holdDurationMinutes: (() => {
+      const minutes = parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10);
+      return Number.isInteger(minutes) && minutes > 0 ? minutes : 6;
+    })(),
+  },
   workers: {
     enabled: process.env.WORKERS_ENABLED === "true" || process.env.ENABLE_WORKERS === "true",
     holdExpirationEnabled: process.env.HOLD_EXPIRATION_WORKER_ENABLED === "true",

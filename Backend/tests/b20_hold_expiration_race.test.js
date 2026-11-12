@@ -125,7 +125,7 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     holdExpirationWorker.stop();
   });
 
-  test("1. Customer A creates a 10-minute hold: expiresAt is authoritative server time + 10 mins", async () => {
+  test("1. Customer A creates a 6-minute hold: expiresAt is authoritative server time + 6 mins", async () => {
     const beforeNow = Date.now();
     const res = await request
       .post("/bookings")
@@ -145,11 +145,11 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     assert.equal(res.body.data.status, "PENDING");
 
     const expiresAtMs = new Date(res.body.data.expiresAt).getTime();
-    const expectedApproxMin = beforeNow + 9 * 60 * 1000;
-    const expectedApproxMax = beforeNow + 11 * 60 * 1000;
+    const expectedApproxMin = beforeNow + 5 * 60 * 1000;
+    const expectedApproxMax = beforeNow + 7 * 60 * 1000;
     assert.ok(
       expiresAtMs >= expectedApproxMin && expiresAtMs <= expectedApproxMax,
-      `expiresAt should be ~10 minutes in future: ${res.body.data.expiresAt}`
+      `expiresAt should be ~6 minutes in future: ${res.body.data.expiresAt}`
     );
   });
 
