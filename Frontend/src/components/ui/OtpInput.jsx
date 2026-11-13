@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useRef, useEffect } from 'react';
 
 /**
  * OtpInput - 6-box individual digit input for verification codes.

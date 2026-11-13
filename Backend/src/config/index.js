@@ -186,6 +186,13 @@ export function validateConfig() {
       prodMissing.push("ALLOWED_ORIGINS or FRONTEND_URL");
     }
 
+    // Payments must never run in mock mode in production: with missing keys the server would accept
+    // payments that were never made. Placeholder values copied from .env.example count as missing.
+    const isPlaceholder = (value) => !value || /your[_-]|dummy|changeme|placeholder/i.test(value);
+    if (isPlaceholder(config.razorpay.keyId)) prodMissing.push("RAZORPAY_KEY_ID (real key required)");
+    if (isPlaceholder(config.razorpay.keySecret)) prodMissing.push("RAZORPAY_KEY_SECRET (real secret required)");
+    if (isPlaceholder(config.razorpay.webhookSecret)) prodMissing.push("RAZORPAY_WEBHOOK_SECRET (real secret required)");
+
     if (prodMissing.length > 0) {
       const errMessage = `FATAL: Production configuration validation failed. Insecure or missing secrets: ${prodMissing.join(", ")}`;
       logger.error({ event: "config.production_validation_failed", prodMissing }, errMessage);

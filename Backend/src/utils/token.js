@@ -62,6 +62,12 @@ export const getRefreshCookieOptions = () => ({
   maxAge: config.refreshToken.expiresInDays * 24 * 60 * 60 * 1000,
 });
 
+// Options for clearing the cookie: same attributes as when it was set, minus maxAge
+const clearCookieOptions = (path) => {
+  const { httpOnly, secure, sameSite } = getRefreshCookieOptions();
+  return { httpOnly, secure, sameSite, path };
+};
+
 /**
  * Sets the refresh cookie and removes the legacy cookie that older builds stored under path "/auth".
  * A stale cookie with the longer path is sent first by browsers and would shadow the new one,
@@ -74,8 +80,7 @@ export const setRefreshCookie = (res, rawRefreshToken) => {
   // Real cookie first: simple clients (and tests) read the first `refreshToken=` Set-Cookie header
   res.cookie(config.refreshToken.cookieName, rawRefreshToken, options);
   if (options.path !== "/auth") {
-    const { maxAge: _maxAge, ...legacy } = options;
-    res.clearCookie(config.refreshToken.cookieName, { ...legacy, path: "/auth" });
+    res.clearCookie(config.refreshToken.cookieName, clearCookieOptions("/auth"));
   }
 };
 
@@ -84,9 +89,9 @@ export const setRefreshCookie = (res, rawRefreshToken) => {
  * @param {import("express").Response} res
  */
 export const clearRefreshCookie = (res) => {
-  const { maxAge: _maxAge, ...options } = getRefreshCookieOptions();
-  res.clearCookie(config.refreshToken.cookieName, options);
-  if (options.path !== "/auth") {
-    res.clearCookie(config.refreshToken.cookieName, { ...options, path: "/auth" });
+  const currentPath = getRefreshCookieOptions().path;
+  res.clearCookie(config.refreshToken.cookieName, clearCookieOptions(currentPath));
+  if (currentPath !== "/auth") {
+    res.clearCookie(config.refreshToken.cookieName, clearCookieOptions("/auth"));
   }
 };

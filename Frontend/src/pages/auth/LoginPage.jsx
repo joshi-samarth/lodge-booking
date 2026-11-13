@@ -8,6 +8,7 @@ import { loginSchema } from '../../schemas/auth.schema.js';
 import { authApi } from '../../api/auth.api.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { getErrorMessage } from '../../utils/error.js';
+import { toSafeInternalPath } from '../../utils/safeRedirect.js';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
@@ -42,13 +43,11 @@ export default function LoginPage() {
     const from = location.state?.from;
     const searchParams = new URLSearchParams(location.search);
     const queryFrom = searchParams.get('from') || searchParams.get('redirect');
-    const dest = from || queryFrom;
-    if (dest) {
+    // Only same-site paths may be remembered as the post-login destination (blocks ?from=https://evil.example)
+    const destStr = toSafeInternalPath(from) || toSafeInternalPath(queryFrom);
+    if (destStr && destStr !== '/login' && destStr !== '/register') {
       try {
-        const destStr = typeof dest === 'string' ? dest : `${dest.pathname || ''}${dest.search || ''}`;
-        if (destStr && destStr !== '/login' && destStr !== '/register') {
-          sessionStorage.setItem('lodge_auth_redirect', destStr);
-        }
+        sessionStorage.setItem('lodge_auth_redirect', destStr);
       } catch {
         // ignore
       }
@@ -73,15 +72,9 @@ export default function LoginPage() {
       // ignore
     }
 
-    const candidate = stateFrom || queryFrom || sessionFrom;
-    let targetPath = null;
-    if (candidate) {
-      if (typeof candidate === 'string') {
-        targetPath = candidate;
-      } else if (candidate.pathname) {
-        targetPath = `${candidate.pathname}${candidate.search || ''}${candidate.hash || ''}`;
-      }
-    }
+    // First candidate that is a safe same-site path; anything pointing elsewhere is ignored
+    let targetPath =
+      toSafeInternalPath(stateFrom) || toSafeInternalPath(queryFrom) || toSafeInternalPath(sessionFrom);
 
     if (!targetPath || targetPath === '/' || targetPath === '/login' || targetPath === '/register') {
       targetPath = userRole === 'ADMIN' ? '/admin' : '/';

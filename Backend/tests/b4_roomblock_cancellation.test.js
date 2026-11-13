@@ -1,3 +1,4 @@
+import "./helpers/safeTestDb.js"; // refuses to run unless the database is a test database
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -442,35 +443,35 @@ describe("B4 Module Integration Tests — Room Blocks & Cancellation Rules", () 
   });
 
   test("16. Rule evaluation selects greatest threshold <= remaining hours", async () => {
-    // Target check-in: 2026-11-10 at 14:00:00 (lodge checkInTime is 14:00)
+    // Target check-in: 2026-11-10 at 14:00 IST (lodge checkInTime is 14:00 in the lodge's Asia/Kolkata timezone) = 08:30 UTC
     const checkInDate = "2026-11-10";
 
-    // Case A: Exact 168 hours before check-in (2026-11-03 at 14:00:00) -> 100%
-    const cancelTimeA = "2026-11-03T14:00:00.000Z";
+    // Case A: Exact 168 hours before check-in (2026-11-03 at 14:00 IST) -> 100%
+    const cancelTimeA = "2026-11-03T08:30:00.000Z";
     const evalA = await cancellationRuleService.evaluateCancellationRule(lodgeId, checkInDate, cancelTimeA);
     assert.equal(Number(evalA.refundPercentage), 100);
     assert.equal(evalA.applicableRule.minHoursBeforeCheckIn, 168);
 
-    // Case B: 100 hours before check-in (2026-11-06 at 10:00:00) -> matches 72h threshold (75%)
-    const cancelTimeB = "2026-11-06T10:00:00.000Z";
+    // Case B: 100 hours before check-in (2026-11-06 at 10:00 IST) -> matches 72h threshold (75%)
+    const cancelTimeB = "2026-11-06T04:30:00.000Z";
     const evalB = await cancellationRuleService.evaluateCancellationRule(lodgeId, checkInDate, cancelTimeB);
     assert.equal(Number(evalB.refundPercentage), 75);
     assert.equal(evalB.applicableRule.minHoursBeforeCheckIn, 72);
 
     // Case C: 30 hours before check-in -> matches 24h threshold (50%)
-    const cancelTimeC = "2026-11-09T08:00:00.000Z";
+    const cancelTimeC = "2026-11-09T02:30:00.000Z"; // 2026-11-09 08:00 IST
     const evalC = await cancellationRuleService.evaluateCancellationRule(lodgeId, checkInDate, cancelTimeC);
     assert.equal(Number(evalC.refundPercentage), 50);
     assert.equal(evalC.applicableRule.minHoursBeforeCheckIn, 24);
 
     // Case D: 5 hours before check-in -> matches 0h threshold (0%)
-    const cancelTimeD = "2026-11-10T09:00:00.000Z";
+    const cancelTimeD = "2026-11-10T03:30:00.000Z"; // 2026-11-10 09:00 IST
     const evalD = await cancellationRuleService.evaluateCancellationRule(lodgeId, checkInDate, cancelTimeD);
     assert.equal(Number(evalD.refundPercentage), 0);
     assert.equal(evalD.applicableRule.minHoursBeforeCheckIn, 0);
 
-    // Case E: Cancellation occurs AFTER check-in time (e.g. 2026-11-10 at 16:00:00) -> 0% refund, status AFTER_CHECK_IN
-    const cancelTimeE = "2026-11-10T16:00:00.000Z";
+    // Case E: Cancellation occurs AFTER check-in time (e.g. 2026-11-10 at 16:00 IST) -> 0% refund, status AFTER_CHECK_IN
+    const cancelTimeE = "2026-11-10T10:30:00.000Z";
     const evalE = await cancellationRuleService.evaluateCancellationRule(lodgeId, checkInDate, cancelTimeE);
     assert.equal(Number(evalE.refundPercentage), 0);
     assert.equal(evalE.status, "AFTER_CHECK_IN");

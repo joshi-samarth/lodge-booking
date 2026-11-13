@@ -17,6 +17,11 @@ class RazorpayClient {
   }
 
   isDummy() {
+    // Mock payments are for development and tests only. In production the gateway is always treated as real
+    // (startup validation also refuses to boot without keys), so a misconfiguration can never "accept" payments.
+    if (process.env.NODE_ENV === "production") {
+      return false;
+    }
     return (
       !this.keyId ||
       !this.keySecret ||
@@ -211,6 +216,11 @@ class RazorpayClient {
       return false;
     }
 
+    // An HMAC with an empty key is trivially computable by anyone, so it must never validate a payment
+    if (!this.keySecret) {
+      return false;
+    }
+
     const payload = `${razorpay_order_id}|${razorpay_payment_id}`;
     const expectedSignature = crypto
       .createHmac("sha256", this.keySecret)
@@ -253,6 +263,18 @@ class RazorpayClient {
 }
 
 export const razorpayClient = new RazorpayClient();
+
+/**
+ * Gateway payment reference to refund against.
+ * A placeholder id is only valid for the mock gateway (tests / no Razorpay keys). With the real gateway a
+ * missing reference is an error: sending a made-up id would fail at Razorpay or, worse, refund the wrong payment.
+ */
+function requireRefundTargetId(providerPaymentId, providerOrderId) {
+  const target = providerPaymentId || providerOrderId;
+  if (target) return target;
+  if (razorpayClient.isDummy()) return "pay_mock_123";
+  throw new AppError("This payment has no gateway reference, so it cannot be refunded automatically", 400);
+}
 
 export class PaymentService {
   /**
@@ -430,7 +452,34 @@ export class PaymentService {
   /**
    * Atomic Payment & Booking Confirmation helper (used by both verify and webhooks)
    */
-  async executeAtomicPaymentConfirmation({ bookingId, paymentId, providerPaymentId, _providerOrderId, capturedAmount }) {
+  /**
+   * Confirms a captured payment atomically (see _executeAtomicPaymentConfirmation).
+   *
+   * When the browser's /payments/verify and Razorpay's webhook confirm the same payment at the same moment,
+   * PostgreSQL aborts one of the two SERIALIZABLE transactions (SQLSTATE 40001, Prisma P2034). That loser used to
+   * surface as a 500 even though the booking was confirmed. It is retried instead: on the second attempt it
+   * finds the booking already CONFIRMED and returns the normal idempotent success.
+   */
+  async executeAtomicPaymentConfirmation(params) {
+    const MAX_ATTEMPTS = 4;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this._executeAtomicPaymentConfirmation(params);
+      } catch (error) {
+        const isSerializationConflict =
+          error?.code === "P2034" || /40001|could not serialize access|deadlock detected/i.test(String(error?.message));
+        if (!isSerializationConflict || attempt >= MAX_ATTEMPTS) throw error;
+
+        logger.warn(
+          { event: "payment.confirmation.serialization_retry", bookingId: params?.bookingId, attempt },
+          "Payment confirmation lost a serialization race with a concurrent request; retrying"
+        );
+        await new Promise((resolve) => setTimeout(resolve, 25 * attempt + Math.floor(Math.random() * 50)));
+      }
+    }
+  }
+
+  async _executeAtomicPaymentConfirmation({ bookingId, paymentId, providerPaymentId, _providerOrderId, capturedAmount }) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
@@ -445,7 +494,9 @@ export class PaymentService {
     const sortedRoomIds = booking.bookingRooms.map((br) => br.roomId).sort();
     const now = new Date();
 
-    return await prisma.$transaction(
+    // Keep the result: when the booking could not be confirmed (late payment / room gone), the transaction
+    // queues a Refund row and the code after it sends that refund to Razorpay.
+    const confirmationResult = await prisma.$transaction(
       async (tx) => {
         // Step 1: Acquire row-level locks on physical rooms
         for (const roomId of sortedRoomIds) {
@@ -503,20 +554,6 @@ export class PaymentService {
             bookingId: { not: bookingId },
             booking: {
               status: { in: ["CONFIRMED", "COMPLETED"] },
-              checkInDate: { lt: txBooking.checkOutDate },
-              checkOutDate: { gt: txBooking.checkInDate },
-            },
-          },
-        });
-
-        // Recheck overlapping active unpaid holds from another customer
-        const overlappingActiveHold = await tx.bookingRoom.findFirst({
-          where: {
-            roomId: { in: sortedRoomIds },
-            bookingId: { not: bookingId },
-            booking: {
-              status: "PENDING",
-              expiresAt: { gt: now },
               checkInDate: { lt: txBooking.checkOutDate },
               checkOutDate: { gt: txBooking.checkInDate },
             },
@@ -672,7 +709,7 @@ export class PaymentService {
     if (confirmationResult?.refundCreatedId) {
       try {
         const razorpayRefund = await razorpayClient.createRefund(
-          providerPaymentId || _providerOrderId || "pay_mock_123",
+          requireRefundTargetId(providerPaymentId, _providerOrderId),
           {
             amount: Math.round(capturedAmount * 100),
             notes: {
@@ -704,7 +741,14 @@ export class PaymentService {
   /**
    * Safely release hold and mark payment failed upon definitive payment failure
    */
-  async recordPaymentFailure({ providerOrderId, errorDescription }) {
+  /**
+   * @param {Object} params
+   * @param {string} params.providerOrderId
+   * @param {string} [params.errorDescription]
+   * @param {{ id: string, role: string }|null} [params.actor] - The logged-in caller (POST /payments/failure).
+   *   Omit only for trusted internal callers such as the signature-verified Razorpay webhook.
+   */
+  async recordPaymentFailure({ providerOrderId, errorDescription, actor = null }) {
     if (!providerOrderId) return { success: false, message: "Missing order ID" };
 
     const payment = await prisma.payment.findUnique({
@@ -720,11 +764,31 @@ export class PaymentService {
 
     if (!payment) return { success: false, message: "Payment not found" };
 
-    // Update payment record to FAILED
-    await prisma.payment.updateMany({
-      where: { providerOrderId },
+    // A customer may only report failures for their own payment. Answer exactly like "not found"
+    // so order ids cannot be probed.
+    if (actor && actor.role !== "ADMIN" && payment.booking.userId !== actor.id) {
+      logger.warn(
+        { event: "payment.failure.forbidden", providerOrderId, userId: actor.id },
+        "Payment failure report rejected: payment belongs to another user"
+      );
+      return { success: false, message: "Payment not found" };
+    }
+
+    // Only a payment that is still open can fail. A captured (SUCCESS) or already settled payment
+    // must never be overwritten, otherwise a paid booking ends up with a FAILED payment.
+    // The status filter is part of the UPDATE itself, so this stays safe if a capture lands concurrently.
+    const failed = await prisma.payment.updateMany({
+      where: { providerOrderId, status: { in: ["CREATED", "PENDING"] } },
       data: { status: "FAILED" },
     });
+
+    if (failed.count === 0) {
+      return {
+        success: false,
+        released: false,
+        message: `Payment is already ${String(payment.status).toLowerCase()} and cannot be marked as failed`,
+      };
+    }
 
     // Check if there are other payments on this booking that can still succeed
     const otherActivePayments = payment.booking.payments.filter(
@@ -763,7 +827,7 @@ export class PaymentService {
     // 1. Verify webhook signature
     const isValid = razorpayClient.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
-      logger.warn({ event: "webhook.signature_failed", signature }, "Razorpay webhook signature verification failed");
+      logger.warn({ event: "webhook.signature_failed", hasSignature: Boolean(signature) }, "Razorpay webhook signature verification failed");
       throw new AppError("Invalid Razorpay webhook signature", 400);
     }
 
@@ -1057,7 +1121,7 @@ export class PaymentService {
     const refundReasonText = reason ? reason.trim() : "Admin initiated refund";
 
     // Call Razorpay Refund API
-    const razorpayRefund = await razorpayClient.createRefund(payment.providerPaymentId || payment.providerOrderId || "pay_mock_123", {
+    const razorpayRefund = await razorpayClient.createRefund(requireRefundTargetId(payment.providerPaymentId, payment.providerOrderId), {
       amount: refundPaise,
       notes: {
         bookingId,
@@ -1221,7 +1285,7 @@ export class PaymentService {
       if (!refund.providerRefundId) {
         try {
           const razorpayRefund = await razorpayClient.createRefund(
-            refund.payment.providerPaymentId || refund.payment.providerOrderId || "pay_mock_123",
+            requireRefundTargetId(refund.payment.providerPaymentId, refund.payment.providerOrderId),
             {
               amount: Math.round(Number(refund.amount) * 100),
               notes: {

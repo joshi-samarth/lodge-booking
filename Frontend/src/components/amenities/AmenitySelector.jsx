@@ -1,4 +1,4 @@
-import { Check, Lock, Building2, Sparkles } from 'lucide-react';
+import { Check, Lock, Building2 } from 'lucide-react';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 
 export default function AmenitySelector({

@@ -1,10 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
-import { roomApi } from '../../api/room.api.js';
+import { roomApi, ALL_ROOMS_LIMIT } from '../../api/room.api.js';
 import { getTodayDateString } from '../../utils/dateValidation.js';
-import { formatCurrency } from '../../utils/formatCurrency.js';
+
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
@@ -17,9 +17,6 @@ import {
   LogOut,
   DoorOpen,
   CheckCircle2,
-  AlertTriangle,
-  RotateCcw,
-  Clock,
   ArrowRight,
   ExternalLink,
   Wrench,
@@ -41,7 +38,7 @@ export default function AdminDashboardPage() {
     refetch: refetchRooms,
   } = useQuery({
     queryKey: ['admin-dashboard-rooms'],
-    queryFn: () => roomApi.getRooms(),
+    queryFn: () => roomApi.getRooms({ limit: ALL_ROOMS_LIMIT }),
   });
 
   // 2. Fetch admin bookings

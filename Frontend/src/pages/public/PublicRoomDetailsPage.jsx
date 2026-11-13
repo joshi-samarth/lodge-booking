@@ -113,16 +113,17 @@ export default function PublicRoomDetailsPage() {
     (a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn
   );
 
-  // 5. Query Availability for this specific room when stay dates are provided
+  // 5. Query Availability for this specific room when stay dates are provided.
+  // Searched by dates only (same as the rooms list): passing the party size would make the backend drop every
+  // room smaller than the whole party, and this page would then wrongly say the room is "booked or blocked"
+  // for guests who plan to book several rooms. Capacity is checked across the selection at checkout.
   const { data: availabilityData, isLoading: isCheckingAvailability } = useQuery({
-    queryKey: ['public-room-availability', lodgeId, checkInParam, checkOutParam, adultsParam, childrenParam],
+    queryKey: ['public-room-availability', lodgeId, checkInParam, checkOutParam],
     queryFn: () =>
       availabilityApi.getAvailability({
         lodgeId,
         checkIn: checkInParam,
         checkOut: checkOutParam,
-        adults: Number(adultsParam),
-        children: Number(childrenParam),
         limit: 100,
       }),
     enabled: Boolean(hasValidDates && lodgeId),

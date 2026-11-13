@@ -578,7 +578,11 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
     assert.equal(dbPayment.status, "SUCCESS");
     assert.equal(dbPayment.refunds.length, 1);
     assert.equal(Number(dbPayment.refunds[0].amount), 6000.0);
-    assert.equal(dbPayment.refunds[0].status, "PENDING");
+    // The refund is sent to the gateway straight away. The mock gateway reports it as processed; with a gateway
+    // outage it would stay PENDING for the reconcile job. It used to stay PENDING forever because the dispatch
+    // code was unreachable.
+    assert.equal(dbPayment.refunds[0].status, "SUCCESS");
+    assert.ok(dbPayment.refunds[0].providerRefundId, "refund was dispatched to the gateway");
   });
 
   // --------------------------------------------------------------------------

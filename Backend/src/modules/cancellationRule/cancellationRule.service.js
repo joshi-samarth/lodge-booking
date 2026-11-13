@@ -173,19 +173,17 @@ export class CancellationRuleService {
       throw new AppError("Invalid date/time provided for evaluation", 400);
     }
 
-    let targetCheckIn;
-    if (typeof checkInDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(checkInDate.trim())) {
-      const timeStr = lodge.checkInTime || "14:00";
-      targetCheckIn = new Date(`${checkInDate.trim()}T${timeStr.trim()}:00.000Z`);
-    } else {
-      const d = new Date(checkInDate);
-      const [hStr, mStr] = (lodge.checkInTime || "14:00").split(":");
-      const hours = parseInt(hStr, 10) || 14;
-      const minutes = parseInt(mStr, 10) || 0;
-      targetCheckIn = new Date(
-        Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), hours, minutes, 0, 0)
-      );
-    }
+    // The lodge's check-in time ("14:00") is a wall-clock time in the lodge's timezone (IST), exactly as the real
+    // cancellation flow treats it (booking.service.js). Reading it as UTC made this preview off by 5.5 hours,
+    // enough to show a different refund tier than the guest would actually receive.
+    const checkInDateStr =
+      typeof checkInDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(checkInDate.trim())
+        ? checkInDate.trim()
+        : checkInDateObj.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    const [hStr, mStr] = (lodge.checkInTime || "14:00").trim().split(":");
+    const hours = String(parseInt(hStr, 10) || 14).padStart(2, "0");
+    const minutes = String(parseInt(mStr, 10) || 0).padStart(2, "0");
+    const targetCheckIn = new Date(`${checkInDateStr}T${hours}:${minutes}:00+05:30`);
 
     // Calculate hours remaining until check-in time
     const remainingMs = targetCheckIn.getTime() - cancelTimeObj.getTime();

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -9,7 +9,7 @@ import { formatDate } from '../../utils/formatDateTime.js';
 import { getErrorMessage } from '../../utils/error.js';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Input from '../../components/ui/Input.jsx';
+
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -23,10 +23,8 @@ import {
   Save,
   Lock,
   ArrowRight,
-  ExternalLink,
   CheckCircle2,
   AlertCircle,
-  Clock,
   BedDouble,
   LogOut,
   Info,
@@ -75,24 +73,25 @@ export default function ProfilePage() {
 
   const currentUser = profileData || authUser;
 
-  // Initialize form fields once live profile loads
-  useEffect(() => {
-    if (currentUser) {
-      setName(currentUser.name || '');
-      const rawPhone = currentUser.phone || '';
-      if (rawPhone) {
-        const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
-        if (matched) {
-          setCountryCode(matched.code);
-          setPhone(rawPhone.slice(matched.code.length).trim());
-        } else {
-          setPhone(rawPhone);
-        }
+  // Initialize form fields when the live profile loads or changes. Done while rendering (React's
+  // "adjust state when a value changes" pattern) instead of in an effect, which caused an extra render pass.
+  const [syncedUser, setSyncedUser] = useState(null);
+  if (currentUser && syncedUser !== currentUser) {
+    setSyncedUser(currentUser);
+    setName(currentUser.name || '');
+    const rawPhone = currentUser.phone || '';
+    if (rawPhone) {
+      const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
+      if (matched) {
+        setCountryCode(matched.code);
+        setPhone(rawPhone.slice(matched.code.length).trim());
       } else {
-        setPhone('');
+        setPhone(rawPhone);
       }
+    } else {
+      setPhone('');
     }
-  }, [currentUser]);
+  }
 
   // 2. Fetch customer's recent bookings for summary section
   const { data: bookingsData, isLoading: isBookingsLoading } = useQuery({

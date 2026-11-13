@@ -495,7 +495,7 @@ export default function AdminStayOperationsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setCheckInModal(null)}
-                disabled={checkInMutation.isLoading}
+                disabled={checkInMutation.isPending}
                 className="text-xs border-[#DCD7CF] dark:border-[#40515A]"
               >
                 Cancel
@@ -503,7 +503,7 @@ export default function AdminStayOperationsPage() {
               <Button
                 type="button"
                 variant="primary"
-                disabled={selectedRoomIds.length === 0 || checkInMutation.isLoading}
+                disabled={selectedRoomIds.length === 0 || checkInMutation.isPending}
                 onClick={() =>
                   checkInMutation.mutate({
                     bookingId: checkInModal.id,
@@ -512,7 +512,7 @@ export default function AdminStayOperationsPage() {
                 }
                 className="text-xs"
               >
-                {checkInMutation.isLoading ? 'Checking In...' : 'Confirm Check-In'}
+                {checkInMutation.isPending ? 'Checking In...' : 'Confirm Check-In'}
               </Button>
             </div>
           </Card>
@@ -580,7 +580,7 @@ export default function AdminStayOperationsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setCheckOutModal(null)}
-                disabled={checkOutMutation.isLoading}
+                disabled={checkOutMutation.isPending}
                 className="text-xs border-[#DCD7CF] dark:border-[#40515A]"
               >
                 Cancel
@@ -588,7 +588,7 @@ export default function AdminStayOperationsPage() {
               <Button
                 type="button"
                 variant="primary"
-                disabled={selectedRoomIds.length === 0 || checkOutMutation.isLoading}
+                disabled={selectedRoomIds.length === 0 || checkOutMutation.isPending}
                 onClick={() =>
                   checkOutMutation.mutate({
                     bookingId: checkOutModal.id,
@@ -597,7 +597,7 @@ export default function AdminStayOperationsPage() {
                 }
                 className="text-xs"
               >
-                {checkOutMutation.isLoading ? 'Checking Out...' : 'Confirm Check-Out'}
+                {checkOutMutation.isPending ? 'Checking Out...' : 'Confirm Check-Out'}
               </Button>
             </div>
           </Card>
@@ -652,7 +652,7 @@ export default function AdminStayOperationsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => setNoShowModal(null)}
-                disabled={noShowMutation.isLoading}
+                disabled={noShowMutation.isPending}
                 className="text-xs border-[#DCD7CF] dark:border-[#40515A]"
               >
                 Cancel
@@ -660,7 +660,7 @@ export default function AdminStayOperationsPage() {
               <Button
                 type="button"
                 variant="danger"
-                disabled={noShowMutation.isLoading}
+                disabled={noShowMutation.isPending}
                 onClick={() =>
                   noShowMutation.mutate({
                     bookingId: noShowModal.id,
@@ -669,7 +669,7 @@ export default function AdminStayOperationsPage() {
                 }
                 className="text-xs"
               >
-                {noShowMutation.isLoading ? 'Updating...' : 'Mark as No-Show'}
+                {noShowMutation.isPending ? 'Updating...' : 'Mark as No-Show'}
               </Button>
             </div>
           </Card>

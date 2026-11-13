@@ -244,7 +244,6 @@ Support: ${lodgeEmail}
       bookingNumber,
       refundAmount = 0,
       refundPercentage = 0,
-      lodgeEmail = "",
     } = payload;
 
     const safeName = escapeHtml(customerName);

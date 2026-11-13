@@ -2,7 +2,6 @@ import { prisma } from "../config/prisma.js";
 import { notificationOutboxService } from "./notificationOutbox.service.js";
 import { getTodayDateString } from "../modules/availability/availability.schema.js";
 import { logger } from "../utils/logger.js";
-import { config } from "../config/index.js";
 
 export class ArrivalReminderService {
   /**
@@ -12,7 +11,7 @@ export class ArrivalReminderService {
    * @param {Object} [tx] - Optional transaction client
    * @param {Date} [now=new Date()] - Reference timestamp
    */
-  async scheduleUpcomingReminders(tx = null, now = new Date()) {
+  async scheduleUpcomingReminders(tx = null, _now = new Date()) {
     const db = tx || prisma;
     const todayStr = getTodayDateString("Asia/Kolkata");
     
@@ -73,7 +72,7 @@ export class ArrivalReminderService {
           deduplicationKey,
         });
         enqueuedCount++;
-      } catch (err) {
+      } catch {
         // Unique constraint ignore
       }
     }

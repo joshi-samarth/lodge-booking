@@ -57,6 +57,7 @@ export class PaymentController {
       const result = await paymentService.recordPaymentFailure({
         providerOrderId: razorpay_order_id,
         errorDescription: error_description,
+        actor: { id: req.user.id, role: req.user.role },
       });
 
       return res.status(200).json({

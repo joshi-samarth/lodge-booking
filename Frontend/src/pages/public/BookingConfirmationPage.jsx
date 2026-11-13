@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
-import { formatDateTime } from '../../utils/formatDateTime.js';
+
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -18,23 +18,15 @@ import {
   XCircle,
   Clock,
   AlertCircle,
-  Mail,
-  Send,
-  Calendar,
-  Users,
   BedDouble,
   ShieldCheck,
-  CreditCard,
   Copy,
   Check,
-  RefreshCw,
   Sparkles,
-  Info,
   FileDown,
   Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
-
 
 export default function BookingConfirmationPage() {
   const { bookingId } = useParams();
@@ -95,7 +87,6 @@ export default function BookingConfirmationPage() {
       setIsDownloadingPdf(false);
     }
   };
-
 
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (isLoading) {
@@ -578,7 +569,6 @@ export default function BookingConfirmationPage() {
           </div>
         </div>
       </Card>
-
 
       {/* Navigation Actions */}
       <div className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-end pt-2">

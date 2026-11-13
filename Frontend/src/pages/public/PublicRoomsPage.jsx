@@ -3,7 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, DoorOpen, Info, RefreshCw, Pencil } from 'lucide-react';
 import { lodgeApi } from '../../api/lodge.api.js';
-import { roomApi } from '../../api/room.api.js';
+import { roomApi, ALL_ROOMS_LIMIT } from '../../api/room.api.js';
 import { roomTypeApi } from '../../api/roomType.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { calculateNights, getTodayDateString, isValidCalendarDate } from '../../utils/dateValidation.js';
@@ -110,7 +110,7 @@ export default function PublicRoomsPage() {
 
   const catalog = useQuery({
     queryKey: ['public-rooms-catalog', lodge?.id],
-    queryFn: () => roomApi.getRooms({ lodgeId: lodge.id }),
+    queryFn: () => roomApi.getRooms({ lodgeId: lodge.id, limit: ALL_ROOMS_LIMIT }),
     enabled: Boolean(!hasValidDates && lodge?.id),
   });
 

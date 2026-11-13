@@ -1,7 +1,6 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import { bookingService } from "./booking.service.js";
 import { generateBookingConfirmationPdf } from "./booking.pdf.js";
-import { logger } from "../../utils/logger.js";
 
 export class BookingController {
   /**

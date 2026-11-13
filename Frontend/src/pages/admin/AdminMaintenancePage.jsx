@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { lodgeApi } from '../../api/lodge.api.js';
-import { roomApi } from '../../api/room.api.js';
+import { roomApi, ALL_ROOMS_LIMIT } from '../../api/room.api.js';
 import { roomBlockApi } from '../../api/roomBlock.api.js';
 import { roomBlockFormSchema } from '../../schemas/roomBlock.schema.js';
 import Button from '../../components/ui/Button.jsx';
@@ -26,7 +26,8 @@ export default function AdminMaintenancePage() {
 
   // 1. Fetch primary lodge
   const { data: lodgeData, isLoading: isLodgeLoading } = useQuery({
-    queryKey: ['admin-lodges'],
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape (full response vs first lodge)
+    queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();
       return res?.data?.[0] || null;
@@ -38,7 +39,7 @@ export default function AdminMaintenancePage() {
   // 2. Fetch all physical rooms
   const { data: roomsData, isLoading: isRoomsLoading } = useQuery({
     queryKey: ['rooms', lodge?.id],
-    queryFn: () => roomApi.getRoomsByLodge(lodge.id),
+    queryFn: () => roomApi.getRoomsByLodge(lodge.id, { limit: ALL_ROOMS_LIMIT }),
     enabled: Boolean(lodge?.id),
   });
 

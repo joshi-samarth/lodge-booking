@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { DoorOpen, Camera, Wrench, Pencil, Trash2, Plus, Users, Search } from 'lucide-react';
-import { roomApi } from '../../api/room.api.js';
+import { roomApi, ALL_ROOMS_LIMIT } from '../../api/room.api.js';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { roomTypeApi } from '../../api/roomType.api.js';
 import Badge from '../../components/ui/Badge.jsx';
@@ -59,7 +59,7 @@ export default function AdminRoomsPage() {
     refetch,
   } = useQuery({
     queryKey: ['rooms', lodge?.id],
-    queryFn: () => roomApi.getRoomsByLodge(lodge.id),
+    queryFn: () => roomApi.getRoomsByLodge(lodge.id, { limit: ALL_ROOMS_LIMIT }),
     enabled: Boolean(lodge?.id),
   });
   const rooms = useMemo(() => roomsData?.data || [], [roomsData]);

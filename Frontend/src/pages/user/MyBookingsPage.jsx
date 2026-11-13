@@ -7,11 +7,11 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatTime, formatDate } from '../../utils/formatDateTime.js';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
-import PageHeader from '../../components/ui/PageHeader.jsx';
+
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
-import Badge from '../../components/ui/Badge.jsx';
+
 import {
   Hotel,
   CheckCircle2,
@@ -21,16 +21,12 @@ import {
   RefreshCw,
   BedDouble,
   Building,
-  Calendar,
-  DollarSign,
   ArrowRight,
-  ShieldCheck,
   RotateCcw,
   Sparkles,
   FileDown,
   Loader2,
 } from 'lucide-react';
-
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'All Stays', backendStatus: undefined },
