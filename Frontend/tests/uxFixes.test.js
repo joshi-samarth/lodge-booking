@@ -36,3 +36,25 @@ test('Checkout: new failures scroll the error banner into view and focus it', ()
   const direct = src.match(/setErrorMessage\((?!'')/g) || [];
   assert.equal(direct.length, 1); // the one inside reportError
 });
+
+test('Checkout: a leftover hold is only resumed when it matches the selected rooms and dates', async () => {
+  const { holdMatchesSelection } = await import('../src/utils/bookingFlow.js');
+  const hold = {
+    checkInDate: '2026-11-20',
+    checkOutDate: '2026-11-22',
+    bookingRooms: [{ roomId: 'a' }, { roomId: 'b' }],
+  };
+  assert.equal(holdMatchesSelection(hold, ['b', 'a'], '2026-11-20', '2026-11-22'), true);
+  assert.equal(holdMatchesSelection(hold, ['a'], '2026-11-20', '2026-11-22'), false);
+  assert.equal(holdMatchesSelection(hold, ['a', 'c'], '2026-11-20', '2026-11-22'), false);
+  assert.equal(holdMatchesSelection(hold, ['a', 'b'], '2026-11-21', '2026-11-22'), false);
+  assert.equal(holdMatchesSelection(hold, [], '2026-11-20', '2026-11-22'), false);
+});
+
+test('Checkout: pay is ignored briefly after the step changes, back returns to details, taken rooms are released', () => {
+  const src = read('pages/public/CheckoutPage.jsx');
+  assert.match(src, /if \(!hold \|\| !payArmed\) return;/);
+  assert.match(src, /Back to details/);
+  assert.match(src, /popstate/);
+  assert.match(src, /removeRoomSelection\(id\)/);
+});

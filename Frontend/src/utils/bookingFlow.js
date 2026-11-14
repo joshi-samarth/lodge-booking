@@ -143,6 +143,30 @@ export function isHoldLive(booking, now = Date.now()) {
   return new Date(booking.expiresAt).getTime() > now;
 }
 
+const toDateKey = (value) => {
+  if (!value) return '';
+  const str = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+  const d = new Date(str);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+};
+
+/**
+ * True when a held booking is for exactly the rooms and dates the guest has selected right now.
+ * A leftover hold from an earlier attempt must not drag a new booking straight to the payment step.
+ */
+export function holdMatchesSelection(booking, roomIds = [], checkIn, checkOut) {
+  if (!booking || roomIds.length === 0) return false;
+  const lines = booking.bookingRooms || booking.rooms || [];
+  const heldIds = lines.map((r) => String(r.roomId ?? r.room?.id ?? r.id)).sort();
+  const wantedIds = roomIds.map(String).sort();
+  if (heldIds.length !== wantedIds.length || heldIds.some((id, i) => id !== wantedIds[i])) return false;
+  return (
+    toDateKey(booking.checkInDate ?? booking.checkIn) === toDateKey(checkIn) &&
+    toDateKey(booking.checkOutDate ?? booking.checkOut) === toDateKey(checkOut)
+  );
+}
+
 /** Validation for the guest details form. Returns an object of field errors (empty when valid). */
 export function validateGuestDetails({ contactName, contactEmail, countryCode, contactPhone }) {
   const errors = {};
