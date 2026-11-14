@@ -135,7 +135,9 @@ describe("H1 payment-failure ownership/status, H3 late-payment refund dispatch, 
     assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, "CONFIRMED");
   });
 
-  test("H1c. The owner can still report a real failure: payment FAILED and hold released", async () => {
+  // Changed 2026-11-13 (audit C1): a failed attempt no longer closes the payment or releases the hold, because
+  // Razorpay lets the guest retry on the same order. The hold is released by its own expiry.
+  test("H1c. The owner can report a failed attempt: hold and payment stay open for a retry", async () => {
     const { booking, payment } = await makeBookingWithPayment({ expiresAt: new Date(Date.now() + 6 * 60 * 1000) });
 
     const res = await request
@@ -145,19 +147,34 @@ describe("H1 payment-failure ownership/status, H3 late-payment refund dispatch, 
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.success, true);
-    assert.equal(res.body.data.released, true);
-    assert.equal((await prisma.payment.findUnique({ where: { id: payment.id } })).status, "FAILED");
-    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, "CANCELLED");
+    assert.equal(res.body.data.released, false);
+    assert.equal(res.body.data.retryable, true);
+    assert.equal((await prisma.payment.findUnique({ where: { id: payment.id } })).status, "CREATED");
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, "PENDING");
   });
 
-  test("H1d. Internal/webhook callers (no actor) still work", async () => {
-    const { payment } = await makeBookingWithPayment({ expiresAt: new Date(Date.now() + 6 * 60 * 1000) });
+  test("H1d. Internal/webhook callers (no actor) behave the same way", async () => {
+    const { booking, payment } = await makeBookingWithPayment({ expiresAt: new Date(Date.now() + 6 * 60 * 1000) });
     const result = await paymentService.recordPaymentFailure({
       providerOrderId: payment.providerOrderId,
       errorDescription: "webhook",
     });
     assert.equal(result.success, true);
-    assert.equal((await prisma.payment.findUnique({ where: { id: payment.id } })).status, "FAILED");
+    assert.equal(result.released, false);
+    assert.equal((await prisma.payment.findUnique({ where: { id: payment.id } })).status, "CREATED");
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, "PENDING");
+  });
+
+  test("H1e. A failed attempt on an already-expired hold reports it is no longer retryable", async () => {
+    const { booking, payment } = await makeBookingWithPayment({ expiresAt: new Date(Date.now() - 60 * 1000) });
+    const result = await paymentService.recordPaymentFailure({
+      providerOrderId: payment.providerOrderId,
+      errorDescription: "late",
+      actor: { id: owner.id, role: "CUSTOMER" },
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.retryable, false);
+    assert.equal((await prisma.booking.findUnique({ where: { id: booking.id } })).status, "PENDING");
   });
 
   // ---------------- H3 ----------------

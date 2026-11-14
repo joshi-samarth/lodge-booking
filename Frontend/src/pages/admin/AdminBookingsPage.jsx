@@ -209,7 +209,7 @@ export default function AdminBookingsPage() {
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-[#38444B] dark:text-[#CDD5D8] font-medium">
                       {b.checkOut}
-                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block">({b.nights} {b.nights === 1 ? 'night' : 'nights'})</span>
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block">({b.nights} {b.nights === 1 ? 'night' : 'nights'}{b.guestCount > 0 ? `, ${b.guestCount} ${b.guestCount === 1 ? 'guest' : 'guests'}` : ''})</span>
                     </td>
                     <td className="py-3.5 px-4">
                       <BookingStatusBadge status={b.status} />
@@ -267,7 +267,7 @@ export default function AdminBookingsPage() {
                   <p className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{b.customer?.name}</p>
                   <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">{b.customer?.email} {b.customer?.phone ? `• ${b.customer.phone}` : ''}</p>
                   <p className="text-[#1F3442] dark:text-[#F7F5F0] font-medium">Rooms: {roomList || 'N/A'}</p>
-                  <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">Dates: {b.checkIn} to {b.checkOut} ({b.nights} night{b.nights > 1 ? 's' : ''})</p>
+                  <p className="text-[#38444B] dark:text-[#CDD5D8] text-[11px]">Dates: {b.checkIn} to {b.checkOut} ({b.nights} night{b.nights > 1 ? 's' : ''}){b.guestCount > 0 ? ` • ${b.guestCount} ${b.guestCount === 1 ? 'guest' : 'guests'}` : ''}</p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-[#DCD7CF]/40 dark:border-[#40515A]/40">

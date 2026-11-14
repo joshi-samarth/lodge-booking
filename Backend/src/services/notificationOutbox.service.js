@@ -31,21 +31,35 @@ export class NotificationOutboxService {
     } = params;
 
     try {
-      const record = await db.notificationOutbox.upsert({
-        where: { deduplicationKey },
-        update: {}, // Ignore duplicate insertion safely
-        create: {
-          eventType,
-          aggregateType,
-          aggregateId,
-          recipientEmail,
-          recipientName,
-          payload,
-          deduplicationKey,
-          nextAttemptAt,
-          status: "PENDING",
-        },
+      // Atomic insert-or-ignore (INSERT ... ON CONFLICT DO NOTHING). upsert() is a read-then-write in Prisma, so two
+      // concurrent enqueues of the same key (e.g. a refund completed by two requests at once) could hit the unique
+      // constraint and fail a request whose real work had already succeeded.
+      const inserted = await db.notificationOutbox.createMany({
+        data: [
+          {
+            eventType,
+            aggregateType,
+            aggregateId,
+            recipientEmail,
+            recipientName,
+            payload,
+            deduplicationKey,
+            nextAttemptAt,
+            status: "PENDING",
+          },
+        ],
+        skipDuplicates: true,
       });
+      const record = await db.notificationOutbox.findUnique({ where: { deduplicationKey } });
+
+      if (inserted.count === 0) {
+        // Already enqueued earlier (webhook replay, retry): never send the same notification twice
+        logger.info(
+          { event: "notification.duplicate_skipped", eventType, deduplicationKey },
+          `Notification ${eventType} already enqueued; duplicate ignored`
+        );
+        return record;
+      }
 
       logger.info(
         {
@@ -78,7 +92,7 @@ export class NotificationOutboxService {
 
       return record;
     } catch (error) {
-      // Unique constraint violation handled by upsert, catch unexpected errors
+      // Duplicates are ignored above; this only catches unexpected errors
       logger.error(
         {
           event: "notification.enqueue_failed",

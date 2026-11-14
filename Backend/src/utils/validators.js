@@ -57,3 +57,12 @@ export function normalizePhone(val) {
   }
   return val.trim();
 }
+
+/**
+ * True when the value is a well-formed UUID (the format of every id column in this database).
+ * Used for ids that arrive inside a request BODY list: a malformed id there is simply an id that does not exist,
+ * and must get the endpoint's normal "unknown id" answer instead of a database cast error.
+ */
+export function isUuid(val) {
+  return typeof val === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val.trim());
+}

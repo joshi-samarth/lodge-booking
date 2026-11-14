@@ -16,7 +16,7 @@ const { default: app } = await import("../src/app.js");
 const { prisma } = await import("../src/config/prisma.js");
 const { generateAccessToken } = await import("../src/utils/token.js");
 const { paymentService, razorpayClient } = await import("../src/modules/payment/payment.service.js");
-const { bookingService } = await import("../src/modules/booking/booking.service.js");
+const { bookingService, allocateGuestsToRooms, sumBookingGuests } = await import("../src/modules/booking/booking.service.js");
 
 const request = supertest(app);
 const TAG = `audit1113-${Date.now()}`;
@@ -110,7 +110,9 @@ describe("Audit 2026-11-13 regressions", () => {
   after(async () => {
     const payments = await prisma.payment.findMany({ where: { bookingId: { in: bookingIds } }, select: { id: true } });
     const paymentIds = payments.map((p) => p.id);
-    await prisma.refund.deleteMany({ where: { paymentId: { in: paymentIds } } });
+    const refundIds = (await prisma.refund.findMany({ where: { paymentId: { in: paymentIds } }, select: { id: true } })).map((r) => r.id);
+    await prisma.notificationOutbox.deleteMany({ where: { aggregateId: { in: refundIds } } });
+    await prisma.refund.deleteMany({ where: { id: { in: refundIds } } });
     await prisma.payment.deleteMany({ where: { id: { in: paymentIds } } });
     await prisma.notificationOutbox.deleteMany({ where: { aggregateId: { in: bookingIds } } });
     await prisma.bookingRoom.deleteMany({ where: { bookingId: { in: bookingIds } } });
@@ -279,6 +281,26 @@ describe("Audit 2026-11-13 regressions", () => {
   });
 
   // ---------------------------------------------------------------------------------------------
+  // H4: forged mock Google tokens must be rejected everywhere except the test environment.
+  // ---------------------------------------------------------------------------------------------
+  test("H4. A forged mock Google token is rejected outside NODE_ENV=test (no account takeover)", async () => {
+    const forged =
+      "mock_google_token_" +
+      Buffer.from(JSON.stringify({ sub: `forged-${TAG}`, email: owner.email, email_verified: true, name: "Attacker" })).toString("base64");
+
+    for (const env of ["development", "production", ""]) {
+      process.env.NODE_ENV = env;
+      const res = await request.post("/auth/google").send({ credential: forged });
+      process.env.NODE_ENV = "test";
+      assert.equal(res.status, 401, `NODE_ENV="${env}" must reject: ${JSON.stringify(res.body)}`);
+      assert.equal(res.headers["set-cookie"], undefined, "no session cookie may be issued");
+    }
+
+    const linked = await prisma.user.findUnique({ where: { id: owner.id } });
+    assert.equal(linked.googleId, null, "the existing account must not be linked to the forged identity");
+  });
+
+  // ---------------------------------------------------------------------------------------------
   // M1: the party size must survive the booking (PDF, My bookings, admin).
   // ---------------------------------------------------------------------------------------------
   test("M1. Guest count of a multi-room booking is stored and returned accurately", async () => {
@@ -292,11 +314,50 @@ describe("Audit 2026-11-13 regressions", () => {
     assert.equal(details.body.data.guestCount, 3);
 
     const list = await request.get("/bookings/me").set("Authorization", `Bearer ${ownerToken}`);
-    const listed = list.body.data.bookings.find((b) => b.id === hold.id);
+    const listed = list.body.data.find((b) => b.id === hold.id);
     assert.equal(listed.guestCount, 3);
 
     await prisma.booking.update({ where: { id: hold.id }, data: { status: "CONFIRMED" } });
     const pdfData = await bookingService.getBookingConfirmationPdfData(null, hold.id);
     assert.equal(pdfData.guestCount, 3, "confirmation PDF must not say 1 guest");
+
+    const admin = await prisma.user.create({
+      data: { name: "Audit Admin", email: `${TAG}-admin@example.com`, passwordHash: "x", role: "ADMIN", emailVerified: true },
+    });
+    try {
+      const adminToken = generateAccessToken({ sub: admin.id, role: "ADMIN" });
+      const adminList = await request.get("/admin/bookings").query({ limit: 50 }).set("Authorization", `Bearer ${adminToken}`);
+      assert.equal(adminList.status, 200, JSON.stringify(adminList.body));
+      const rows = adminList.body.data;
+      assert.equal(rows.find((b) => b.id === hold.id)?.guestCount, 3, "admin list shows the party size");
+    } finally {
+      await prisma.user.delete({ where: { id: admin.id } });
+    }
+  });
+
+  test("M1b. One-room booking keeps its exact party size", async () => {
+    const hold = await holdViaApi([rooms[1].id], 2);
+    assert.equal(hold.guestCount, 2);
+    const [br] = await prisma.bookingRoom.findMany({ where: { bookingId: hold.id } });
+    assert.deepEqual({ adults: br.adults, children: br.children }, { adults: 2, children: 0 });
+  });
+
+  test("M1c. allocateGuestsToRooms never inflates and respects each room's limits", () => {
+    const two = [
+      { id: "a", maxAdults: 2, maxOccupancy: 2 },
+      { id: "b", maxAdults: 2, maxOccupancy: 2 },
+    ];
+    const sum = (m) => [...m.values()].reduce((s, v) => s + v.adults + v.children, 0);
+
+    assert.equal(sum(allocateGuestsToRooms(two, 1)), 1, "1 guest in 2 rooms is 1, not 2");
+    assert.equal(sum(allocateGuestsToRooms(two, 3)), 3);
+    assert.equal(sum(allocateGuestsToRooms(two, 4)), 4);
+
+    // A family room: 2 adults + 2 children max; 3 guests -> 2 adults + 1 child, never 3 adults
+    const family = allocateGuestsToRooms([{ id: "f", maxAdults: 2, maxOccupancy: 4 }], 3);
+    assert.deepEqual(family.get("f"), { adults: 2, children: 1 });
+
+    for (const [, v] of allocateGuestsToRooms(two, 4)) assert.ok(v.adults <= 2);
+    assert.equal(sumBookingGuests([{ adults: 2, children: 1 }, { adults: 1, children: 0 }]), 4);
   });
 });

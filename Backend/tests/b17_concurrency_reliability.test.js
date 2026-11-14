@@ -1,3 +1,4 @@
+import { futureDate } from "./helpers/testDates.js";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -209,7 +210,7 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
   // --------------------------------------------------------------------------
 
   test("Phase 2: Two concurrent customers competing for the same room -> exactly 1 succeeds, 1 receives 409", async () => {
-    const dates = { checkIn: "2026-11-01", checkOut: "2026-11-03" };
+    const dates = { checkIn: futureDate("2026-11-01"), checkOut: futureDate("2026-11-03") };
 
     const [res1, res2] = await Promise.all([
       request
@@ -233,8 +234,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       where: {
         roomId: testRoom101.id,
         booking: {
-          checkInDate: new Date("2026-11-01T00:00:00.000Z"),
-          checkOutDate: new Date("2026-11-03T00:00:00.000Z"),
+          checkInDate: new Date(`${futureDate("2026-11-01")}T00:00:00.000Z`),
+          checkOutDate: new Date(`${futureDate("2026-11-03")}T00:00:00.000Z`),
           status: { in: ["PENDING", "CONFIRMED"] },
         },
       },
@@ -247,7 +248,7 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
   // --------------------------------------------------------------------------
 
   test("Phase 3: 10 concurrent requests competing for the exact same physical room -> exactly 1 wins, 9 receive 409", async () => {
-    const dates = { checkIn: "2026-11-05", checkOut: "2026-11-08" };
+    const dates = { checkIn: futureDate("2026-11-05"), checkOut: futureDate("2026-11-08") };
     const concurrency = 10;
 
     const contenderTokens = await Promise.all(
@@ -292,8 +293,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       where: {
         roomId: testRoom102.id,
         booking: {
-          checkInDate: new Date("2026-11-05T00:00:00.000Z"),
-          checkOutDate: new Date("2026-11-08T00:00:00.000Z"),
+          checkInDate: new Date(`${futureDate("2026-11-05")}T00:00:00.000Z`),
+          checkOutDate: new Date(`${futureDate("2026-11-08")}T00:00:00.000Z`),
           status: { in: ["PENDING", "CONFIRMED"] },
         },
       },
@@ -306,7 +307,7 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
   // --------------------------------------------------------------------------
 
   test("Phase 4: Multi-room atomicity: Customer A wants [101, 102], Customer B wants [102] -> never partial allocation", async () => {
-    const dates = { checkIn: "2026-11-12", checkOut: "2026-11-15" };
+    const dates = { checkIn: futureDate("2026-11-12"), checkOut: futureDate("2026-11-15") };
 
     const [resA, resB] = await Promise.all([
       request
@@ -332,7 +333,7 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
         where: {
           roomId: testRoom101.id,
           booking: {
-            checkInDate: new Date("2026-11-12T00:00:00.000Z"),
+            checkInDate: new Date(`${futureDate("2026-11-12")}T00:00:00.000Z`),
             status: { in: ["PENDING", "CONFIRMED"] },
           },
         },
@@ -342,7 +343,7 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
   });
 
   test("Phase 4: Inverted lock ordering: Customer A [101, 102] vs Customer B [102, 101] succeeds without deadlock", async () => {
-    const dates = { checkIn: "2026-11-18", checkOut: "2026-11-20" };
+    const dates = { checkIn: futureDate("2026-11-18"), checkOut: futureDate("2026-11-20") };
 
     const [res1, res2] = await Promise.all([
       request
@@ -369,8 +370,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken1}`)
       .send({
-        checkIn: "2026-11-22",
-        checkOut: "2026-11-24",
+        checkIn: futureDate("2026-11-22"),
+        checkOut: futureDate("2026-11-24"),
         roomIds: [testRoom103.id],
         guestCount: 2,
       });
@@ -381,8 +382,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken2}`)
       .send({
-        checkIn: "2026-11-24",
-        checkOut: "2026-11-26",
+        checkIn: futureDate("2026-11-24"),
+        checkOut: futureDate("2026-11-26"),
         roomIds: [testRoom103.id],
         guestCount: 2,
       });
@@ -394,8 +395,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken3}`)
       .send({
-        checkIn: "2026-11-23",
-        checkOut: "2026-11-25",
+        checkIn: futureDate("2026-11-23"),
+        checkOut: futureDate("2026-11-25"),
         roomIds: [testRoom103.id],
         guestCount: 2,
       });
@@ -406,8 +407,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
     await prisma.roomBlock.create({
       data: {
         roomId: testRoom103.id,
-        startDate: new Date("2026-11-28T00:00:00.000Z"),
-        endDate: new Date("2026-11-30T00:00:00.000Z"),
+        startDate: new Date(`${futureDate("2026-11-28")}T00:00:00.000Z`),
+        endDate: new Date(`${futureDate("2026-11-30")}T00:00:00.000Z`),
         reason: "Plumbing repair",
       },
     });
@@ -416,8 +417,8 @@ describe("Day 6 — Backend B3: Concurrency, Multi-Room Atomicity & Payment Reli
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken1}`)
       .send({
-        checkIn: "2026-11-28",
-        checkOut: "2026-11-30",
+        checkIn: futureDate("2026-11-28"),
+        checkOut: futureDate("2026-11-30"),
         roomIds: [testRoom103.id],
         guestCount: 2,
       });

@@ -177,6 +177,16 @@ export class NotificationWorker {
   async processSingleRecord(record, maxAttempts) {
     const now = new Date();
 
+    // Never send the same notification twice: the caller's copy may be stale (e.g. a duplicate enqueue), so re-read it
+    const current = await prisma.notificationOutbox.findUnique({ where: { id: record.id }, select: { status: true } });
+    if (!current || current.status === "SENT") {
+      logger.info(
+        { event: "notification_worker.already_sent", notificationId: record.id, eventType: record.eventType },
+        `Skipped notification ${record.id}: already sent`
+      );
+      return;
+    }
+
     try {
       // Re-validate eligibility before sending email
       const isEligible = await this.validateEligibility(record);

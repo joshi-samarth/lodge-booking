@@ -1,12 +1,18 @@
+import { randomUUID } from "node:crypto";
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
 import request from "supertest";
 import app from "../src/app.js";
 import { generateAccessToken } from "../src/utils/token.js";
 
+// Well-formed ids (the database uses UUIDs; the old MySQL-era string ids were rejected as malformed)
+const CUSTOMER_ID = randomUUID();
+const ADMIN_ID = randomUUID();
+const LODGE_ID = randomUUID();
+
 describe("Day 4 — Backend B3: Verified Guest Reviews & Moderation Test Suite", () => {
-  const customerToken = generateAccessToken({ sub: "test-cust-id", role: "CUSTOMER" });
-  const adminToken = generateAccessToken({ sub: "test-admin-id", role: "ADMIN" });
+  const customerToken = generateAccessToken({ sub: CUSTOMER_ID, role: "CUSTOMER" });
+  const adminToken = generateAccessToken({ sub: ADMIN_ID, role: "ADMIN" });
 
   test("1. Reject review for unauthenticated user (401)", async () => {
     const res = await request(app).post("/reviews").send({
@@ -42,14 +48,14 @@ describe("Day 4 — Backend B3: Verified Guest Reviews & Moderation Test Suite",
   });
 
   test("4. Get public lodge rating summary (GET /reviews/lodges/:lodgeId/reviews/summary)", async () => {
-    const res = await request(app).get("/reviews/lodges/test-lodge-id/reviews/summary");
+    const res = await request(app).get(`/reviews/lodges/${LODGE_ID}/reviews/summary`);
     assert.equal(res.status, 200);
     assert.equal(res.body.status, "success");
     assert.ok(res.body.data !== undefined);
   });
 
   test("5. Get public published reviews (GET /reviews/lodges/:lodgeId/reviews)", async () => {
-    const res = await request(app).get("/reviews/lodges/test-lodge-id/reviews");
+    const res = await request(app).get(`/reviews/lodges/${LODGE_ID}/reviews`);
     assert.equal(res.status, 200);
     assert.equal(res.body.status, "success");
     assert.ok(Array.isArray(res.body.data.reviews));

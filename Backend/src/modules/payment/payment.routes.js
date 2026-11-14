@@ -29,7 +29,7 @@ paymentRouter.post(
 
 /**
  * @route POST /payments/failure
- * @desc Record definitive payment failure and release unpaid hold promptly
+ * @desc Record a failed payment attempt (hold is kept so the guest can retry; it expires on its own)
  * @access Private (Authenticated CUSTOMER)
  */
 paymentRouter.post(

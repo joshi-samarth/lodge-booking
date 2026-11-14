@@ -6,6 +6,9 @@ import { prisma } from "../src/config/prisma.js";
 import { hashOtp } from "../src/utils/otp.js";
 import argon2 from "argon2";
 
+// Mock Google tokens are only accepted when NODE_ENV=test (checked at call time), so `npm test` works without extra env setup
+process.env.NODE_ENV = "test";
+
 const request = supertest(app);
 
 describe("Complete Auth Module Integration Tests (Flows A through J)", () => {

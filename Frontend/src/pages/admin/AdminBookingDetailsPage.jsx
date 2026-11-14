@@ -330,6 +330,14 @@ export default function AdminBookingDetailsPage() {
               <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Duration</span>
               <span className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">{booking.nights} Night{booking.nights > 1 ? 's' : ''}</span>
             </div>
+            {booking.guestCount > 0 && (
+              <div>
+                <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Guests</span>
+                <span className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">
+                  {booking.guestCount} {booking.guestCount === 1 ? 'guest' : 'guests'}
+                </span>
+              </div>
+            )}
             <div>
               <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Total Amount</span>
               <span className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">
