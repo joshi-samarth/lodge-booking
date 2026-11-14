@@ -40,6 +40,7 @@ import {
   loadActiveHold,
   clearActiveHold,
   isHoldLive,
+  holdMatchesSelection,
 } from '../../utils/bookingFlow.js';
 import Alert from '../../components/ui/Alert.jsx';
 import Input from '../../components/ui/Input.jsx';
@@ -194,7 +195,7 @@ export default function CheckoutPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isInitializing } = useAuth();
-  const { selectedRooms, searchCriteria, clearRoomSelection } = useBooking();
+  const { selectedRooms, searchCriteria, clearRoomSelection, removeRoomSelection } = useBooking();
 
   // Guest detail fields. `undefined` means "untouched": the profile value is used.
   const [form, setForm] = useState(() => {
@@ -229,6 +230,13 @@ export default function CheckoutPage() {
   const [showSignInGate, setShowSignInGate] = useState(false);
   const [restoring, setRestoring] = useState(() => Boolean(loadActiveHold()));
 
+  // Shown when rooms were taken by someone else and automatically dropped from the selection
+  const [releasedNotice, setReleasedNotice] = useState('');
+  // The pay button sits where "Continue to payment" was. Ignore taps for a moment after the step changes so a
+  // second tap on a slow connection cannot land on "Pay" and open the gateway by accident.
+  const [payArmed, setPayArmed] = useState(true);
+  const payArmTimerRef = useRef(null);
+  const pushedPaymentEntryRef = useRef(false);
   const idempotencyKeyRef = useRef(null);
   const verifyingRef = useRef(false);
 
@@ -285,6 +293,16 @@ export default function CheckoutPage() {
     [cancellationData?.data]
   );
 
+  const selectionRef = useRef({ roomIds: [], names: [], checkIn, checkOut });
+  useEffect(() => {
+    selectionRef.current = {
+      roomIds: selectedRooms.map((r) => r.id),
+      names: selectedRooms.map((r) => ({ id: r.id, name: r.name })),
+      checkIn,
+      checkOut,
+    };
+  }, [selectedRooms, checkIn, checkOut]);
+
   // Recover an active hold after refresh. The backend is the source of truth: the hold is
   // only trusted if it is still PENDING and unexpired when fetched.
   useEffect(() => {
@@ -301,7 +319,10 @@ export default function CheckoutPage() {
           navigate(`/booking-confirmation/${booking.id}`, { replace: true });
           return;
         }
-        if (isHoldLive(booking)) {
+        // Only resume a hold that belongs to the rooms and dates selected now (a refresh keeps the selection).
+        // A leftover hold from an earlier attempt must not skip the details step of a new booking.
+        const sel = selectionRef.current;
+        if (isHoldLive(booking) && holdMatchesSelection(booking, sel.roomIds, sel.checkIn, sel.checkOut)) {
           setHold({ ...booking, rooms: booking.rooms || booking.bookingRooms || [] });
           setPhase('PAYMENT');
         } else {
@@ -333,6 +354,19 @@ export default function CheckoutPage() {
   const revalidated = Boolean(revalidate.data) && !revalidate.isFetching;
   const unavailable = revalidated ? selectedRooms.filter((r) => !liveRooms.has(r.id)) : [];
   const freshRooms = selectedRooms.map((r) => (liveRooms.has(r.id) ? { ...r, ...liveRooms.get(r.id) } : r));
+
+  // Rooms that someone else now holds are released from this guest's selection automatically, so the guest can
+  // pick other rooms instead of being stuck with a room that can never be booked.
+  const unavailableKey = unavailable.map((r) => r.id).join(',');
+  useEffect(() => {
+    if (!unavailableKey) return;
+    const ids = unavailableKey.split(',');
+    const names = selectionRef.current.names.filter((n) => ids.includes(n.id)).map((n) => n.name);
+    ids.forEach((id) => removeRoomSelection(id));
+    setReleasedNotice(
+      `${names.join(', ') || 'A room you selected'} can no longer be booked for these dates (it may have just been reserved by another guest) and was removed from your selection. Please choose another room.`
+    );
+  }, [unavailableKey, removeRoomSelection]);
 
   const capacity = summarizeCapacity(freshRooms, adults, children);
   const estimated = estimateTotal(freshRooms, nights);
@@ -378,6 +412,38 @@ export default function CheckoutPage() {
 
   /* ---------------------- Stage 2 -> Stage 3: create hold ---------------------- */
 
+  const armPayButton = useCallback(() => {
+    setPayArmed(false);
+    clearTimeout(payArmTimerRef.current);
+    payArmTimerRef.current = setTimeout(() => setPayArmed(true), 1500);
+  }, []);
+  useEffect(() => () => clearTimeout(payArmTimerRef.current), []);
+
+  // Browser Back from the payment step returns to the details step instead of leaving checkout
+  const phaseRef = useRef(phase);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'PAYMENT' || pushedPaymentEntryRef.current) return;
+    window.history.pushState({ ...(window.history.state || {}), checkoutStep: 'payment' }, '');
+    pushedPaymentEntryRef.current = true;
+  }, [phase]);
+  useEffect(() => {
+    const onPop = () => {
+      if (!pushedPaymentEntryRef.current) return;
+      pushedPaymentEntryRef.current = false;
+      if (phaseRef.current === 'PAYMENT') setPhase('REVIEW');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const backToDetails = () => {
+    if (pushedPaymentEntryRef.current) window.history.back();
+    else setPhase('REVIEW');
+  };
+
   const handleContinueToPayment = async () => {
     const errors = validateGuestDetails(values);
     setFieldErrors(errors);
@@ -395,6 +461,14 @@ export default function CheckoutPage() {
     }
     setTermsError('');
     setErrorMessage('');
+
+    // Coming back from the payment step: the rooms are still held, so resume payment instead of holding again
+    if (hold && isHoldLive(hold)) {
+      armPayButton();
+      setPhase('PAYMENT');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
 
     if (!isAuthenticated) {
       setShowSignInGate(true);
@@ -435,6 +509,7 @@ export default function CheckoutPage() {
       const booking = res.data;
       saveActiveHold(booking.id);
       setHold(booking);
+      armPayButton();
       setPhase('PAYMENT');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -488,7 +563,7 @@ export default function CheckoutPage() {
   };
 
   const handlePay = async () => {
-    if (!hold) return;
+    if (!hold || !payArmed) return;
     setErrorMessage('');
     setInfoMessage('');
     setIsOpeningGateway(true);
@@ -571,11 +646,11 @@ export default function CheckoutPage() {
       <div className="mx-auto max-w-3xl px-4 py-16">
         <EmptyState
           icon={<BedDouble className="h-6 w-6" />}
-          title={phase === 'EXPIRED' ? 'Your room hold expired' : 'No rooms selected'}
+          title={phase === 'EXPIRED' ? 'Your room hold expired' : releasedNotice ? 'Room no longer available' : 'No rooms selected'}
           description={
             phase === 'EXPIRED'
               ? 'The rooms have been released. Search again to check availability.'
-              : 'Choose your dates and one or more rooms to start a booking.'
+              : releasedNotice || 'Choose your dates and one or more rooms to start a booking.'
           }
           actionLabel="Choose rooms"
           actionTo="/rooms"
@@ -608,13 +683,24 @@ export default function CheckoutPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
       <div className="mb-6 space-y-4">
-        <Link
-          to="/rooms"
-          className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-foreground-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          {onPayment ? 'Back to rooms' : 'Change rooms'}
-        </Link>
+        {phase === 'PAYMENT' ? (
+          <button
+            type="button"
+            onClick={backToDetails}
+            className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-sm font-semibold text-foreground-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Back to details
+          </button>
+        ) : (
+          <Link
+            to="/rooms"
+            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-foreground-secondary hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            {onPayment ? 'Back to rooms' : 'Change rooms'}
+          </Link>
+        )}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             {onPayment ? 'Payment' : 'Your details and review'}
@@ -653,12 +739,22 @@ export default function CheckoutPage() {
 
           {/* ---------------- Stage 2: details and review ---------------- */}
           {!onPayment && (
-            <>
-              {unavailable.length > 0 && (
+            <fieldset disabled={Boolean(hold)} className="m-0 min-w-0 space-y-6 border-0 p-0">
+              {hold && (
+                <div className="space-y-3">
+                  <Alert
+                    type="info"
+                    message="Your rooms are still held. Guest details are locked for this hold; continue to payment when you are ready."
+                  />
+                  <HoldCountdown expiresAt={hold.expiresAt} onExpire={handleExpire} />
+                </div>
+              )}
+              {releasedNotice && (
                 <Alert
-                  type="error"
-                  title="Rooms no longer available"
-                  message={`${unavailable.map((r) => r.name).join(', ')} can no longer be booked for these dates. Go back and choose another room.`}
+                  type="warning"
+                  title="Selection updated"
+                  message={releasedNotice}
+                  onClose={() => setReleasedNotice('')}
                   action={
                     <Link to="/rooms" className="text-xs font-bold underline underline-offset-2">
                       Choose rooms
@@ -872,7 +968,7 @@ export default function CheckoutPage() {
                   </div>
                 </section>
               )}
-            </>
+            </fieldset>
           )}
 
           {/* ---------------- Stage 3: payment ---------------- */}
@@ -908,9 +1004,9 @@ export default function CheckoutPage() {
                 </div>
               ) : phase === 'PAYMENT' ? (
                 <div className="hidden lg:block">
-                  <button type="button" onClick={handlePay} disabled={isOpeningGateway || !paymentOrder} className={primaryBtn}>
+                  <button type="button" onClick={handlePay} disabled={isOpeningGateway || !paymentOrder || !payArmed} className={primaryBtn}>
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
-                    {isOpeningGateway ? 'Opening payment...' : `Pay ${formatCurrency(authoritativeTotal)}`}
+                    {isOpeningGateway ? 'Opening payment...' : !payArmed ? 'Preparing payment...' : `Pay ${formatCurrency(authoritativeTotal)}`}
                   </button>
                   <p className="mt-3 text-center text-xs text-foreground-secondary">
                     You will pay securely through Razorpay. The booking is confirmed only after the lodge receives your payment.
@@ -954,9 +1050,9 @@ export default function CheckoutPage() {
           className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] lg:hidden"
           style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
         >
-          <button type="button" onClick={handlePay} disabled={isOpeningGateway || !paymentOrder} className={primaryBtn}>
+          <button type="button" onClick={handlePay} disabled={isOpeningGateway || !paymentOrder || !payArmed} className={primaryBtn}>
             <CreditCard className="h-4 w-4" aria-hidden="true" />
-            {isOpeningGateway ? 'Opening payment...' : `Pay ${formatCurrency(authoritativeTotal)}`}
+            {isOpeningGateway ? 'Opening payment...' : !payArmed ? 'Preparing payment...' : `Pay ${formatCurrency(authoritativeTotal)}`}
           </button>
         </div>
       )}
