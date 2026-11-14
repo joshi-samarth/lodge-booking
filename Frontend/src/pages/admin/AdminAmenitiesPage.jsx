@@ -17,17 +17,7 @@ import Modal from '../../components/ui/Modal.jsx';
 import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
-import {
-  Sparkles,
-  Pencil,
-  Trash2,
-  Plus,
-  Search,
-  CheckCircle2,
-  Check,
-  Building2,
-  DoorOpen,
-} from 'lucide-react';
+import { Sparkles, Pencil, Trash2, Plus, Search, Check, Building2 } from 'lucide-react';
 
 export default function AdminAmenitiesPage() {
   const queryClient = useQueryClient();
@@ -71,7 +61,6 @@ export default function AdminAmenitiesPage() {
     handleSubmit,
     reset,
     setValue,
-    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(amenityFormSchema),
@@ -101,7 +90,7 @@ export default function AdminAmenitiesPage() {
   // Update Mutation
   const updateMutation = useMutation({
     mutationFn: ({ id, data }) => amenityApi.updateAmenity(id, data),
-    onSuccess: (res, vars) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['amenities'] });
       queryClient.invalidateQueries({ queryKey: ['admin-lodges'] });
       setFeedback({ type: 'success', message: `Amenity updated successfully.` });

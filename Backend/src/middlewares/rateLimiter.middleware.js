@@ -13,6 +13,10 @@ import rateLimit from "express-rate-limit";
  */
 
 const shouldSkip = (req) => {
+  // CORS preflights are not real API calls; counting them used up the budget twice as fast
+  if (req.method === "OPTIONS") {
+    return true;
+  }
   // Always evaluate if explicitly requested for security tests
   if (req.headers["x-test-rate-limit"] === "true") {
     return false;
@@ -109,7 +113,8 @@ export const paymentLimiter = rateLimit({
  */
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 500,
+  // Local development (hot reload, polling pages) easily exceeds the production budget
+  max: process.env.NODE_ENV === "production" ? 500 : 5000,
   standardHeaders: true,
   legacyHeaders: false,
   skip: shouldSkip,

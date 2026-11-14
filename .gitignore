@@ -1,5 +1,6 @@
 /Self-planning
 /schema
+/Docs
 
 # Dependencies
 node_modules/
@@ -31,3 +32,5 @@ coverage/
 # Prisma
 prisma/*.db
 prisma/*.db-journal
+
+

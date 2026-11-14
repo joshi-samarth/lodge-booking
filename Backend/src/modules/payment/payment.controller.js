@@ -49,7 +49,7 @@ export class PaymentController {
 
   /**
    * POST /payments/failure
-   * Safely release hold and mark payment failed upon definitive payment failure
+   * Record a failed payment attempt. The hold and the open order are kept so the guest can retry.
    */
   async recordPaymentFailure(req, res, next) {
     try {
@@ -57,6 +57,7 @@ export class PaymentController {
       const result = await paymentService.recordPaymentFailure({
         providerOrderId: razorpay_order_id,
         errorDescription: error_description,
+        actor: { id: req.user.id, role: req.user.role },
       });
 
       return res.status(200).json({

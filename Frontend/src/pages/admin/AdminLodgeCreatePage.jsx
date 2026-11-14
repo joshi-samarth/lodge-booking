@@ -211,7 +211,7 @@ export default function AdminLodgeCreatePage() {
     setIsSubmitting(true);
     setUploadProgress(0);
 
-    let createdLodge = null;
+    let createdLodge;
 
     try {
       const lodgePayload = {

@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { bookingApi } from '../../api/booking.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
-import { formatDateTime } from '../../utils/formatDateTime.js';
+
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Badge from '../../components/ui/Badge.jsx';
@@ -18,23 +18,15 @@ import {
   XCircle,
   Clock,
   AlertCircle,
-  Mail,
-  Send,
-  Calendar,
-  Users,
   BedDouble,
   ShieldCheck,
-  CreditCard,
   Copy,
   Check,
-  RefreshCw,
   Sparkles,
-  Info,
   FileDown,
   Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
-
 
 export default function BookingConfirmationPage() {
   const { bookingId } = useParams();
@@ -59,7 +51,10 @@ export default function BookingConfirmationPage() {
       const b = query.state.data?.data;
       if (!b) return false;
       const terminalStatuses = ['CONFIRMED', 'CANCELLED', 'EXPIRED', 'COMPLETED'];
-      return terminalStatuses.includes(b.status) ? false : 3000;
+      if (terminalStatuses.includes(b.status)) return false;
+      // An expired hold stays PENDING in the API; polling it forever only wastes requests
+      if (b.status === 'PENDING' && b.expiresAt && new Date(b.expiresAt).getTime() <= Date.now()) return false;
+      return 3000;
     },
     staleTime: 0,
   });
@@ -92,7 +87,6 @@ export default function BookingConfirmationPage() {
       setIsDownloadingPdf(false);
     }
   };
-
 
   // ── Loading ──────────────────────────────────────────────────────────────────
   if (isLoading) {
@@ -566,16 +560,15 @@ export default function BookingConfirmationPage() {
             </span>
             <span>•</span>
             <span>
-              Check-in begins at: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">14:00 (2:00 PM)</strong>
+              Check-in begins at: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">2:00 PM</strong>
             </span>
             <span>•</span>
             <span>
-              Check-out until: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">11:00 (11:00 AM)</strong>
+              Check-out until: <strong className="text-[#1F3442] dark:text-[#F7F5F0]">11:00 AM</strong>
             </span>
           </div>
         </div>
       </Card>
-
 
       {/* Navigation Actions */}
       <div className="flex flex-col sm:flex-row gap-3 justify-center sm:justify-end pt-2">

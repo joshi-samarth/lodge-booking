@@ -1,3 +1,5 @@
+import { futureDate } from "./helpers/testDates.js";
+import "./helpers/safeTestDb.js"; // refuses to run unless the database is a test database
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -157,8 +159,8 @@ describe("B1 Availability Module Integration Tests", () => {
     await prisma.roomBlock.create({
       data: {
         roomId: room102.id,
-        startDate: new Date("2026-11-10T00:00:00.000Z"),
-        endDate: new Date("2026-11-15T00:00:00.000Z"),
+        startDate: new Date(`${futureDate("2026-11-10")}T00:00:00.000Z`),
+        endDate: new Date(`${futureDate("2026-11-15")}T00:00:00.000Z`),
         reason: "Scheduled Painting",
       },
     });
@@ -171,8 +173,8 @@ describe("B1 Availability Module Integration Tests", () => {
         contactName: "John Doe",
         contactPhone: "+919876543210",
         contactEmail: "john@example.com",
-        checkInDate: new Date("2026-11-10T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-12T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-10")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-12")}T00:00:00.000Z`),
         status: "CONFIRMED",
         subtotal: "4000.00",
         totalAmount: "4000.00",
@@ -196,8 +198,8 @@ describe("B1 Availability Module Integration Tests", () => {
         contactName: "Jane Doe",
         contactPhone: "+919876543210",
         contactEmail: "jane@example.com",
-        checkInDate: new Date("2026-11-15T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-18T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-15")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-18")}T00:00:00.000Z`),
         status: "PENDING",
         subtotal: "15000.00",
         totalAmount: "15000.00",
@@ -222,8 +224,8 @@ describe("B1 Availability Module Integration Tests", () => {
         contactName: "Bob Smith",
         contactPhone: "+919876543210",
         contactEmail: "bob@example.com",
-        checkInDate: new Date("2026-11-20T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-22T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-20")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-22")}T00:00:00.000Z`),
         status: "CANCELLED",
         subtotal: "4000.00",
         totalAmount: "4000.00",
@@ -265,7 +267,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Search Nov 25 to Nov 27 (all 3 active rooms available)
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27" });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27") });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.success, true);
@@ -280,7 +282,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 101 has CONFIRMED booking Nov 10 to Nov 12. Search Nov 11 to Nov 13.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-11", checkOut: "2026-11-13" });
+      .query({ checkIn: futureDate("2026-11-11"), checkOut: futureDate("2026-11-13") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -291,7 +293,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 101 booking ends Nov 12. Search Nov 12 to Nov 14.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-12", checkOut: "2026-11-14" });
+      .query({ checkIn: futureDate("2026-11-12"), checkOut: futureDate("2026-11-14") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -302,7 +304,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 101 booking starts Nov 10. Search Nov 08 to Nov 10.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-08", checkOut: "2026-11-10" });
+      .query({ checkIn: futureDate("2026-11-08"), checkOut: futureDate("2026-11-10") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -313,7 +315,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 101 booking Nov 10 to Nov 12. Search Nov 10 to Nov 12.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-10", checkOut: "2026-11-12" });
+      .query({ checkIn: futureDate("2026-11-10"), checkOut: futureDate("2026-11-12") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -324,7 +326,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 102 has RoomBlock Nov 10 to Nov 15. Search Nov 12 to Nov 14.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-12", checkOut: "2026-11-14" });
+      .query({ checkIn: futureDate("2026-11-12"), checkOut: futureDate("2026-11-14") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -335,7 +337,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 102 block ends Nov 15. Search Nov 15 to Nov 17.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-15", checkOut: "2026-11-17" });
+      .query({ checkIn: futureDate("2026-11-15"), checkOut: futureDate("2026-11-17") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -345,7 +347,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("8. Inactive and Maintenance status rooms are excluded", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27" });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -356,7 +358,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("9. RoomType filter returns matching rooms only", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27", roomTypeId: roomTypeB.id });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27"), roomTypeId: roomTypeB.id });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rooms.length, 1);
@@ -367,7 +369,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Search for 4 adults. Room 101 max 2, Room 201 max 2. Only Room 102 (max 4) matches.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27", adults: 4 });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27"), adults: 4 });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rooms.length, 1);
@@ -378,7 +380,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Nov 25 to Nov 27: room101 and room102 both belong to roomTypeA
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27", roomTypeId: roomTypeA.id });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27"), roomTypeId: roomTypeA.id });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rooms.length, 2);
@@ -393,8 +395,8 @@ describe("B1 Availability Module Integration Tests", () => {
         contactName: "Multi Guest",
         contactPhone: "+919876543210",
         contactEmail: "multi@example.com",
-        checkInDate: new Date("2026-11-28T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-30T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-28")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-30")}T00:00:00.000Z`),
         status: "CONFIRMED",
         subtotal: "7000.00",
         totalAmount: "7000.00",
@@ -409,7 +411,7 @@ describe("B1 Availability Module Integration Tests", () => {
 
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-28", checkOut: "2026-11-30" });
+      .query({ checkIn: futureDate("2026-11-28"), checkOut: futureDate("2026-11-30") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -422,7 +424,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 101 has CANCELLED booking Nov 20 to Nov 22. Search Nov 20 to Nov 22.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-20", checkOut: "2026-11-22" });
+      .query({ checkIn: futureDate("2026-11-20"), checkOut: futureDate("2026-11-22") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -432,7 +434,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("14. Non-inventory consuming status (CANCELLED) allows booking search", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-20", checkOut: "2026-11-22", roomTypeId: roomTypeA.id });
+      .query({ checkIn: futureDate("2026-11-20"), checkOut: futureDate("2026-11-22"), roomTypeId: roomTypeA.id });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -443,7 +445,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // Room 201 has PENDING booking Nov 15 to Nov 18. Search Nov 16 to Nov 17.
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-16", checkOut: "2026-11-17" });
+      .query({ checkIn: futureDate("2026-11-16"), checkOut: futureDate("2026-11-17") });
 
     assert.equal(res.status, 200);
     const roomIds = res.body.data.rooms.map((r) => r.id);
@@ -453,7 +455,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("16. Invalid date format rejected (400 Bad Request)", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "invalid-date", checkOut: "2026-11-12" });
+      .query({ checkIn: "invalid-date", checkOut: futureDate("2026-11-12") });
 
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
@@ -472,7 +474,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("18. Same-day check-in/check-out rejected (400 Bad Request)", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-10", checkOut: "2026-11-10" });
+      .query({ checkIn: futureDate("2026-11-10"), checkOut: futureDate("2026-11-10") });
 
     assert.equal(res.status, 400);
     assert.equal(res.body.success, false);
@@ -513,7 +515,7 @@ describe("B1 Availability Module Integration Tests", () => {
     // All rooms blocked or capacity impossible (e.g. adults: 20)
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27", adults: 20 });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27"), adults: 20 });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rooms.length, 0);
@@ -523,7 +525,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("23. Pagination count correctness reflects filtered available rooms", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27", limit: 2, page: 1 });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27"), limit: 2, page: 1 });
 
     assert.equal(res.status, 200);
     assert.equal(res.body.data.rooms.length, 2);
@@ -535,7 +537,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("24. Public unauthenticated access is allowed (200 OK)", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27" });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27") });
 
     assert.equal(res.status, 200);
   });
@@ -543,7 +545,7 @@ describe("B1 Availability Module Integration Tests", () => {
   test("25. No data leakage — response omits user hashes or admin fields", async () => {
     const res = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-25", checkOut: "2026-11-27" });
+      .query({ checkIn: futureDate("2026-11-25"), checkOut: futureDate("2026-11-27") });
 
     assert.equal(res.status, 200);
     const firstRoom = res.body.data.rooms[0];

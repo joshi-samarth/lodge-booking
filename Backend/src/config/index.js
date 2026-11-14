@@ -110,6 +110,9 @@ export const config = {
   refreshToken: {
     expiresInDays: process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS ? Number(process.env.REFRESH_TOKEN_EXPIRES_IN_DAYS) : 7,
     cookieName: "refreshToken",
+    // Path the browser sends the refresh cookie to. "/" works both when the frontend calls the API directly
+    // and when it is proxied under /api (Vercel/Nginx rewrite). A fixed "/auth" is never sent to "/api/auth/*".
+    cookiePath: (process.env.REFRESH_COOKIE_PATH || "/").trim() || "/",
   },
   email: {
     from: process.env.EMAIL_FROM || "City Lodge <noreply@lodgebooking.com>",
@@ -126,6 +129,13 @@ export const config = {
       user: process.env.SMTP_USER || process.env.EMAIL_USER || "",
       pass: process.env.SMTP_PASS || process.env.EMAIL_PASS || "",
     },
+  },
+  booking: {
+    // How long unpaid rooms stay reserved at checkout. Must be a positive whole number of minutes.
+    holdDurationMinutes: (() => {
+      const minutes = parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10);
+      return Number.isInteger(minutes) && minutes > 0 ? minutes : 6;
+    })(),
   },
   workers: {
     enabled: process.env.WORKERS_ENABLED === "true" || process.env.ENABLE_WORKERS === "true",
@@ -175,6 +185,13 @@ export function validateConfig() {
     if (!config.allowedOrigins || config.allowedOrigins.length === 0) {
       prodMissing.push("ALLOWED_ORIGINS or FRONTEND_URL");
     }
+
+    // Payments must never run in mock mode in production: with missing keys the server would accept
+    // payments that were never made. Placeholder values copied from .env.example count as missing.
+    const isPlaceholder = (value) => !value || /your[_-]|dummy|changeme|placeholder/i.test(value);
+    if (isPlaceholder(config.razorpay.keyId)) prodMissing.push("RAZORPAY_KEY_ID (real key required)");
+    if (isPlaceholder(config.razorpay.keySecret)) prodMissing.push("RAZORPAY_KEY_SECRET (real secret required)");
+    if (isPlaceholder(config.razorpay.webhookSecret)) prodMissing.push("RAZORPAY_WEBHOOK_SECRET (real secret required)");
 
     if (prodMissing.length > 0) {
       const errMessage = `FATAL: Production configuration validation failed. Insecure or missing secrets: ${prodMissing.join(", ")}`;

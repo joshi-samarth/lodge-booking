@@ -1,3 +1,5 @@
+import { futureDate } from "./helpers/testDates.js";
+import "./helpers/safeTestDb.js"; // refuses to run unless the database is a test database
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -170,8 +172,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-10",
-        checkOut: "2026-11-12",
+        checkIn: futureDate("2026-11-10"),
+        checkOut: futureDate("2026-11-12"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -189,8 +191,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-20",
-        checkOut: "2026-11-22",
+        checkIn: futureDate("2026-11-20"),
+        checkOut: futureDate("2026-11-22"),
         roomIds: [room101.id, room102.id],
         guestCount: 4,
       });
@@ -207,8 +209,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer2Token}`)
       .send({
-        checkIn: "2026-11-11",
-        checkOut: "2026-11-13",
+        checkIn: futureDate("2026-11-11"),
+        checkOut: futureDate("2026-11-13"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -223,8 +225,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer2Token}`)
       .send({
-        checkIn: "2026-11-12",
-        checkOut: "2026-11-14",
+        checkIn: futureDate("2026-11-12"),
+        checkOut: futureDate("2026-11-14"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -237,8 +239,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
     await prisma.roomBlock.create({
       data: {
         roomId: room102.id,
-        startDate: new Date("2026-12-01T00:00:00.000Z"),
-        endDate: new Date("2026-12-05T00:00:00.000Z"),
+        startDate: new Date(`${futureDate("2026-12-01")}T00:00:00.000Z`),
+        endDate: new Date(`${futureDate("2026-12-05")}T00:00:00.000Z`),
         reason: "Plumbing repair",
       },
     });
@@ -247,8 +249,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-02",
-        checkOut: "2026-12-04",
+        checkIn: futureDate("2026-12-02"),
+        checkOut: futureDate("2026-12-04"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -261,8 +263,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"),
         roomIds: [roomInactive.id],
         guestCount: 1,
       });
@@ -276,7 +278,7 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
         checkIn: "invalid-date",
-        checkOut: "2026-11-27",
+        checkOut: futureDate("2026-11-27"),
         roomIds: [room101.id],
         guestCount: 1,
       });
@@ -289,8 +291,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"),
         roomIds: [room101.id, room101.id],
         guestCount: 2,
       });
@@ -304,8 +306,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"),
         roomIds: [room101.id],
         guestCount: 10,
       });
@@ -319,8 +321,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27", // 2 nights
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"), // 2 nights
         roomIds: [room101.id],
         guestCount: 2,
         pricePerNight: 1.00,
@@ -338,8 +340,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-10",
-        checkOut: "2026-12-12",
+        checkIn: futureDate("2026-12-10"),
+        checkOut: futureDate("2026-12-12"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -372,8 +374,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-15",
-        checkOut: "2026-12-17",
+        checkIn: futureDate("2026-12-15"),
+        checkOut: futureDate("2026-12-17"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -386,8 +388,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
     const res = await request
       .post("/bookings")
       .send({
-        checkIn: "2026-12-20",
-        checkOut: "2026-12-22",
+        checkIn: futureDate("2026-12-20"),
+        checkOut: futureDate("2026-12-22"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -400,8 +402,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-20",
-        checkOut: "2026-12-22",
+        checkIn: futureDate("2026-12-20"),
+        checkOut: futureDate("2026-12-22"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -415,8 +417,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-25",
-        checkOut: "2026-12-27",
+        checkIn: futureDate("2026-12-25"),
+        checkOut: futureDate("2026-12-27"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -434,8 +436,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-12-28",
-        checkOut: "2026-12-30",
+        checkIn: futureDate("2026-12-28"),
+        checkOut: futureDate("2026-12-30"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -452,7 +454,7 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
     // Check B1 availability for room101 Dec 28 to Dec 30
     const availRes = await request
       .get("/availability")
-      .query({ checkIn: "2026-12-28", checkOut: "2026-12-30" });
+      .query({ checkIn: futureDate("2026-12-28"), checkOut: futureDate("2026-12-30") });
 
     assert.equal(availRes.status, 200);
     const roomIds = availRes.body.data.rooms.map((r) => r.id);
@@ -463,8 +465,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post("/bookings")
       .set("Authorization", `Bearer ${customer2Token}`)
       .send({
-        checkIn: "2026-12-28",
-        checkOut: "2026-12-30",
+        checkIn: futureDate("2026-12-28"),
+        checkOut: futureDate("2026-12-30"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -642,7 +644,7 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
     // Dec 10 booking on room101 exists. Check B1 returns room102 but excludes room101.
     const availRes = await request
       .get("/availability")
-      .query({ checkIn: "2026-12-10", checkOut: "2026-12-12" });
+      .query({ checkIn: futureDate("2026-12-10"), checkOut: futureDate("2026-12-12") });
 
     assert.equal(availRes.status, 200);
     const roomIds = availRes.body.data.rooms.map((r) => r.id);
@@ -656,8 +658,8 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
       .post(`/rooms/${room101.id}/blocks`)
       .set("Authorization", `Bearer ${adminToken}`)
       .send({
-        startDate: "2026-12-10T00:00:00.000Z",
-        endDate: "2026-12-12T00:00:00.000Z",
+        startDate: `${futureDate("2026-12-10")}T00:00:00.000Z`,
+        endDate: `${futureDate("2026-12-12")}T00:00:00.000Z`,
         reason: "Race test block",
       });
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -7,10 +7,10 @@ import { authApi } from '../../api/auth.api.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
-import Input from '../../components/ui/Input.jsx';
+
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
-import Badge from '../../components/ui/Badge.jsx';
+
 import {
   User,
   Mail,
@@ -25,7 +25,6 @@ import {
   AlertCircle,
   Info,
   Clock,
-  Sparkles,
 } from 'lucide-react';
 
 const COUNTRY_CODES = [
@@ -69,30 +68,32 @@ export default function AdminProfilePage() {
 
   const currentUser = profileData || authUser;
 
-  useEffect(() => {
-    if (currentUser) {
-      setName(currentUser.name || '');
-      const rawPhone = currentUser.phone || '';
-      if (rawPhone) {
-        const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
-        if (matched) {
-          setCountryCode(matched.code);
-          setPhone(rawPhone.slice(matched.code.length).trim());
-        } else {
-          setPhone(rawPhone);
-        }
+  // Fill the form when the profile loads or changes. Done while rendering (React's "adjust state when a
+  // value changes" pattern) instead of in an effect, which caused an extra render pass.
+  const [syncedUser, setSyncedUser] = useState(null);
+  if (currentUser && syncedUser !== currentUser) {
+    setSyncedUser(currentUser);
+    setName(currentUser.name || '');
+    const rawPhone = currentUser.phone || '';
+    if (rawPhone) {
+      const matched = COUNTRY_CODES.find((c) => rawPhone.startsWith(c.code));
+      if (matched) {
+        setCountryCode(matched.code);
+        setPhone(rawPhone.slice(matched.code.length).trim());
       } else {
-        setPhone('');
+        setPhone(rawPhone);
       }
+    } else {
+      setPhone('');
     }
-  }, [currentUser]);
+  }
 
   // Profile update mutation
   const updateMutation = useMutation({
     mutationFn: async (payload) => {
       return await userApi.updateProfile(payload);
     },
-    onSuccess: async (data) => {
+    onSuccess: async () => {
       await fetchProfile();
       queryClient.invalidateQueries({ queryKey: ['admin-profile'] });
       setFeedback({ type: 'success', message: 'Admin profile updated successfully.' });

@@ -330,6 +330,14 @@ export default function AdminBookingDetailsPage() {
               <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Duration</span>
               <span className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">{booking.nights} Night{booking.nights > 1 ? 's' : ''}</span>
             </div>
+            {booking.guestCount > 0 && (
+              <div>
+                <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Guests</span>
+                <span className="font-medium text-[#1F3442] dark:text-[#F7F5F0]">
+                  {booking.guestCount} {booking.guestCount === 1 ? 'guest' : 'guests'}
+                </span>
+              </div>
+            )}
             <div>
               <span className="text-[#38444B] dark:text-[#CDD5D8] block text-[11px] font-semibold uppercase">Total Amount</span>
               <span className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">
@@ -345,10 +353,10 @@ export default function AdminBookingDetailsPage() {
                 type="button"
                 variant="primary"
                 onClick={() => checkInMutation.mutate({})}
-                disabled={checkInMutation.isLoading}
+                disabled={checkInMutation.isPending}
                 className="text-xs py-1.5 px-3 bg-emerald-700 hover:bg-emerald-800 text-white inline-flex items-center gap-1.5"
               >
-                <Key className="w-3.5 h-3.5" /> {checkInMutation.isLoading ? 'Checking In...' : 'Check In Guest'}
+                <Key className="w-3.5 h-3.5" /> {checkInMutation.isPending ? 'Checking In...' : 'Check In Guest'}
               </Button>
             )}
 
@@ -357,10 +365,10 @@ export default function AdminBookingDetailsPage() {
                 type="button"
                 variant="primary"
                 onClick={() => checkOutMutation.mutate({})}
-                disabled={checkOutMutation.isLoading}
+                disabled={checkOutMutation.isPending}
                 className="text-xs py-1.5 px-3 bg-[#1F3442] hover:bg-[#1F3442]/90 dark:bg-[#B77952] dark:hover:bg-[#B77952]/90 dark:text-[#101A20] text-white inline-flex items-center gap-1.5"
               >
-                <DoorOpen className="w-3.5 h-3.5" /> {checkOutMutation.isLoading ? 'Checking Out...' : 'Check Out Guest'}
+                <DoorOpen className="w-3.5 h-3.5" /> {checkOutMutation.isPending ? 'Checking Out...' : 'Check Out Guest'}
               </Button>
             )}
 
@@ -369,10 +377,10 @@ export default function AdminBookingDetailsPage() {
                 type="button"
                 variant="outline"
                 onClick={() => noShowMutation.mutate({ reason: 'Admin marked no-show from booking details' })}
-                disabled={noShowMutation.isLoading}
+                disabled={noShowMutation.isPending}
                 className="text-xs py-1.5 px-3 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center gap-1.5"
               >
-                <AlertTriangle className="w-3.5 h-3.5" /> {noShowMutation.isLoading ? 'Marking...' : 'Mark No-Show'}
+                <AlertTriangle className="w-3.5 h-3.5" /> {noShowMutation.isPending ? 'Marking...' : 'Mark No-Show'}
               </Button>
             )}
           </div>
@@ -491,11 +499,11 @@ export default function AdminBookingDetailsPage() {
               type="button"
               variant="outline"
               onClick={() => reconcileMutation.mutate()}
-              disabled={reconcileMutation.isLoading}
+              disabled={reconcileMutation.isPending}
               className="text-xs py-1.5 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              {reconcileMutation.isLoading ? 'Verifying...' : 'Check / Reconcile Status'}
+              {reconcileMutation.isPending ? 'Verifying...' : 'Check / Reconcile Status'}
             </Button>
           </div>
         </div>
@@ -692,7 +700,7 @@ export default function AdminBookingDetailsPage() {
                   type="button"
                   variant="primary"
                   onClick={handleOpenRefundModal}
-                  disabled={maxRefundable <= 0 || refundMutation.isLoading}
+                  disabled={maxRefundable <= 0 || refundMutation.isPending}
                   className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <DollarSign className="w-3.5 h-3.5" /> Initiate Full Refund
@@ -896,10 +904,10 @@ export default function AdminBookingDetailsPage() {
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={cancelMutation.isLoading}
+                  disabled={cancelMutation.isPending}
                   className="text-xs py-2 px-4 bg-rose-700 hover:bg-rose-800 text-white font-semibold"
                 >
-                  {cancelMutation.isLoading ? 'Cancelling...' : 'Confirm Cancellation'}
+                  {cancelMutation.isPending ? 'Cancelling...' : 'Confirm Cancellation'}
                 </Button>
               </div>
             </form>
@@ -1017,10 +1025,10 @@ export default function AdminBookingDetailsPage() {
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={refundMutation.isLoading || maxRefundable <= 0}
+                  disabled={refundMutation.isPending || maxRefundable <= 0}
                   className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] font-semibold"
                 >
-                  {refundMutation.isLoading ? 'Initiating Full Refund...' : 'Initiate Full Refund'}
+                  {refundMutation.isPending ? 'Initiating Full Refund...' : 'Initiate Full Refund'}
                 </Button>
               </div>
             </form>

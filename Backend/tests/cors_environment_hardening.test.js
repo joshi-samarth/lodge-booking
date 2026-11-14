@@ -178,10 +178,12 @@ describe("CORS, CSRF Defense & Centralized Environment Hardening Suite", () => {
   // 5. COOKIE AND ENVIRONMENT HARDENING CONFIGURATION TESTS
   // =========================================================================
   describe("5. Cookie & Environment Hardening Configuration", () => {
-    test("Cookie options enforce HttpOnly, narrowed path /auth, and valid maxAge", () => {
+    // The path is configurable (REFRESH_COOKIE_PATH, default "/") so the cookie also reaches the API behind the
+    // Vercel /api proxy; it used to be hard-coded to "/auth". See utils/token.js.
+    test("Cookie options enforce HttpOnly, the configured path, and valid maxAge", () => {
       const cookieOpts = getRefreshCookieOptions();
       assert.equal(cookieOpts.httpOnly, true);
-      assert.equal(cookieOpts.path, "/auth");
+      assert.equal(cookieOpts.path, config.refreshToken.cookiePath);
       assert.ok(cookieOpts.maxAge > 0);
     });
 

@@ -1,3 +1,4 @@
+import { futureDate } from "./helpers/testDates.js";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -125,14 +126,14 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     holdExpirationWorker.stop();
   });
 
-  test("1. Customer A creates a 10-minute hold: expiresAt is authoritative server time + 10 mins", async () => {
+  test("1. Customer A creates a 6-minute hold: expiresAt is authoritative server time + 6 mins", async () => {
     const beforeNow = Date.now();
     const res = await request
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-01",
-        checkOut: "2026-11-03",
+        checkIn: futureDate("2026-11-01"),
+        checkOut: futureDate("2026-11-03"),
         roomIds: [room101.id],
         guestCount: 2,
         contactName: "Customer A",
@@ -145,11 +146,11 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     assert.equal(res.body.data.status, "PENDING");
 
     const expiresAtMs = new Date(res.body.data.expiresAt).getTime();
-    const expectedApproxMin = beforeNow + 9 * 60 * 1000;
-    const expectedApproxMax = beforeNow + 11 * 60 * 1000;
+    const expectedApproxMin = beforeNow + 5 * 60 * 1000;
+    const expectedApproxMax = beforeNow + 7 * 60 * 1000;
     assert.ok(
       expiresAtMs >= expectedApproxMin && expiresAtMs <= expectedApproxMax,
-      `expiresAt should be ~10 minutes in future: ${res.body.data.expiresAt}`
+      `expiresAt should be ~6 minutes in future: ${res.body.data.expiresAt}`
     );
   });
 
@@ -159,8 +160,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-01",
-        checkOut: "2026-11-03",
+        checkIn: futureDate("2026-11-01"),
+        checkOut: futureDate("2026-11-03"),
         roomIds: [room101.id],
         guestCount: 2,
         contactName: "Customer A",
@@ -187,8 +188,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenB}`)
       .send({
-        checkIn: "2026-11-02", // overlaps 2026-11-01 to 2026-11-03
-        checkOut: "2026-11-04",
+        checkIn: futureDate("2026-11-02"), // overlaps 2026-11-01 to 2026-11-03
+        checkOut: futureDate("2026-11-04"),
         roomIds: [room101.id],
         guestCount: 2,
         contactName: "Customer B",
@@ -205,8 +206,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     const availRes = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-01",
-        checkOut: "2026-11-03",
+        checkIn: futureDate("2026-11-01"),
+        checkOut: futureDate("2026-11-03"),
         adults: 2,
       });
 
@@ -232,8 +233,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     const availRes = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-01",
-        checkOut: "2026-11-03",
+        checkIn: futureDate("2026-11-01"),
+        checkOut: futureDate("2026-11-03"),
         adults: 2,
       });
 
@@ -248,8 +249,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenB}`)
       .send({
-        checkIn: "2026-11-01",
-        checkOut: "2026-11-03",
+        checkIn: futureDate("2026-11-01"),
+        checkOut: futureDate("2026-11-03"),
         roomIds: [room101.id],
         guestCount: 2,
         contactName: "Customer B",
@@ -280,14 +281,16 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     assert.equal(repeatResult.expiredCount, 0, "Repeated cleanup must be idempotent");
   });
 
-  test("8. Definitive payment failure safely releases hold promptly", async () => {
+  // Changed 2026-11-13 (audit C1): a failed attempt used to cancel the hold, but Razorpay lets the guest retry on
+  // the same order, so the retry was charged and then refunded. The hold now survives until it expires.
+  test("8. Failed payment attempt keeps the hold (guest can retry); the room is released when the hold expires", async () => {
     // Customer A creates a new hold on Room 102
     const resHold = await request
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-10",
-        checkOut: "2026-11-12",
+        checkIn: futureDate("2026-11-10"),
+        checkOut: futureDate("2026-11-12"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -313,20 +316,33 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       });
 
     assert.equal(failRes.status, 200);
-    assert.equal(failRes.body.data.released, true);
+    assert.equal(failRes.body.data.released, false);
+    assert.equal(failRes.body.data.retryable, true);
 
-    // Verify booking is CANCELLED and Room 102 is immediately available
+    // The hold is still PENDING, so the guest can retry
     const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
-    assert.equal(booking.status, "CANCELLED");
-    assert.ok(booking.cancellationReason.includes("payment failure"));
+    assert.equal(booking.status, "PENDING");
 
-    // Customer B can immediately hold Room 102
+    // ...and nobody else can take Room 102 while it is held
+    const resBlocked = await request
+      .post("/bookings")
+      .set("Authorization", `Bearer ${tokenB}`)
+      .send({
+        checkIn: futureDate("2026-11-10"),
+        checkOut: futureDate("2026-11-12"),
+        roomIds: [room102.id],
+        guestCount: 2,
+      });
+    assert.equal(resBlocked.status, 409);
+
+    // Once the hold expires, Customer B can hold Room 102
+    await prisma.booking.update({ where: { id: bookingId }, data: { expiresAt: new Date(Date.now() - 1000) } });
     const resB = await request
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenB}`)
       .send({
-        checkIn: "2026-11-10",
-        checkOut: "2026-11-12",
+        checkIn: futureDate("2026-11-10"),
+        checkOut: futureDate("2026-11-12"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -342,8 +358,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-15",
-        checkOut: "2026-11-17",
+        checkIn: futureDate("2026-11-15"),
+        checkOut: futureDate("2026-11-17"),
         roomIds: [room101.id, room102.id],
         guestCount: 4,
       });
@@ -354,7 +370,7 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     // Both rooms should be blocked
     const availBlocked = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-15", checkOut: "2026-11-17", adults: 2 });
+      .query({ checkIn: futureDate("2026-11-15"), checkOut: futureDate("2026-11-17"), adults: 2 });
     const blockedRooms = (availBlocked.body.data.rooms || []).filter(
       (r) => r.id === room101.id || r.id === room102.id
     );
@@ -369,7 +385,7 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
     // Both rooms must immediately become available together
     const availFree = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-15", checkOut: "2026-11-17", adults: 2 });
+      .query({ checkIn: futureDate("2026-11-15"), checkOut: futureDate("2026-11-17"), adults: 2 });
     const freeRooms = (availFree.body.data.rooms || []).filter(
       (r) => r.id === room101.id || r.id === room102.id
     );
@@ -381,8 +397,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-20",
-        checkOut: "2026-11-22",
+        checkIn: futureDate("2026-11-20"),
+        checkOut: futureDate("2026-11-22"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -427,8 +443,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenA}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -449,8 +465,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenB}`)
       .send({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-27",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-27"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -502,8 +518,8 @@ describe("B20 Hold Expiration, Release, and Payment Race Safety Suite", () => {
       .post("/bookings")
       .set("Authorization", `Bearer ${tokenB}`)
       .send({
-        checkIn: "2026-11-22", // starts exactly on Nov 22
-        checkOut: "2026-11-24",
+        checkIn: futureDate("2026-11-22"), // starts exactly on Nov 22
+        checkOut: futureDate("2026-11-24"),
         roomIds: [room101.id],
         guestCount: 2,
       });

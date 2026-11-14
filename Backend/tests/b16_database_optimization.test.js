@@ -1,3 +1,4 @@
+import { futureDate } from "./helpers/testDates.js";
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -177,8 +178,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
         contactName: "Customer One",
         contactPhone: "+919876543210",
         contactEmail: "perf.cust1@example.com",
-        checkInDate: new Date("2026-11-10T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-12T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-10")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-12")}T00:00:00.000Z`),
         status: "CONFIRMED",
         subtotal: 4000.0,
         totalAmount: 4000.0,
@@ -198,8 +199,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-12",
-        checkOut: "2026-11-14",
+        checkIn: futureDate("2026-11-12"),
+        checkOut: futureDate("2026-11-14"),
         lodgeId: testLodge.id,
       });
 
@@ -212,8 +213,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-11",
-        checkOut: "2026-11-13",
+        checkIn: futureDate("2026-11-11"),
+        checkOut: futureDate("2026-11-13"),
         lodgeId: testLodge.id,
       });
 
@@ -227,8 +228,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-05",
-        checkOut: "2026-11-08",
+        checkIn: futureDate("2026-11-05"),
+        checkOut: futureDate("2026-11-08"),
         lodgeId: testLodge.id,
       });
 
@@ -251,8 +252,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
         contactName: "Customer Two",
         contactPhone: "+919876543210",
         contactEmail: "perf.cust2@example.com",
-        checkInDate: new Date("2026-11-20T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-22T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-20")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-22")}T00:00:00.000Z`),
         status: "PENDING",
         expiresAt: pastExpires,
         subtotal: 5000.0,
@@ -272,8 +273,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-20",
-        checkOut: "2026-11-22",
+        checkIn: futureDate("2026-11-20"),
+        checkOut: futureDate("2026-11-22"),
         lodgeId: testLodge.id,
       });
 
@@ -291,8 +292,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
         contactName: "Customer Two",
         contactPhone: "+919876543210",
         contactEmail: "perf.cust2@example.com",
-        checkInDate: new Date("2026-11-25T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-28T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-25")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-28")}T00:00:00.000Z`),
         status: "PENDING",
         expiresAt: futureExpires,
         subtotal: 7500.0,
@@ -312,8 +313,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-11-25",
-        checkOut: "2026-11-28",
+        checkIn: futureDate("2026-11-25"),
+        checkOut: futureDate("2026-11-28"),
         lodgeId: testLodge.id,
       });
 
@@ -330,8 +331,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     await prisma.roomBlock.create({
       data: {
         roomId: testRoom1.id,
-        startDate: new Date("2026-12-01T00:00:00.000Z"),
-        endDate: new Date("2026-12-05T00:00:00.000Z"),
+        startDate: new Date(`${futureDate("2026-12-01")}T00:00:00.000Z`),
+        endDate: new Date(`${futureDate("2026-12-05")}T00:00:00.000Z`),
         reason: "Scheduled Deep Cleaning & HVAC Service",
       },
     });
@@ -339,8 +340,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-12-02",
-        checkOut: "2026-12-04",
+        checkIn: futureDate("2026-12-02"),
+        checkOut: futureDate("2026-12-04"),
         lodgeId: testLodge.id,
       });
 
@@ -353,8 +354,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
     const res = await request
       .get("/availability")
       .query({
-        checkIn: "2026-12-05",
-        checkOut: "2026-12-08",
+        checkIn: futureDate("2026-12-05"),
+        checkOut: futureDate("2026-12-08"),
         lodgeId: testLodge.id,
       });
 
@@ -372,8 +373,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken1}`)
       .send({
-        checkIn: "2026-12-10",
-        checkOut: "2026-12-12",
+        checkIn: futureDate("2026-12-10"),
+        checkOut: futureDate("2026-12-12"),
         roomIds: [testRoom1.id, testRoom2.id],
         guestCount: 4,
         contactName: "Customer One",
@@ -410,8 +411,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
   test("11. Idempotent booking creation returns cached response when re-submitted with same key", async () => {
     const idempotencyKey = "idem-test-key-perf-001";
     const payload = {
-      checkIn: "2026-12-15",
-      checkOut: "2026-12-17",
+      checkIn: futureDate("2026-12-15"),
+      checkOut: futureDate("2026-12-17"),
       roomIds: [testRoom1.id],
       guestCount: 2,
       contactName: "Customer One",
@@ -442,8 +443,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
   test("12. Idempotency key collision with differing payload returns 409 Conflict", async () => {
     const idempotencyKey = "idem-test-key-perf-001";
     const differingPayload = {
-      checkIn: "2026-12-20", // different date!
-      checkOut: "2026-12-22",
+      checkIn: futureDate("2026-12-20"), // different date!
+      checkOut: futureDate("2026-12-22"),
       roomIds: [testRoom1.id],
       guestCount: 2,
     };
@@ -465,8 +466,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
       .post("/bookings")
       .set("Authorization", `Bearer ${customerToken1}`)
       .send({
-        checkIn: "2026-12-18",
-        checkOut: "2026-12-20",
+        checkIn: futureDate("2026-12-18"),
+        checkOut: futureDate("2026-12-20"),
         roomIds: [testRoom1.id], // Room 1 maxOccupancy is 3
         guestCount: 10, // Exceeds capacity!
       });
@@ -542,8 +543,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
       .get("/admin/analytics/overview")
       .set("Authorization", `Bearer ${adminToken}`)
       .query({
-        startDate: "2026-11-01",
-        endDate: "2026-11-30",
+        startDate: futureDate("2026-11-01"),
+        endDate: futureDate("2026-11-30"),
         lodgeId: testLodge.id,
       });
 
@@ -588,8 +589,8 @@ describe("Day 6 — Backend B2: Database Performance, Indexing & Concurrency Reg
       .get("/admin/analytics/overview")
       .set("Authorization", `Bearer ${customerToken1}`)
       .query({
-        startDate: "2026-11-01",
-        endDate: "2026-11-30",
+        startDate: futureDate("2026-11-01"),
+        endDate: futureDate("2026-11-30"),
       });
 
     assert.equal(res.status, 403, "Customer must be forbidden from admin analytics");

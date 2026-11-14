@@ -20,7 +20,7 @@ export const paymentApi = {
   },
 
   /**
-   * Report payment failure to release booking hold promptly (POST /payments/failure)
+   * Report a failed payment attempt (POST /payments/failure). The hold is kept so the guest can retry.
    * @param {Object} data { razorpay_order_id, error_description }
    */
   async recordPaymentFailure(data) {

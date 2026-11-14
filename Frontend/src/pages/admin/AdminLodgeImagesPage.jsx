@@ -15,7 +15,7 @@ export default function AdminLodgeImagesPage() {
 
   // 1. Fetch Lodge info
   const { data: lodgesData, isLoading: isLodgeLoading } = useQuery({
-    // Own key: ['admin-lodges'] is shared with pages that cache a different shape
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape, which hid the photos until a refresh
     queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();

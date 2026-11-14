@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Badge from '../ui/Badge.jsx';
 import Button from '../ui/Button.jsx';
@@ -13,8 +13,17 @@ export default function HoldCountdown({
   const navigate = useNavigate();
   const [timeLeftMs, setTimeLeftMs] = useState(0);
 
+  // Callers usually pass an inline function (new on every render). Keeping the latest one in a ref means the
+  // timer effect does not restart on every render, and onExpire cannot trigger itself in a loop
+  // (expire -> refetch -> re-render -> new callback -> expire ...), which hammered the API.
+  const onExpireRef = useRef(onExpire);
   useEffect(() => {
-    if (!expiresAt) return;
+    onExpireRef.current = onExpire;
+  }, [onExpire]);
+  const expiredNotifiedFor = useRef(null);
+
+  useEffect(() => {
+    if (!expiresAt) return undefined;
 
     const calcRemaining = () => {
       const expMs = new Date(expiresAt).getTime();
@@ -22,8 +31,10 @@ export default function HoldCountdown({
       const diff = Math.max(0, expMs - nowMs);
       setTimeLeftMs(diff);
 
-      if (diff <= 0 && onExpire && !isVerifying) {
-        onExpire();
+      // Tell the parent once per hold, as soon as it is no longer being verified
+      if (diff <= 0 && !isVerifying && expiredNotifiedFor.current !== expiresAt) {
+        expiredNotifiedFor.current = expiresAt;
+        onExpireRef.current?.();
       }
     };
 
@@ -31,7 +42,7 @@ export default function HoldCountdown({
     const interval = setInterval(calcRemaining, 1000);
 
     return () => clearInterval(interval);
-  }, [expiresAt, onExpire, isVerifying]);
+  }, [expiresAt, isVerifying]);
 
   if (!expiresAt) return null;
 

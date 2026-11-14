@@ -1,15 +1,15 @@
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
+import { config } from "../../config/index.js";
 import { AppError } from "../../utils/appError.js";
+import { isUuid } from "../../utils/validators.js";
 import { logger } from "../../utils/logger.js";
 import { getTodayDateString } from "../availability/availability.schema.js";
 import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
-import { razorpayClient } from "../payment/payment.service.js";
+import { paymentService } from "../payment/payment.service.js";
 
-const HOLD_DURATION_MINUTES = process.env.BOOKING_HOLD_DURATION_MINUTES
-  ? parseInt(process.env.BOOKING_HOLD_DURATION_MINUTES, 10)
-  : 10;
+const HOLD_DURATION_MINUTES = config.booking.holdDurationMinutes; // set BOOKING_HOLD_DURATION_MINUTES in .env
 
 /**
  * Valid state transitions for Booking status machine
@@ -24,6 +24,33 @@ export const VALID_TRANSITIONS = {
 export function isTransitionAllowed(currentStatus, targetStatus) {
   const allowed = VALID_TRANSITIONS[currentStatus];
   return allowed ? allowed.includes(targetStatus) : false;
+}
+
+/**
+ * Splits the party across the booked rooms so the per-room numbers add up to the real party size.
+ * Rooms are filled in the given order up to maxOccupancy; within a room, guests count as adults up to maxAdults and
+ * the rest as children (the API receives one combined guestCount). A room can end up with 0 guests when the party
+ * is smaller than the number of rooms. Previously every room got min(guestCount, maxAdults), which inflated totals.
+ *
+ * @param {Array<{ id: string, maxAdults: number, maxOccupancy: number }>} rooms
+ * @param {number} guestCount
+ * @returns {Map<string, { adults: number, children: number }>}
+ */
+export function allocateGuestsToRooms(rooms, guestCount) {
+  const allocation = new Map();
+  let remaining = Math.max(0, Number(guestCount) || 0);
+  for (const room of rooms) {
+    const placed = Math.min(remaining, Math.max(0, Number(room.maxOccupancy) || 0));
+    const adults = Math.min(placed, Math.max(0, Number(room.maxAdults) || 0));
+    allocation.set(room.id, { adults, children: placed - adults });
+    remaining -= placed;
+  }
+  return allocation;
+}
+
+/** Total party size of a booking, from its booking rooms. */
+export function sumBookingGuests(bookingRooms = []) {
+  return bookingRooms.reduce((sum, br) => sum + (Number(br.adults) || 0) + (Number(br.children) || 0), 0);
 }
 
 /**
@@ -250,6 +277,11 @@ export class BookingService {
 
     const userId = user.id;
 
+    // A malformed room id is a room that does not exist: same 404 as an unknown id (not a database cast error)
+    if (roomIds.some((id) => !isUuid(id))) {
+      throw new AppError("One or more selected rooms do not exist", 404);
+    }
+
     const requestHash = idempotencyKey
       ? this.hashPayload({ checkIn, checkOut, roomIds, guestCount })
       : null;
@@ -415,7 +447,7 @@ export class BookingService {
                   checkIn,
                   checkOut,
                   nights,
-                  guestCount: existingUserHold.guestCount || guestCount,
+                  guestCount: sumBookingGuests(existingUserHold.bookingRooms) || guestCount,
                   subtotal: existingSubtotal,
                   totalAmount: Number(existingUserHold.totalAmount),
                   expiresAt: existingUserHold.expiresAt ? existingUserHold.expiresAt.toISOString() : null,
@@ -505,17 +537,20 @@ export class BookingService {
 
             let subtotalDecimal = new Prisma.Decimal(0);
             const bookingRoomsData = [];
+            // Capacity was checked above, so the whole party fits; per-room numbers add up to guestCount
+            const guestAllocation = allocateGuestsToRooms(rooms, guestCount);
 
             for (const room of rooms) {
               const roomPrice = new Prisma.Decimal(room.pricePerNight.toString());
               const roomSubtotal = roomPrice.mul(nights);
               subtotalDecimal = subtotalDecimal.add(roomSubtotal);
 
+              const { adults, children } = guestAllocation.get(room.id);
               bookingRoomsData.push({
                 roomId: room.id,
                 pricePerNight: roomPrice,
-                adults: Math.min(guestCount, room.maxAdults),
-                children: 0,
+                adults,
+                children,
               });
             }
 
@@ -767,6 +802,7 @@ export class BookingService {
         checkIn: inDate.toISOString().split("T")[0],
         checkOut: outDate.toISOString().split("T")[0],
         nights,
+        guestCount: sumBookingGuests(b.bookingRooms),
         subtotal: Number(b.subtotal),
         totalAmount: Number(b.totalAmount),
         expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
@@ -897,6 +933,7 @@ export class BookingService {
         checkIn: inDate.toISOString().split("T")[0],
         checkOut: outDate.toISOString().split("T")[0],
         nights,
+        guestCount: sumBookingGuests(b.bookingRooms),
         totalAmount: Number(b.totalAmount),
         expiresAt: b.expiresAt ? b.expiresAt.toISOString() : null,
         cancelledAt: b.cancelledAt ? b.cancelledAt.toISOString() : null,
@@ -1031,6 +1068,7 @@ export class BookingService {
       checkIn: inDate.toISOString().split("T")[0],
       checkOut: outDate.toISOString().split("T")[0],
       nights,
+      guestCount: sumBookingGuests(booking.bookingRooms),
       subtotal: Number(booking.subtotal),
       discountAmount: Number(booking.discountAmount),
       totalAmount: Number(booking.totalAmount),
@@ -1176,7 +1214,7 @@ export class BookingService {
       checkInDate: inDate.toISOString().split("T")[0],
       checkOutDate: outDate.toISOString().split("T")[0],
       nights,
-      guestCount: booking.guestCount || 1,
+      guestCount: sumBookingGuests(booking.bookingRooms) || 1,
       contactName: booking.contactName || booking.user?.name || "Guest",
       contactEmail: booking.contactEmail || booking.user?.email || "",
       contactPhone: booking.contactPhone || booking.user?.phone || "",
@@ -1437,6 +1475,22 @@ export class BookingService {
           ? "Cancelled by Admin"
           : "Cancelled by Customer";
 
+        // Step 2b: Reserve the refund under the Payment row lock, in this same transaction. The amount is capped at
+        // what is still unreserved (captured - PENDING - SUCCESS refunds), so a refund already in flight (e.g. an
+        // earlier admin partial refund) can never be paid out twice. Every amount below uses the reserved value.
+        let createdRefund = null;
+        if (payment && policyEval.estimatedRefundAmount > 0) {
+          const reservation = await paymentService.reserveRefund(tx, {
+            paymentId: payment.id,
+            amount: policyEval.estimatedRefundAmount,
+            refundPercentage: policyEval.refundPercentage,
+            reason: cancellationReasonText,
+            capToAvailable: true,
+          });
+          createdRefund = reservation.refund;
+        }
+        const reservedRefundAmount = createdRefund ? Number(createdRefund.amount) : 0;
+
         // Snapshot preservation: record cancellation actor and entitlement
         const existingSnapshot =
           typeof txBooking.cancellationPolicySnapshot === "object" && txBooking.cancellationPolicySnapshot !== null
@@ -1451,7 +1505,7 @@ export class BookingService {
           cancelledAt: now.toISOString(),
           cancellationReason: cancellationReasonText,
           refundPercentage: policyEval.refundPercentage,
-          refundAmount: policyEval.estimatedRefundAmount,
+          refundAmount: reservedRefundAmount,
           refundEntitlement: isAdmin ? "FULL_REFUND" : "POLICY_CALCULATED",
           capturedAmount: totalCaptured,
         };
@@ -1481,7 +1535,7 @@ export class BookingService {
               checkInDate: existingBooking.checkInDate,
               checkOutDate: existingBooking.checkOutDate,
               cancellationDate: now,
-              refundAmount: policyEval.estimatedRefundAmount,
+              refundAmount: reservedRefundAmount,
               refundPercentage: policyEval.refundPercentage,
               cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
             },
@@ -1490,20 +1544,8 @@ export class BookingService {
           tx
         );
 
-        let createdRefund = null;
-        // Step 4: If confirmed booking with payment had refund obligation, persist PENDING refund record
-        // Phase C3: If estimatedRefundAmount === 0, no refund record is created
-        if (payment && policyEval.estimatedRefundAmount > 0) {
-          createdRefund = await tx.refund.create({
-            data: {
-              paymentId: payment.id,
-              amount: new Prisma.Decimal(policyEval.estimatedRefundAmount.toString()),
-              refundPercentage: new Prisma.Decimal(policyEval.refundPercentage.toString()),
-              status: "PENDING",
-              reason: cancellationReasonText,
-            },
-          });
-
+        // Step 4: the refund reserved above (none when the amount is 0) is announced in the same transaction
+        if (createdRefund) {
           // Enqueue REFUND_INITIATED outbox event
           await notificationOutboxService.enqueueEvent(
             {
@@ -1515,7 +1557,7 @@ export class BookingService {
                 bookingId,
                 bookingNumber: existingBooking.bookingNumber,
                 refundId: createdRefund.id,
-                refundAmount: policyEval.estimatedRefundAmount,
+                refundAmount: reservedRefundAmount,
                 status: "INITIATED",
                 cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
               },
@@ -1534,8 +1576,9 @@ export class BookingService {
           cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
           cancellationType: isAdmin ? "ADMIN_CANCELLATION" : "CUSTOMER_CANCELLATION",
           refundPercentage: policyEval.refundPercentage,
-          refundAmount: policyEval.estimatedRefundAmount,
-          estimatedRefundAmount: policyEval.estimatedRefundAmount,
+          // With a captured payment this is the amount actually reserved (capped by refunds already in flight)
+          refundAmount: payment ? reservedRefundAmount : policyEval.estimatedRefundAmount,
+          estimatedRefundAmount: payment ? reservedRefundAmount : policyEval.estimatedRefundAmount,
           policyMessage: policyEval.policyMessage,
           createdRefundId: createdRefund ? createdRefund.id : null,
         };
@@ -1549,31 +1592,14 @@ export class BookingService {
     // Step 5: Post-commit Razorpay refund dispatch:
     // Automatic refund ONLY for customer cancellation (RULE 1)!
     // For ADMIN cancellation (RULE 2), the pending refund record remains unfulfilled until admin explicitly initiates it via admin portal.
-    if (!isAdmin && result.createdRefundId && payment && (payment.providerPaymentId || payment.providerOrderId)) {
+    // dispatchRefund marks a definitive rejection FAILED (amount released) and keeps an ambiguous failure PENDING
+    if (!isAdmin && result.createdRefundId && payment) {
       try {
-        const refundPaise = Math.round(result.estimatedRefundAmount * 100);
-        const providerTargetId = payment.providerPaymentId || payment.providerOrderId;
-        const razorpayRefund = await razorpayClient.createRefund(providerTargetId, {
-          amount: refundPaise,
-          notes: {
-            bookingId: result.id,
-            bookingNumber: result.bookingNumber,
-            reason: result.cancellationReason,
-          },
-        });
-
-        const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
-        const finalStatus = isProcessed ? "SUCCESS" : "PENDING";
-        const completedAt = isProcessed ? new Date() : null;
-
-        await prisma.refund.update({
-          where: { id: result.createdRefundId },
-          data: {
-            providerRefundId: razorpayRefund.id,
-            status: finalStatus,
-            completedAt,
-          },
-        });
+        // Reserved inside the committed transaction above; dispatchRefund is idempotent (X-Refund-Idempotency +
+        // lookup by notes.refundId), so a retry or reconcile can never refund twice.
+        const { refund: sentRefund } = await paymentService.dispatchRefund(result.createdRefundId);
+        const finalStatus = sentRefund.status;
+        const razorpayRefund = { id: sentRefund.providerRefundId };
 
         if (finalStatus === "SUCCESS") {
           await notificationOutboxService.enqueueEvent({
@@ -1594,7 +1620,7 @@ export class BookingService {
       } catch (err) {
         logger.warn(
           { event: "razorpay.refund.dispatch_failed", refundId: result.createdRefundId, error: err.message },
-          "Automatic Razorpay refund dispatch failed during booking cancellation. Record preserved as PENDING for admin manual attention."
+          "Automatic Razorpay refund dispatch failed during booking cancellation (PENDING if the outcome is unknown, FAILED if Razorpay rejected it); visible to the admin"
         );
       }
     }

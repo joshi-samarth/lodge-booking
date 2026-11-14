@@ -29,6 +29,7 @@ export default function BookingSearch({
   onSearch = null,
   className = '',
   submitLabel = 'Search rooms',
+  compact = false, // keep the 2-column layout on large screens (use inside narrow columns)
 }) {
   const navigate = useNavigate();
   const uid = useId();
@@ -102,7 +103,7 @@ export default function BookingSearch({
         onSubmit={handleSubmit}
         noValidate
         aria-describedby={errorText ? errorId : undefined}
-        className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_1.3fr_auto] lg:items-stretch"
+        className={`grid grid-cols-2 gap-3 ${compact ? '' : 'lg:grid-cols-[1fr_1fr_1.3fr_auto] lg:items-stretch'}`}
       >
         <div className={fieldShell}>
           <label htmlFor={`${uid}-in`} className={fieldLabel}>
@@ -168,7 +169,7 @@ export default function BookingSearch({
 
         <button
           type="submit"
-          className="col-span-2 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface lg:col-span-1"
+          className={`col-span-2 inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${compact ? '' : 'lg:col-span-1'}`}
         >
           <Search className="h-4 w-4" aria-hidden="true" />
           {submitLabel}

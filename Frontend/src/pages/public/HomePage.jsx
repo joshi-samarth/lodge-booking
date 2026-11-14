@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BedDouble, Clock, FileText, Mail, MapPin, Phone, Users, Navigation } from 'lucide-react';
+import { ArrowRight, BedDouble, Clock, FileText, Mail, MapPin, Phone, Users } from 'lucide-react';
 import { lodgeApi } from '../../api/lodge.api.js';
 import { roomApi } from '../../api/room.api.js';
 import { imageApi } from '../../api/image.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatClockTime } from '../../utils/formatDateTime.js';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import { getRoomCapacity } from '../../utils/bookingFlow.js';
@@ -78,6 +79,12 @@ export default function HomePage() {
     .join(', ');
   const brand = lodge?.name || 'City Lodge';
 
+  // Embedded map: exact coordinates when the lodge has them, otherwise its address
+  const mapQuery = lodge?.latitude && lodge?.longitude ? `${lodge.latitude},${lodge.longitude}` : address;
+  const mapEmbedUrl = mapQuery
+    ? `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&z=15&ie=UTF8&output=embed`
+    : '';
+
   return (
     <div className="pb-8">
       {/* Hero: image, name, description, then the search card straight away */}
@@ -110,7 +117,7 @@ export default function HomePage() {
         </div>
 
         <div className="relative z-10 mx-auto -mt-14 max-w-5xl px-4 sm:-mt-12 sm:px-6 lg:px-8">
-          <BookingSearch submitLabel="Browse rooms" />
+          <BookingSearch submitLabel="View rooms" />
         </div>
       </section>
 
@@ -125,7 +132,7 @@ export default function HomePage() {
                 to="/rooms"
                 className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                Browse all rooms <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                View all rooms <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             }
           />
@@ -257,21 +264,22 @@ export default function HomePage() {
           <h3 id="visit-heading" className="sr-only">
             Location and contact
           </h3>
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-5">
+            <div className="space-y-3 rounded-xl border border-border bg-surface p-5 md:col-span-3">
               <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <MapPin className="h-4 w-4 text-accent" aria-hidden="true" /> Location
               </h3>
               {address && <p className="text-sm leading-relaxed text-foreground-secondary">{address}</p>}
-              {lodge?.googleMapsUrl && (
-                <a
-                  href={lodge.googleMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <Navigation className="h-4 w-4" aria-hidden="true" /> Get directions
-                </a>
+              {mapEmbedUrl && (
+                <div className="overflow-hidden rounded-lg border border-border">
+                  <iframe
+                    title={`Map showing the location of ${brand}`}
+                    src={mapEmbedUrl}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    className="h-56 w-full border-0 sm:h-64 md:h-72"
+                  />
+                </div>
               )}
               {(lodge?.phone || lodge?.email) && (
                 <ul className="space-y-1 border-t border-border pt-3 text-sm text-foreground-secondary">
@@ -295,6 +303,8 @@ export default function HomePage() {
               )}
             </div>
 
+            {/* Right side: the two short cards stack so they fill the height of the location card */}
+            <div className="flex flex-col gap-5 md:col-span-2">
             <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
               <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                 <Clock className="h-4 w-4 text-accent" aria-hidden="true" /> Check-in and check-out
@@ -303,20 +313,20 @@ export default function HomePage() {
                 {lodge?.checkInTime && (
                   <div className="flex justify-between py-2">
                     <dt className="text-foreground-secondary">Check-in</dt>
-                    <dd className="font-semibold text-foreground">{lodge.checkInTime}</dd>
+                    <dd className="font-semibold text-foreground">{formatClockTime(lodge.checkInTime)}</dd>
                   </div>
                 )}
                 {lodge?.checkOutTime && (
                   <div className="flex justify-between py-2">
                     <dt className="text-foreground-secondary">Check-out</dt>
-                    <dd className="font-semibold text-foreground">{lodge.checkOutTime}</dd>
+                    <dd className="font-semibold text-foreground">{formatClockTime(lodge.checkOutTime)}</dd>
                   </div>
                 )}
               </dl>
             </div>
 
             {lodge?.houseRules && (
-              <div className="space-y-3 rounded-xl border border-border bg-surface p-5">
+              <div className="flex-1 space-y-3 rounded-xl border border-border bg-surface p-5">
                 <h3 className="flex items-center gap-2 text-base font-bold text-foreground">
                   <FileText className="h-4 w-4 text-accent" aria-hidden="true" /> House rules
                 </h3>
@@ -325,6 +335,7 @@ export default function HomePage() {
                 </p>
               </div>
             )}
+            </div>
           </div>
         </section>
 

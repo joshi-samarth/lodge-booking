@@ -23,6 +23,7 @@ import { userApi } from '../../api/user.api.js';
 import { availabilityApi } from '../../api/availability.api.js';
 import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
+import { formatClockTime } from '../../utils/formatDateTime.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { loadRazorpayScript } from '../../utils/loadRazorpayScript.js';
 import { calculateNights, getTodayDateString, getNextDayString } from '../../utils/dateValidation.js';
@@ -364,6 +365,10 @@ export default function CheckoutPage() {
     }
     if (!termsAccepted) {
       setTermsError('Please confirm that you have read the cancellation policy.');
+      // The error is mid-page while the button is pinned to the bottom: bring it into view
+      const policy = document.getElementById('policy-section');
+      policy?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('terms-checkbox')?.focus({ preventScroll: true });
       return;
     }
     setTermsError('');
@@ -371,6 +376,10 @@ export default function CheckoutPage() {
 
     if (!isAuthenticated) {
       setShowSignInGate(true);
+      // The gate renders on the next frame; scroll to it so the user sees why nothing happened
+      requestAnimationFrame(() =>
+        document.getElementById('signin-gate-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      );
       return;
     }
 
@@ -760,7 +769,13 @@ export default function CheckoutPage() {
                 </div>
               </section>
 
-              <section className="rounded-xl border border-border bg-surface p-5 sm:p-6" aria-labelledby="policy-heading">
+              <section
+                id="policy-section"
+                className={`scroll-mt-24 rounded-xl border bg-surface p-5 transition-colors sm:p-6 ${
+                  termsError ? 'border-destructive' : 'border-border'
+                }`}
+                aria-labelledby="policy-heading"
+              >
                 <h2 id="policy-heading" className="flex items-center gap-2 text-lg font-bold text-foreground">
                   <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" /> Cancellation policy
                 </h2>
@@ -782,11 +797,12 @@ export default function CheckoutPage() {
                 )}
                 <p className="mt-3 text-xs text-foreground-secondary">
                   Refund windows are counted back from check-in
-                  {lodge?.checkInTime ? ` at ${lodge.checkInTime}` : ''} on {formatStayDate(checkIn)}.
+                  {lodge?.checkInTime ? ` at ${formatClockTime(lodge.checkInTime)}` : ''} on {formatStayDate(checkIn)}.
                 </p>
 
                 <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-sm text-foreground">
                   <input
+                    id="terms-checkbox"
                     type="checkbox"
                     checked={termsAccepted}
                     onChange={(e) => {
@@ -807,7 +823,8 @@ export default function CheckoutPage() {
 
               {showSignInGate && !isAuthenticated && (
                 <section
-                  className="rounded-xl border border-accent bg-surface p-5 sm:p-6"
+                  id="signin-gate-section"
+                  className="scroll-mt-24 rounded-xl border border-accent bg-surface p-5 sm:p-6"
                   aria-labelledby="signin-gate"
                   role="region"
                 >

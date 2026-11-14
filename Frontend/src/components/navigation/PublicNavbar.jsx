@@ -136,7 +136,7 @@ export default function PublicNavbar() {
             Home
           </NavLink>
           <NavLink to="/rooms" className={desktopLink}>
-            Browse rooms
+            View rooms
           </NavLink>
           {isAuthenticated && (
             <NavLink to="/my-bookings" className={desktopLink}>
@@ -251,7 +251,7 @@ export default function PublicNavbar() {
                   Home
                 </DrawerNavItem>
                 <DrawerNavItem to="/rooms" icon={BedDouble}>
-                  Browse rooms
+                  View rooms
                 </DrawerNavItem>
                 <DrawerNavItem to="/lodge" icon={Info}>
                   About

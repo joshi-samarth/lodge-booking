@@ -1,3 +1,4 @@
+import "./helpers/safeTestDb.js"; // refuses to run unless the database is a test database
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";

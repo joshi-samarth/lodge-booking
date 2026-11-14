@@ -1,6 +1,7 @@
 import { prisma } from "../../config/prisma.js";
 import { AppError } from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
+import { isUuid } from "../../utils/validators.js";
 
 export class AmenityService {
   /**
@@ -146,6 +147,10 @@ export class AmenityService {
     }
 
     const uniqueIds = Array.from(new Set(amenityIds));
+    // A malformed id is an unknown amenity: same 400 as any other invalid id (not a database cast error)
+    if (uniqueIds.some((id) => !isUuid(id))) {
+      throw new AppError("One or more amenity IDs are invalid", 400);
+    }
 
     if (uniqueIds.length > 0) {
       const foundAmenities = await prisma.amenity.findMany({
@@ -219,6 +224,10 @@ export class AmenityService {
     }
 
     const uniqueIds = Array.from(new Set(amenityIds));
+    // A malformed id is an unknown amenity: same 400 as any other invalid id (not a database cast error)
+    if (uniqueIds.some((id) => !isUuid(id))) {
+      throw new AppError("One or more amenity IDs are invalid", 400);
+    }
 
     if (uniqueIds.length > 0) {
       const foundAmenities = await prisma.amenity.findMany({

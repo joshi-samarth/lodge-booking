@@ -7,11 +7,11 @@ import { formatCurrency } from '../../utils/formatCurrency.js';
 import { formatTime, formatDate } from '../../utils/formatDateTime.js';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
-import PageHeader from '../../components/ui/PageHeader.jsx';
+
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
-import Badge from '../../components/ui/Badge.jsx';
+
 import {
   Hotel,
   CheckCircle2,
@@ -21,16 +21,12 @@ import {
   RefreshCw,
   BedDouble,
   Building,
-  Calendar,
-  DollarSign,
   ArrowRight,
-  ShieldCheck,
   RotateCcw,
   Sparkles,
   FileDown,
   Loader2,
 } from 'lucide-react';
-
 
 const FILTER_TABS = [
   { key: 'ALL', label: 'All Stays', backendStatus: undefined },
@@ -151,8 +147,12 @@ export default function MyBookingsPage() {
       bookingApi.getUserBookings({ page, limit: 10, status: activeTab.backendStatus }),
     refetchInterval: (query) => {
       const bookings = query.state.data?.data || [];
-      const hasPending = bookings.some((b) => b.status === 'PENDING');
-      return hasPending ? 8000 : false;
+      // Only poll for holds that can still be paid: an expired PENDING hold never changes on its own
+      const now = Date.now();
+      const hasLivePending = bookings.some(
+        (b) => b.status === 'PENDING' && (!b.expiresAt || new Date(b.expiresAt).getTime() > now)
+      );
+      return hasLivePending ? 8000 : false;
     },
   });
 
@@ -257,7 +257,7 @@ export default function MyBookingsPage() {
           }
           description={
             activeFilter === 'ALL'
-              ? 'Browse our boutique rooms and check live calendar availability to reserve your stay.'
+              ? 'View our boutique rooms and check live calendar availability to reserve your stay.'
               : 'Try selecting a different filter above to review other reservations.'
           }
           actionLabel="Explore Available Rooms"

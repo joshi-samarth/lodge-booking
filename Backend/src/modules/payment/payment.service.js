@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
 import { config } from "../../config/index.js";
 import { AppError } from "../../utils/appError.js";
+import { isUuid } from "../../utils/validators.js";
 import { logger } from "../../utils/logger.js";
 import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
 
@@ -17,6 +18,11 @@ class RazorpayClient {
   }
 
   isDummy() {
+    // Mock payments are for development and tests only. In production the gateway is always treated as real
+    // (startup validation also refuses to boot without keys), so a misconfiguration can never "accept" payments.
+    if (process.env.NODE_ENV === "production") {
+      return false;
+    }
     return (
       !this.keyId ||
       !this.keySecret ||
@@ -80,127 +86,183 @@ class RazorpayClient {
   }
 
   /**
+   * Mock response used ONLY in mock mode (isDummy(): tests, or development without keys). Never in real mode.
+   */
+  mockPayment(paymentId) {
+    return {
+      id: paymentId,
+      entity: "payment",
+      amount: 350000,
+      currency: "INR",
+      status: "captured",
+      order_id: "order_mock",
+    };
+  }
+
+  mockRefund(paymentId, amount, notes = {}) {
+    return {
+      id: `rfnd_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      entity: "refund",
+      amount,
+      currency: "INR",
+      payment_id: paymentId,
+      notes,
+      status: "processed",
+      created_at: Math.floor(Date.now() / 1000),
+    };
+  }
+
+  /**
+   * Calls the Razorpay REST API. Any non-2xx answer is an error: with the real gateway a rejected request must
+   * never be turned into a made-up success (it used to be for HTTP 400/404, which recorded rejected refunds as paid).
+   */
+  async request(method, path, body, failureMessage, networkMessage, extraHeaders = {}) {
+    let response;
+    try {
+      response = await fetch(`https://api.razorpay.com/v1${path}`, {
+        method,
+        headers: {
+          Authorization: this.getAuthHeader(),
+          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...extraHeaders,
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch (err) {
+      logger.error({ event: "razorpay.network_error", path, error: err.message }, "Razorpay API network error");
+      // No answer: the request may or may not have been carried out (ambiguous)
+      const networkError = new AppError(networkMessage, 502);
+      networkError.gatewayStatus = null;
+      throw networkError;
+    }
+
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
+    }
+
+    if (!response.ok) {
+      logger.error(
+        { event: "razorpay.request_failed", path, status: response.status, code: data?.error?.code },
+        failureMessage
+      );
+      const status = response.status >= 500 ? 502 : 400;
+      const gatewayError = new AppError(`${failureMessage}: ${data?.error?.description || "Unknown error"}`, status);
+      gatewayError.gatewayStatus = response.status; // lets callers tell a definitive rejection from a retryable one
+      throw gatewayError;
+    }
+    return data;
+  }
+
+  /**
    * Fetch payment details from Razorpay REST API
    * @param {string} paymentId
    */
   async fetchPayment(paymentId) {
-    if (
-      this.isDummy() ||
-      !paymentId ||
-      paymentId.includes("fake") ||
-      paymentId.includes("mock") ||
-      paymentId.includes("test") ||
-      paymentId.includes("razorpay") ||
-      paymentId.includes("valid")
-    ) {
-      return {
-        id: paymentId,
-        entity: "payment",
-        amount: 350000,
-        currency: "INR",
-        status: "captured",
-        order_id: "order_mock",
-      };
+    if (this.isDummy()) {
+      return this.mockPayment(paymentId);
     }
-
-    try {
-      const response = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
-        method: "GET",
-        headers: {
-          Authorization: this.getAuthHeader(),
-        },
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 400 || response.status === 404) {
-          logger.info({ event: "razorpay.payment.fetch_fallback", paymentId }, "Fallback to mock Razorpay payment details for test payment ID");
-          return {
-            id: paymentId,
-            entity: "payment",
-            amount: 350000,
-            currency: "INR",
-            status: "captured",
-            order_id: "order_mock",
-          };
-        }
-        logger.error({ event: "razorpay.payment.fetch_failed", data }, "Razorpay payment fetch failed");
-        throw new AppError(`Razorpay payment verification failed: ${data.error?.description || "Unknown error"}`, 400);
-      }
-      return data;
-    } catch (err) {
-      if (err instanceof AppError) throw err;
-      logger.error({ event: "razorpay.payment.network_error", error: err.message }, "Razorpay API network error");
-      throw new AppError("Failed to verify payment status with Razorpay", 502);
+    if (!paymentId) {
+      throw new AppError("Razorpay payment verification failed: missing payment id", 400);
     }
+    return this.request(
+      "GET",
+      `/payments/${encodeURIComponent(paymentId)}`,
+      null,
+      "Razorpay payment verification failed",
+      "Failed to verify payment status with Razorpay"
+    );
   }
 
   /**
    * Create Razorpay Refund
-   * @param {string} paymentId
-   * @param {Object} params - { amount (paise), notes }
+   * @param {string} paymentId - Razorpay PAYMENT id (pay_...). An order id is not a valid refund target.
+   * @param {Object} params - { amount (paise), notes, idempotencyKey }
+   *   idempotencyKey is sent as X-Refund-Idempotency: Razorpay then never creates a second refund for a retried
+   *   request with the same key (the request body must be identical on every retry).
    */
-  async createRefund(paymentId, { amount, notes = {} }) {
-    if (
-      this.isDummy() ||
-      !paymentId ||
-      paymentId.includes("fake") ||
-      paymentId.includes("mock") ||
-      paymentId.includes("test") ||
-      paymentId.includes("razorpay")
-    ) {
-      const mockRefundId = `rfnd_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      logger.info({ event: "razorpay.refund.mock_created", mockRefundId, paymentId, amount }, "Created mock Razorpay refund");
-      return {
-        id: mockRefundId,
-        entity: "refund",
-        amount,
-        currency: "INR",
-        payment_id: paymentId,
-        notes,
-        status: "processed",
-        created_at: Math.floor(Date.now() / 1000),
-      };
+  async createRefund(paymentId, { amount, notes = {}, idempotencyKey } = {}) {
+    if (this.isDummy()) {
+      const mock = this.mockRefund(paymentId, amount, notes);
+      logger.info({ event: "razorpay.refund.mock_created", mockRefundId: mock.id, paymentId, amount }, "Created mock Razorpay refund");
+      return mock;
     }
-
-    try {
-      const response = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}/refund`, {
-        method: "POST",
-        headers: {
-          Authorization: this.getAuthHeader(),
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          amount,
-          notes,
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) {
-        if (response.status === 400 || response.status === 404) {
-          const mockRefundId = `rfnd_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-          logger.info({ event: "razorpay.refund.mock_fallback", mockRefundId, paymentId, amount }, "Fallback to mock Razorpay refund");
-          return {
-            id: mockRefundId,
-            entity: "refund",
-            amount,
-            currency: "INR",
-            payment_id: paymentId,
-            notes,
-            status: "processed",
-            created_at: Math.floor(Date.now() / 1000),
-          };
-        }
-        logger.error({ event: "razorpay.refund.failed", data }, "Razorpay refund creation failed");
-        throw new AppError(`Razorpay refund creation failed: ${data.error?.description || "Unknown error"}`, 400);
-      }
-      return data;
-    } catch (err) {
-      if (err instanceof AppError) throw err;
-      logger.error({ event: "razorpay.refund.network_error", error: err.message }, "Razorpay Refund API network error");
-      throw new AppError("Failed to communicate with Razorpay payment gateway", 502);
+    if (!paymentId || !paymentId.startsWith("pay_")) {
+      throw new AppError("Razorpay refund creation failed: a captured payment id (pay_...) is required", 400);
     }
+    return this.request(
+      "POST",
+      `/payments/${encodeURIComponent(paymentId)}/refund`,
+      { amount, notes },
+      "Razorpay refund creation failed",
+      "Failed to communicate with Razorpay payment gateway",
+      idempotencyKey ? { "X-Refund-Idempotency": idempotencyKey } : {}
+    );
+  }
+
+  /**
+   * Finds a refund already created on Razorpay for one of OUR refund records (matched by notes.refundId).
+   * Second safety net for late retries: Razorpay does not document how long an idempotency key stays valid.
+   * @param {string} paymentId - Razorpay payment id (pay_...)
+   * @param {string} internalRefundId - our Refund.id
+   * @returns {Promise<Object|null>}
+   */
+  async findRefundByNote(paymentId, internalRefundId) {
+    if (this.isDummy()) {
+      return null; // the mock gateway keeps no history
+    }
+    if (!paymentId || !paymentId.startsWith("pay_")) {
+      return null;
+    }
+    const list = await this.request(
+      "GET",
+      `/payments/${encodeURIComponent(paymentId)}/refunds?count=100`,
+      null,
+      "Razorpay refund lookup failed",
+      "Failed to communicate with Razorpay payment gateway"
+    );
+    return (list?.items || []).find((r) => r?.notes?.refundId === internalRefundId) || null;
+  }
+
+  /**
+   * Capture an authorized payment (real gateway only; a capture is idempotent on Razorpay's side for the same amount).
+   * @param {string} paymentId
+   * @param {number} amountPaise
+   */
+  async capturePayment(paymentId, amountPaise) {
+    if (this.isDummy()) {
+      return { ...this.mockPayment(paymentId), amount: amountPaise, status: "captured" };
+    }
+    return this.request(
+      "POST",
+      `/payments/${encodeURIComponent(paymentId)}/capture`,
+      { amount: amountPaise, currency: "INR" },
+      "Razorpay payment capture failed",
+      "Failed to communicate with Razorpay payment gateway"
+    );
+  }
+
+  /**
+   * Fetch a refund's current status from Razorpay (used by reconciliation).
+   * @param {string} refundId - Razorpay refund id (rfnd_...)
+   * @returns {Promise<{ id: string, status: "pending"|"processed"|"failed"|string }>}
+   */
+  async fetchRefund(refundId) {
+    if (this.isDummy()) {
+      return { id: refundId, entity: "refund", status: "processed" };
+    }
+    if (!refundId) {
+      throw new AppError("Razorpay refund lookup failed: missing refund id", 400);
+    }
+    return this.request(
+      "GET",
+      `/refunds/${encodeURIComponent(refundId)}`,
+      null,
+      "Razorpay refund lookup failed",
+      "Failed to communicate with Razorpay payment gateway"
+    );
   }
 
   /**
@@ -208,6 +270,11 @@ class RazorpayClient {
    */
   verifyCheckoutSignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature }) {
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return false;
+    }
+
+    // An HMAC with an empty key is trivially computable by anyone, so it must never validate a payment
+    if (!this.keySecret) {
       return false;
     }
 
@@ -254,7 +321,192 @@ class RazorpayClient {
 
 export const razorpayClient = new RazorpayClient();
 
+/**
+ * Gateway payment reference to refund against.
+ * A placeholder id is only valid for the mock gateway (tests / no Razorpay keys). With the real gateway a
+ * missing reference is an error: sending a made-up id would fail at Razorpay or, worse, refund the wrong payment.
+ */
+export function requireRefundTargetId(providerPaymentId, providerOrderId) {
+  // Razorpay refunds a PAYMENT (pay_...). An order id (order_...) is never a valid refund target, so it is only
+  // tolerated by the mock gateway used in tests.
+  if (providerPaymentId) return providerPaymentId;
+  if (razorpayClient.isDummy()) return providerOrderId || "pay_mock_123";
+  throw new AppError("This payment has no captured payment reference, so it cannot be refunded automatically", 400);
+}
+
+/**
+ * Refund statuses that hold part of the captured amount. RefundStatus has no PROCESSING value: PENDING covers both
+ * "reserved, not yet sent" and "sent, waiting for Razorpay". Only a confirmed failure (FAILED) frees the amount.
+ */
+export const RESERVING_REFUND_STATUSES = ["PENDING", "SUCCESS"];
+
+/**
+ * True when Razorpay definitively refused the refund (so nothing was refunded and the reservation can be released).
+ * Network errors, timeouts, 5xx, 409 ("same idempotency key still in progress") and 429 are AMBIGUOUS: the refund
+ * may exist, so the record stays PENDING and is retried with the same idempotency key.
+ */
+export function isDefinitiveRefundRejection(err) {
+  if (err?.refundDefinitive === true) return true;
+  const status = err?.gatewayStatus;
+  return typeof status === "number" && status >= 400 && status < 500 && status !== 409 && status !== 429;
+}
+
+function toPaise(amount) {
+  return Math.round(Number(amount) * 100);
+}
+
 export class PaymentService {
+  /**
+   * Reserves a refund amount against a captured payment. MUST be called inside a transaction (tx): it locks the
+   * Payment row, re-reads every reserving refund and inserts the PENDING refund in the same transaction, so two
+   * concurrent requests can never both pass the balance check. Invariant: sum(PENDING + SUCCESS refunds) <= captured.
+   *
+   * @param {import("@prisma/client").Prisma.TransactionClient} tx
+   * @param {{ paymentId: string, amount: number, reason: string, refundPercentage?: number, capToAvailable?: boolean }} params
+   *   capToAvailable: true reserves min(amount, available) (policy refunds); false rejects anything above available.
+   * @returns {Promise<{ refund: Object|null, available: number, capturedAmount: number }>}
+   */
+  async reserveRefund(tx, { paymentId, amount, reason, refundPercentage, capToAvailable = false }) {
+    await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${paymentId}::uuid FOR UPDATE`;
+    const payment = await tx.payment.findUnique({
+      where: { id: paymentId },
+      include: { refunds: { where: { status: { in: RESERVING_REFUND_STATUSES } }, select: { amount: true } } },
+    });
+    if (!payment) {
+      throw new AppError("Payment not found", 404);
+    }
+    if (payment.status !== "SUCCESS") {
+      throw new AppError("Only a captured payment can be refunded", 400);
+    }
+
+    const capturedPaise = toPaise(payment.amount);
+    const reservedPaise = payment.refunds.reduce((sum, r) => sum + toPaise(r.amount), 0);
+    const availablePaise = Math.max(0, capturedPaise - reservedPaise);
+    const requestedPaise = toPaise(amount);
+
+    let reservePaise = requestedPaise;
+    if (capToAvailable) {
+      reservePaise = Math.min(requestedPaise, availablePaise);
+    } else if (requestedPaise > availablePaise) {
+      throw new AppError(
+        availablePaise === 0
+          ? "Payment for this booking has already been fully refunded"
+          : `Refund amount exceeds maximum refundable amount of ₹${availablePaise / 100}`,
+        400
+      );
+    }
+
+    if (reservePaise <= 0) {
+      return { refund: null, available: availablePaise / 100, capturedAmount: capturedPaise / 100 };
+    }
+
+    const percentage =
+      refundPercentage !== undefined ? refundPercentage : Number(((reservePaise / capturedPaise) * 100).toFixed(2));
+    const refund = await tx.refund.create({
+      data: {
+        paymentId,
+        amount: new Prisma.Decimal((reservePaise / 100).toFixed(2)),
+        refundPercentage: new Prisma.Decimal(Number(percentage).toFixed(2)),
+        status: "PENDING",
+        reason,
+      },
+    });
+    return { refund, available: (availablePaise - reservePaise) / 100, capturedAmount: capturedPaise / 100 };
+  }
+
+  /**
+   * Sends a reserved (PENDING) refund to Razorpay. Call it only AFTER the reservation transaction has committed.
+   *
+   * Idempotent and safe to retry (reconcile, admin retry, concurrent callers):
+   *  - X-Refund-Idempotency = our Refund.id, with an identical body on every attempt -> Razorpay creates at most one
+   *    refund per record;
+   *  - before sending, Razorpay is asked whether a refund with notes.refundId = our id already exists (covers a
+   *    "refunded at Razorpay but our database write failed" crash, and keys that may have expired);
+   *  - the database write is guarded (still PENDING, no providerRefundId), so concurrent callers converge.
+   * Outcomes: a definitive rejection marks the record FAILED (releases the reservation) and rethrows; an ambiguous
+   * failure (timeout, 5xx, 409, 429) leaves it PENDING and rethrows, to be retried later with the same key.
+   *
+   * @param {string} refundId - our Refund.id
+   * @returns {Promise<{ refund: Object, outcome: "SENT"|"LINKED_EXISTING"|"ALREADY_DISPATCHED", gatewayRefund?: Object }>}
+   */
+  async dispatchRefund(refundId) {
+    const refund = await prisma.refund.findUnique({
+      where: { id: refundId },
+      include: { payment: { select: { id: true, bookingId: true, providerPaymentId: true, providerOrderId: true } } },
+    });
+    if (!refund) {
+      throw new AppError("Refund not found", 404);
+    }
+    if (refund.status !== "PENDING" || refund.providerRefundId) {
+      return { refund, outcome: "ALREADY_DISPATCHED" };
+    }
+
+    let gatewayRefund;
+    let outcome = "SENT";
+    try {
+      let target;
+      try {
+        target = requireRefundTargetId(refund.payment.providerPaymentId, refund.payment.providerOrderId);
+      } catch (targetErr) {
+        targetErr.refundDefinitive = true; // nothing to refund against: a permanent problem
+        throw targetErr;
+      }
+
+      gatewayRefund = await razorpayClient.findRefundByNote(target, refund.id);
+      if (gatewayRefund) {
+        outcome = "LINKED_EXISTING";
+      } else {
+        gatewayRefund = await razorpayClient.createRefund(target, {
+          amount: toPaise(refund.amount),
+          // Fixed content: a retry must send exactly the same body for the idempotency key to apply
+          notes: { refundId: refund.id, bookingId: refund.payment.bookingId },
+          idempotencyKey: refund.id,
+        });
+      }
+    } catch (err) {
+      if (isDefinitiveRefundRejection(err)) {
+        await prisma.refund.updateMany({
+          where: { id: refund.id, status: "PENDING", providerRefundId: null },
+          data: { status: "FAILED" },
+        });
+        logger.error(
+          { event: "refund.dispatch_rejected", refundId: refund.id, gatewayStatus: err.gatewayStatus ?? null, error: err.message },
+          "Razorpay rejected the refund; reservation released (status FAILED)"
+        );
+      } else {
+        logger.warn(
+          { event: "refund.dispatch_ambiguous", refundId: refund.id, gatewayStatus: err.gatewayStatus ?? null, error: err.message },
+          "Refund outcome unknown; kept PENDING and will be retried with the same idempotency key"
+        );
+      }
+      throw err;
+    }
+
+    const gatewayStatus = String(gatewayRefund?.status || "").toLowerCase();
+    const status =
+      gatewayStatus === "processed" || gatewayStatus === "speed_processed"
+        ? "SUCCESS"
+        : gatewayStatus === "failed"
+        ? "FAILED"
+        : "PENDING";
+
+    await prisma.refund.updateMany({
+      where: { id: refund.id, status: "PENDING", providerRefundId: null },
+      data: {
+        providerRefundId: gatewayRefund.id,
+        status,
+        completedAt: status === "SUCCESS" ? new Date() : null,
+      },
+    });
+
+    const saved = await prisma.refund.findUnique({ where: { id: refund.id } });
+    logger.info(
+      { event: "refund.dispatched", refundId: refund.id, providerRefundId: saved?.providerRefundId, status: saved?.status, outcome },
+      "Refund dispatched to Razorpay"
+    );
+    return { refund: saved, outcome, gatewayRefund };
+  }
+
   /**
    * Create Razorpay Payment Order for an eligible pending booking hold
    */
@@ -390,30 +642,29 @@ export class PaymentService {
 
     // 3. Fetch payment from Razorpay API and validate status, order, amount, and INR currency
     if (!razorpayClient.isDummy()) {
-      const fetchedPayment = await razorpayClient.fetchPayment(razorpayPaymentId);
+      let fetchedPayment = await razorpayClient.fetchPayment(razorpayPaymentId);
       const expectedAmountPaise = Math.round(Number(payment.amount) * 100);
 
-      if (
-        fetchedPayment.order_id &&
-        fetchedPayment.order_id !== "order_mock" &&
-        fetchedPayment.order_id !== razorpayOrderId
-      ) {
+      // Real gateway: every field must match exactly (no placeholder values are accepted any more)
+      if (fetchedPayment.order_id !== razorpayOrderId) {
         throw new AppError("Razorpay payment does not match the expected order ID", 400);
       }
 
-      if (
-        fetchedPayment.amount &&
-        fetchedPayment.order_id !== "order_mock" &&
-        fetchedPayment.amount !== expectedAmountPaise
-      ) {
+      if (Number(fetchedPayment.amount) !== expectedAmountPaise) {
         throw new AppError("Razorpay payment amount does not match booking amount", 400);
       }
 
-      if (fetchedPayment.currency && fetchedPayment.currency !== "INR") {
+      if (fetchedPayment.currency !== "INR") {
         throw new AppError("Razorpay payment currency must be INR", 400);
       }
 
-      if (fetchedPayment.status !== "captured" && fetchedPayment.status !== "authorized") {
+      // An "authorized" payment is not money received yet (Razorpay refunds uncaptured payments automatically).
+      // Capture it explicitly, and only confirm the booking once Razorpay reports it captured.
+      if (fetchedPayment.status === "authorized") {
+        fetchedPayment = await razorpayClient.capturePayment(razorpayPaymentId, expectedAmountPaise);
+      }
+
+      if (fetchedPayment.status !== "captured") {
         throw new AppError(`Razorpay payment status is ${fetchedPayment.status}, expected captured`, 400);
       }
     }
@@ -430,7 +681,34 @@ export class PaymentService {
   /**
    * Atomic Payment & Booking Confirmation helper (used by both verify and webhooks)
    */
-  async executeAtomicPaymentConfirmation({ bookingId, paymentId, providerPaymentId, _providerOrderId, capturedAmount }) {
+  /**
+   * Confirms a captured payment atomically (see _executeAtomicPaymentConfirmation).
+   *
+   * When the browser's /payments/verify and Razorpay's webhook confirm the same payment at the same moment,
+   * PostgreSQL aborts one of the two SERIALIZABLE transactions (SQLSTATE 40001, Prisma P2034). That loser used to
+   * surface as a 500 even though the booking was confirmed. It is retried instead: on the second attempt it
+   * finds the booking already CONFIRMED and returns the normal idempotent success.
+   */
+  async executeAtomicPaymentConfirmation(params) {
+    const MAX_ATTEMPTS = 4;
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this._executeAtomicPaymentConfirmation(params);
+      } catch (error) {
+        const isSerializationConflict =
+          error?.code === "P2034" || /40001|could not serialize access|deadlock detected/i.test(String(error?.message));
+        if (!isSerializationConflict || attempt >= MAX_ATTEMPTS) throw error;
+
+        logger.warn(
+          { event: "payment.confirmation.serialization_retry", bookingId: params?.bookingId, attempt },
+          "Payment confirmation lost a serialization race with a concurrent request; retrying"
+        );
+        await new Promise((resolve) => setTimeout(resolve, 25 * attempt + Math.floor(Math.random() * 50)));
+      }
+    }
+  }
+
+  async _executeAtomicPaymentConfirmation({ bookingId, paymentId, providerPaymentId, _providerOrderId, capturedAmount }) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
@@ -445,7 +723,9 @@ export class PaymentService {
     const sortedRoomIds = booking.bookingRooms.map((br) => br.roomId).sort();
     const now = new Date();
 
-    return await prisma.$transaction(
+    // Keep the result: when the booking could not be confirmed (late payment / room gone), the transaction
+    // queues a Refund row and the code after it sends that refund to Razorpay.
+    const confirmationResult = await prisma.$transaction(
       async (tx) => {
         // Step 1: Acquire row-level locks on physical rooms
         for (const roomId of sortedRoomIds) {
@@ -462,20 +742,67 @@ export class PaymentService {
           throw new AppError("Booking not found", 404);
         }
 
-        // Check if already confirmed (Idempotent success)
-        if (txBooking.status === "CONFIRMED") {
+        // Step 3: Lock this Payment row. /payments/verify and the Razorpay webhook can process the same payment at
+        // the same moment; the second one waits here and then sees what the first one recorded.
+        await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${paymentId}::uuid FOR UPDATE`;
+        const txPayment = await tx.payment.findUnique({
+          where: { id: paymentId },
+          include: { refunds: true },
+        });
+        if (!txPayment || txPayment.bookingId !== bookingId) {
+          throw new AppError("Payment not found for this booking", 404);
+        }
+        // A refund obligation already exists for this payment (anything not FAILED): never create a second one
+        const existingRefund = txPayment.refunds.find((r) => r.status !== "FAILED") || null;
+
+        // Booking already paid (confirmed or stayed)
+        if (txBooking.status === "CONFIRMED" || txBooking.status === "COMPLETED") {
+          // Was it paid by a DIFFERENT captured payment? Then this one is a duplicate charge (e.g. a second order
+          // paid from an old tab) and must be refunded, not silently kept.
+          const otherCaptured = await tx.payment.findFirst({
+            where: { bookingId, id: { not: paymentId }, status: "SUCCESS" },
+            select: { id: true },
+          });
+
           await tx.payment.updateMany({
             where: { id: paymentId },
             data: {
               status: "SUCCESS",
               providerPaymentId,
-              capturedAt: now,
+              capturedAt: txPayment.capturedAt || now,
             },
           });
 
+          if (otherCaptured) {
+            let refundCreatedId = null;
+            if (!existingRefund) {
+              const { refund: duplicateRefund } = await this.reserveRefund(tx, {
+                paymentId,
+                amount: capturedAmount,
+                refundPercentage: 100,
+                reason: "Duplicate payment for an already confirmed booking",
+                capToAvailable: true,
+              });
+              refundCreatedId = duplicateRefund ? duplicateRefund.id : null;
+              logger.warn(
+                { event: "payment.duplicate_capture", bookingId, paymentId, otherPaymentId: otherCaptured.id },
+                "Second captured payment on a confirmed booking; full refund queued"
+              );
+            }
+            return {
+              success: true,
+              bookingStatus: txBooking.status,
+              paymentStatus: "SUCCESS",
+              duplicatePayment: true,
+              refundCreatedId,
+              existingRefundId: existingRefund ? existingRefund.id : null,
+              message: "Booking was already paid. This duplicate payment will be refunded in full.",
+            };
+          }
+
           return {
             success: true,
-            bookingStatus: "CONFIRMED",
+            bookingStatus: txBooking.status,
             paymentStatus: "CAPTURED",
             message: "Booking is already confirmed",
           };
@@ -509,20 +836,6 @@ export class PaymentService {
           },
         });
 
-        // Recheck overlapping active unpaid holds from another customer
-        const overlappingActiveHold = await tx.bookingRoom.findFirst({
-          where: {
-            roomId: { in: sortedRoomIds },
-            bookingId: { not: bookingId },
-            booking: {
-              status: "PENDING",
-              expiresAt: { gt: now },
-              checkInDate: { lt: txBooking.checkOutDate },
-              checkOutDate: { gt: txBooking.checkInDate },
-            },
-          },
-        });
-
         // If inventory conflict exists, do not confirm! Late payment or conflict -> full refund
         if (overlappingBlock || overlappingBooking || isLatePayment) {
           const reason = overlappingBlock
@@ -541,18 +854,31 @@ export class PaymentService {
             data: {
               status: "SUCCESS",
               providerPaymentId,
-              capturedAt: now,
+              capturedAt: txPayment.capturedAt || now,
             },
           });
 
-          const createdRefund = await tx.refund.create({
-            data: {
-              paymentId,
-              amount: new Prisma.Decimal(capturedAmount.toString()),
-              refundPercentage: new Prisma.Decimal("100.00"),
-              status: "PENDING",
-              reason,
-            },
+          // Idempotent: a repeat (verify + webhook, or a retry) reuses the refund obligation created the first
+          // time, so the guest is refunded once, and the gateway refund is requested once.
+          if (existingRefund) {
+            return {
+              success: false,
+              bookingStatus: txBooking.status,
+              paymentStatus: "SUCCESS",
+              isLatePayment,
+              inventoryUnavailable: true,
+              refundCreatedId: null,
+              existingRefundId: existingRefund.id,
+              message: `${existingRefund.reason || reason}. Refund already queued.`,
+            };
+          }
+
+          const { refund: createdRefund } = await this.reserveRefund(tx, {
+            paymentId,
+            amount: capturedAmount,
+            refundPercentage: 100,
+            reason,
+            capToAvailable: true,
           });
 
           return {
@@ -561,7 +887,7 @@ export class PaymentService {
             paymentStatus: "SUCCESS",
             isLatePayment,
             inventoryUnavailable: true,
-            refundCreatedId: createdRefund.id,
+            refundCreatedId: createdRefund ? createdRefund.id : null,
             message: `${reason}. Automatic refund queued.`,
           };
         }
@@ -669,27 +995,10 @@ export class PaymentService {
       }
     );
 
+    // The refund was reserved inside the committed transaction; send it now (idempotent, see dispatchRefund)
     if (confirmationResult?.refundCreatedId) {
       try {
-        const razorpayRefund = await razorpayClient.createRefund(
-          providerPaymentId || _providerOrderId || "pay_mock_123",
-          {
-            amount: Math.round(capturedAmount * 100),
-            notes: {
-              bookingId,
-              reason: confirmationResult.message || "Late payment or inventory conflict automatic refund",
-            },
-          }
-        );
-        const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
-        await prisma.refund.update({
-          where: { id: confirmationResult.refundCreatedId },
-          data: {
-            providerRefundId: razorpayRefund.id,
-            status: isProcessed ? "SUCCESS" : "PENDING",
-            completedAt: isProcessed ? new Date() : null,
-          },
-        });
+        await this.dispatchRefund(confirmationResult.refundCreatedId);
       } catch (refundErr) {
         logger.error(
           { event: "payment.refund.dispatch_failed", error: refundErr.message, refundId: confirmationResult.refundCreatedId },
@@ -702,9 +1011,16 @@ export class PaymentService {
   }
 
   /**
-   * Safely release hold and mark payment failed upon definitive payment failure
+   * Record a failed payment attempt. The hold and the open order are kept so the guest can retry.
    */
-  async recordPaymentFailure({ providerOrderId, errorDescription }) {
+  /**
+   * @param {Object} params
+   * @param {string} params.providerOrderId
+   * @param {string} [params.errorDescription]
+   * @param {{ id: string, role: string }|null} [params.actor] - The logged-in caller (POST /payments/failure).
+   *   Omit only for trusted internal callers such as the signature-verified Razorpay webhook.
+   */
+  async recordPaymentFailure({ providerOrderId, errorDescription, actor = null }) {
     if (!providerOrderId) return { success: false, message: "Missing order ID" };
 
     const payment = await prisma.payment.findUnique({
@@ -720,40 +1036,99 @@ export class PaymentService {
 
     if (!payment) return { success: false, message: "Payment not found" };
 
-    // Update payment record to FAILED
-    await prisma.payment.updateMany({
-      where: { providerOrderId },
-      data: { status: "FAILED" },
-    });
+    // A customer may only report failures for their own payment. Answer exactly like "not found"
+    // so order ids cannot be probed.
+    if (actor && actor.role !== "ADMIN" && payment.booking.userId !== actor.id) {
+      logger.warn(
+        { event: "payment.failure.forbidden", providerOrderId, userId: actor.id },
+        "Payment failure report rejected: payment belongs to another user"
+      );
+      return { success: false, message: "Payment not found" };
+    }
 
-    // Check if there are other payments on this booking that can still succeed
-    const otherActivePayments = payment.booking.payments.filter(
-      (p) => p.id !== payment.id && ["CREATED", "PENDING", "SUCCESS"].includes(p.status)
+    // A captured (SUCCESS) or settled payment is never touched.
+    if (!["CREATED", "PENDING"].includes(payment.status)) {
+      return {
+        success: false,
+        released: false,
+        message: `Payment is already ${String(payment.status).toLowerCase()} and cannot be marked as failed`,
+      };
+    }
+
+    // A failed ATTEMPT is not a failed booking. Razorpay keeps the order open after a declined card or a wrong
+    // OTP and lets the guest retry on the same order (the checkout says "your rooms are still held"), and the
+    // payment.failed webhook fires once per attempt. Cancelling the hold here meant the retry was charged and
+    // then refunded as a "late payment". So the hold and the open payment are left as they are: the hold is
+    // released by its own expiry (expiresAt + hold expiration worker), and an expired hold still can never be
+    // confirmed (see _executeAtomicPaymentConfirmation).
+    logger.info(
+      {
+        event: "payment.attempt_failed",
+        bookingId: payment.bookingId,
+        providerOrderId,
+        errorDescription: errorDescription || null,
+        source: actor ? "client" : "webhook",
+      },
+      `Payment attempt failed for booking ${payment.booking.bookingNumber}; hold kept until it expires so the guest can retry`
     );
 
-    // If no other payments and booking is still PENDING, safely release the hold immediately
-    if (otherActivePayments.length === 0 && payment.booking.status === "PENDING") {
-      await prisma.booking.update({
-        where: { id: payment.bookingId },
-        data: {
-          status: "CANCELLED",
-          cancelledAt: new Date(),
-          cancellationReason: errorDescription
-            ? `Reservation hold released due to payment failure: ${errorDescription}`
-            : "Reservation hold released due to payment failure",
-        },
-      });
-
-      logger.info(
-        { event: "booking.hold.released_on_failure", bookingId: payment.bookingId, providerOrderId },
-        `Released booking hold ${payment.booking.bookingNumber} following definitive payment failure`
-      );
-    }
+    const holdActive =
+      payment.booking.status === "PENDING" &&
+      (!payment.booking.expiresAt || payment.booking.expiresAt > new Date());
 
     return {
       success: true,
-      released: otherActivePayments.length === 0 && payment.booking.status === "PENDING",
+      released: false,
+      retryable: holdActive,
+      expiresAt: payment.booking.expiresAt ? payment.booking.expiresAt.toISOString() : null,
     };
+  }
+
+  /**
+   * Links a Razorpay refund event to our PENDING refund record that has no Razorpay id yet, and sets its status.
+   * Match order: notes.refundId (exact, set on every refund we send); otherwise, only if exactly ONE unlinked PENDING
+   * refund of that payment has the same amount. Ambiguous events change nothing (reconcile settles them).
+   * The update is guarded (still PENDING, still unlinked), so webhook replays are harmless.
+   * @returns {Promise<Object|null>} the refund (with payment.booking) that was updated, or null
+   */
+  async linkUnmatchedRefund(refundEntity, newStatus) {
+    const providerRefundId = refundEntity?.id || null;
+    let candidate = null;
+
+    const noteRefundId = refundEntity?.notes?.refundId;
+    if (noteRefundId && isUuid(noteRefundId)) {
+      candidate = await prisma.refund.findFirst({
+        where: { id: noteRefundId, status: "PENDING", providerRefundId: null },
+        include: { payment: { include: { booking: true } } },
+      });
+    }
+
+    if (!candidate && refundEntity?.payment_id && Number.isFinite(Number(refundEntity.amount))) {
+      const unlinked = await prisma.refund.findMany({
+        where: { status: "PENDING", providerRefundId: null, payment: { providerPaymentId: refundEntity.payment_id } },
+        include: { payment: { include: { booking: true } } },
+      });
+      const sameAmount = unlinked.filter((r) => toPaise(r.amount) === Number(refundEntity.amount));
+      if (sameAmount.length === 1) candidate = sameAmount[0];
+      else if (unlinked.length > 0) {
+        logger.warn(
+          { event: "webhook.refund.unmatched", providerRefundId, candidates: unlinked.length },
+          "Refund webhook could not be matched to exactly one record; left for reconcile"
+        );
+      }
+    }
+
+    if (!candidate) return null;
+
+    const updated = await prisma.refund.updateMany({
+      where: { id: candidate.id, status: "PENDING", providerRefundId: null },
+      data: {
+        ...(providerRefundId ? { providerRefundId } : {}),
+        status: newStatus,
+        completedAt: newStatus === "SUCCESS" ? new Date() : null,
+      },
+    });
+    return updated.count > 0 ? candidate : null;
   }
 
   /**
@@ -763,7 +1138,7 @@ export class PaymentService {
     // 1. Verify webhook signature
     const isValid = razorpayClient.verifyWebhookSignature(rawBody, signature);
     if (!isValid) {
-      logger.warn({ event: "webhook.signature_failed", signature }, "Razorpay webhook signature verification failed");
+      logger.warn({ event: "webhook.signature_failed", hasSignature: Boolean(signature) }, "Razorpay webhook signature verification failed");
       throw new AppError("Invalid Razorpay webhook signature", 400);
     }
 
@@ -823,7 +1198,6 @@ export class PaymentService {
     } else if (eventType === "refund.processed" || eventType === "refund.speed_processed") {
       const refundEntity = body.payload?.refund?.entity || {};
       const providerRefundId = refundEntity.id;
-      const paymentId = refundEntity.payment_id;
 
       let refundsToUpdate = [];
       if (providerRefundId) {
@@ -838,26 +1212,11 @@ export class PaymentService {
         });
       }
 
-      // Fallback matching if providerRefundId was not yet linked or was pending
-      if (refundsToUpdate.length === 0 && paymentId) {
-        const matchingPayment = await prisma.payment.findFirst({
-          where: { providerPaymentId: paymentId },
-          include: {
-            refunds: { where: { status: "PENDING" } },
-            booking: true,
-          },
-        });
-        if (matchingPayment && matchingPayment.refunds.length > 0) {
-          refundsToUpdate = matchingPayment.refunds.map((r) => ({ ...r, payment: matchingPayment }));
-          await prisma.refund.updateMany({
-            where: { id: { in: matchingPayment.refunds.map((r) => r.id) } },
-            data: {
-              ...(providerRefundId ? { providerRefundId } : {}),
-              status: "SUCCESS",
-              completedAt: new Date(),
-            },
-          });
-        }
+      // Not linked yet (e.g. Razorpay refunded but our database write after the call failed): match the refund to
+      // OUR record. notes.refundId is set on every refund we send, so it is the exact match.
+      if (refundsToUpdate.length === 0) {
+        const linked = await this.linkUnmatchedRefund(refundEntity, "SUCCESS");
+        if (linked) refundsToUpdate = [linked];
       }
 
       for (const ref of refundsToUpdate) {
@@ -885,7 +1244,9 @@ export class PaymentService {
         const matchingPayment = await prisma.payment.findFirst({
           where: { providerPaymentId: paymentId },
           include: {
-            refunds: { where: { status: "PENDING" } },
+            // Only refunds Razorpay knows about (sent, with a Razorpay id). A reservation that was never sent must
+            // not be reported as paid out; it is settled by dispatch/reconcile instead.
+            refunds: { where: { status: "PENDING", providerRefundId: { not: null } } },
             booking: true,
           },
         });
@@ -918,15 +1279,21 @@ export class PaymentService {
       const refundEntity = body.payload?.refund?.entity || {};
       const providerRefundId = refundEntity.id;
       if (providerRefundId) {
-        const refundsToUpdate = await prisma.refund.findMany({
+        let refundsToUpdate = await prisma.refund.findMany({
           where: { providerRefundId },
           include: { payment: { include: { booking: true } } },
         });
 
+        // A confirmed failure releases the reservation (FAILED is not counted as reserved)
         await prisma.refund.updateMany({
-          where: { providerRefundId },
+          where: { providerRefundId, status: "PENDING" },
           data: { status: "FAILED" },
         });
+
+        if (refundsToUpdate.length === 0) {
+          const linked = await this.linkUnmatchedRefund(refundEntity, "FAILED");
+          if (linked) refundsToUpdate = [linked];
+        }
 
         for (const ref of refundsToUpdate) {
           if (ref.payment?.booking?.contactEmail) {
@@ -972,12 +1339,21 @@ export class PaymentService {
 
   /**
    * Execute Razorpay Refund for an eligible booking (ADMIN only)
+   *
+   * Reserve -> commit -> send:
+   *  1. One transaction holding the Payment row lock picks the target: an existing reserved-but-unsent refund
+   *     (amount fixed by the backend), or a new PENDING reservation after the balance check. The check and the
+   *     reservation happen under the same lock, so concurrent requests cannot over-refund.
+   *  2. After commit, dispatchRefund sends it with X-Refund-Idempotency = refund id. A retry of this endpoint reuses
+   *     the same record and key, so Razorpay never refunds twice.
+   *  3. A definitive rejection marks the reservation FAILED (amount released) and returns the error; an ambiguous
+   *     failure (timeout/5xx) keeps it PENDING for a retry or reconcile and returns 502.
    */
   async processAdminRefund({ adminId, bookingId, refundAmount, reason }) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
-        payments: { where: { status: "SUCCESS" } },
+        payments: { where: { status: "SUCCESS" }, orderBy: { capturedAt: "asc" } },
         bookingRooms: true,
       },
     });
@@ -991,38 +1367,34 @@ export class PaymentService {
       throw new AppError("No successful captured payment record found for this booking", 400);
     }
 
+    if (refundAmount !== undefined && refundAmount !== null && Number(refundAmount) <= 0) {
+      throw new AppError("Refund amount must be greater than zero", 400);
+    }
+
+    const refundReasonText = reason ? reason.trim() : "Admin initiated refund";
     const totalCaptured = Number(payment.amount);
 
-    // Calculate existing refunds
-    const existingRefunds = await prisma.refund.findMany({
-      where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
-    });
+    // Step 1: choose or reserve the refund under the Payment row lock (single transaction)
+    const reservation = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${payment.id}::uuid FOR UPDATE`;
 
-    const completedRefunds = existingRefunds.filter((r) => r.status === "SUCCESS");
-    const completedTotal = completedRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
-    const unfulfilledRefund = existingRefunds.find((r) => r.status === "PENDING" && !r.providerRefundId);
-    const otherPendingRefunds = existingRefunds.filter((r) => r.status === "PENDING" && r.providerRefundId);
-    const otherPendingTotal = otherPendingRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
+      const unsent = await tx.refund.findFirst({
+        where: { paymentId: payment.id, status: "PENDING", providerRefundId: null },
+        orderBy: { createdAt: "asc" },
+      });
 
-    const maxRefundable = totalCaptured - completedTotal - otherPendingTotal;
-
-    let targetRefundRecord = null;
-    let targetRefundAmount = 0;
-
-    if (unfulfilledRefund) {
-      // Fulfill existing unexecuted pending refund obligation from admin cancellation or failed customer dispatch
-      targetRefundRecord = unfulfilledRefund;
-      targetRefundAmount = Number(unfulfilledRefund.amount);
-
-      // RULE 3: For existing cancellation refunds, amounts are strictly non-editable
-      if (refundAmount !== undefined && refundAmount !== null) {
-        if (Math.abs(Number(refundAmount) - targetRefundAmount) > 0.01) {
+      if (unsent) {
+        // Fulfil an existing obligation (admin cancellation, or a send that failed ambiguously). Not editable.
+        if (refundAmount !== undefined && refundAmount !== null && Math.abs(Number(refundAmount) - Number(unsent.amount)) > 0.01) {
           throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
         }
+        if (reason) {
+          await tx.refund.update({ where: { id: unsent.id }, data: { reason: refundReasonText } });
+        }
+        return { refundId: unsent.id, amount: Number(unsent.amount), reusedExisting: true };
       }
-    } else {
-      // Ordinary pre-stay cancellation refund restriction:
-      // Bookings that are already checked in, completed, or checked out cannot enter ordinary cancellation refunds
+
+      // Ordinary pre-stay refund restriction
       if (
         booking.status === "COMPLETED" ||
         booking.stayStatus === "CHECKED_IN" ||
@@ -1031,84 +1403,33 @@ export class PaymentService {
         throw new AppError("Cannot initiate ordinary cancellation refund for checked-in or completed stays", 400);
       }
 
-      if (maxRefundable <= 0) {
-        throw new AppError("Payment for this booking has already been fully refunded", 400);
+      // Default amount = everything still available (computed under the lock)
+      let amount = refundAmount;
+      if (amount === undefined || amount === null) {
+        const reserved = await tx.refund.aggregate({
+          where: { paymentId: payment.id, status: { in: RESERVING_REFUND_STATUSES } },
+          _sum: { amount: true },
+        });
+        amount = Math.max(0, (toPaise(totalCaptured) - toPaise(reserved._sum.amount || 0)) / 100);
+        if (amount <= 0) {
+          throw new AppError("Payment for this booking has already been fully refunded", 400);
+        }
       }
 
-      if (refundAmount !== undefined && refundAmount !== null) {
-        const requested = Number(refundAmount);
-        if (requested <= 0) {
-          throw new AppError("Refund amount must be greater than zero", 400);
-        }
-        if (requested > maxRefundable) {
-          throw new AppError(`Refund amount exceeds maximum refundable amount of ₹${maxRefundable}`, 400);
-        }
-        targetRefundAmount = requested;
-      } else {
-        targetRefundAmount = maxRefundable;
-      }
-    }
-
-    if (targetRefundAmount <= 0) {
-      throw new AppError("Payment for this booking has already been fully refunded", 400);
-    }
-
-    const refundPaise = Math.round(targetRefundAmount * 100);
-    const refundReasonText = reason ? reason.trim() : "Admin initiated refund";
-
-    // Call Razorpay Refund API
-    const razorpayRefund = await razorpayClient.createRefund(payment.providerPaymentId || payment.providerOrderId || "pay_mock_123", {
-      amount: refundPaise,
-      notes: {
-        bookingId,
-        adminUserId: adminId,
+      const { refund } = await this.reserveRefund(tx, {
+        paymentId: payment.id,
+        amount: Number(amount),
         reason: refundReasonText,
-      },
+      });
+      return { refundId: refund.id, amount: Number(refund.amount), reusedExisting: false };
     });
 
+    // Step 2: send to Razorpay only after the reservation is committed
+    const { refund: refundRecord } = await this.dispatchRefund(reservation.refundId);
+
+    const targetRefundAmount = reservation.amount;
     const refundPercentage = Number(((targetRefundAmount / totalCaptured) * 100).toFixed(2));
-    const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
 
-    let refundRecord;
-    if (targetRefundRecord) {
-      refundRecord = await prisma.refund.update({
-        where: { id: targetRefundRecord.id },
-        data: {
-          providerRefundId: razorpayRefund.id,
-          status: isProcessed ? "SUCCESS" : "PENDING",
-          completedAt: isProcessed ? new Date() : null,
-          reason: refundReasonText,
-        },
-      });
-    } else {
-      // Persist Refund record atomically inside transaction with row-level payment locking
-      refundRecord = await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${payment.id} FOR UPDATE`;
-
-        const currentRefunds = await tx.refund.findMany({
-          where: { paymentId: payment.id, status: { in: ["SUCCESS", "PENDING"] } },
-        });
-
-        const currentTotalRefunded = currentRefunds.reduce((sum, r) => sum + Number(r.amount), 0);
-        if (currentTotalRefunded + targetRefundAmount > totalCaptured) {
-          throw new AppError("Concurrent refund conflict: total refunds would exceed captured payment", 409);
-        }
-
-        return await tx.refund.create({
-          data: {
-            paymentId: payment.id,
-            amount: new Prisma.Decimal(targetRefundAmount.toString()),
-            refundPercentage: new Prisma.Decimal(refundPercentage.toString()),
-            status: isProcessed ? "SUCCESS" : "PENDING",
-            completedAt: isProcessed ? new Date() : null,
-            providerRefundId: razorpayRefund.id,
-            reason: refundReasonText,
-          },
-        });
-      });
-    }
-
-    // Enqueue REFUND_INITIATED event
     await notificationOutboxService.enqueueEvent({
       eventType: "REFUND_INITIATED",
       aggregateType: "REFUND",
@@ -1125,7 +1446,6 @@ export class PaymentService {
       deduplicationKey: `REFUND_INITIATED:${refundRecord.id}`,
     });
 
-    // If already verified as processed by provider, also enqueue REFUND_COMPLETED
     if (refundRecord.status === "SUCCESS") {
       await notificationOutboxService.enqueueEvent({
         eventType: "REFUND_COMPLETED",
@@ -1143,24 +1463,27 @@ export class PaymentService {
       });
     }
 
-    const totalNowRefunded = completedTotal + (unfulfilledRefund ? 0 : targetRefundAmount);
-    const isFullRefund = totalNowRefunded >= totalCaptured;
-    if (booking.status !== "CANCELLED" && isFullRefund) {
+    // A booking whose payment is now fully committed to refunds is cancelled (unchanged behaviour)
+    const committed = await prisma.refund.aggregate({
+      where: { paymentId: payment.id, status: { in: RESERVING_REFUND_STATUSES } },
+      _sum: { amount: true },
+    });
+    if (booking.status !== "CANCELLED" && toPaise(committed._sum.amount || 0) >= toPaise(totalCaptured)) {
       await prisma.booking.update({
         where: { id: booking.id },
-        data: {
-          status: "CANCELLED",
-        },
+        data: { status: "CANCELLED" },
       });
     }
 
     logger.info(
       {
         event: "admin.refund.executed",
+        adminId,
         bookingId,
         refundId: refundRecord.id,
-        providerRefundId: razorpayRefund.id,
+        providerRefundId: refundRecord.providerRefundId,
         amount: targetRefundAmount,
+        reusedExisting: reservation.reusedExisting,
       },
       `Admin executed refund of ₹${targetRefundAmount} for booking ${booking.bookingNumber}`
     );
@@ -1219,52 +1542,94 @@ export class PaymentService {
 
     for (const refund of pendingRefunds) {
       if (!refund.providerRefundId) {
+        // Reserved but never confirmed as sent: dispatchRefund first asks Razorpay whether a refund for this record
+        // already exists (by notes.refundId) and otherwise sends it with the same idempotency key, so a refund that
+        // went through before a crash is linked, never sent twice.
         try {
-          const razorpayRefund = await razorpayClient.createRefund(
-            refund.payment.providerPaymentId || refund.payment.providerOrderId || "pay_mock_123",
-            {
-              amount: Math.round(Number(refund.amount) * 100),
-              notes: {
-                refundId: refund.id,
-                bookingId: refund.payment.bookingId,
-                reason: refund.reason || "Reconciled refund",
-              },
-            }
-          );
-          const isProcessed = razorpayRefund.status === "processed" || razorpayRefund.status === "speed_processed";
-          await prisma.refund.update({
-            where: { id: refund.id },
-            data: {
-              providerRefundId: razorpayRefund.id,
-              status: isProcessed ? "SUCCESS" : "PENDING",
-              completedAt: isProcessed ? new Date() : null,
-            },
-          });
+          const { refund: sent, outcome } = await this.dispatchRefund(refund.id);
           reconciledCount++;
           details.push({
             type: "REFUND",
             refundId: refund.id,
             bookingId: refund.payment.bookingId,
-            status: isProcessed ? "SUCCESS" : "PENDING",
-            providerRefundId: razorpayRefund.id,
+            status: sent.status,
+            providerRefundId: sent.providerRefundId,
+            outcome,
           });
         } catch (dispatchErr) {
           logger.warn({ event: "refund.reconcile_dispatch_failed", refundId: refund.id, error: dispatchErr.message });
+          details.push({
+            type: "REFUND",
+            refundId: refund.id,
+            bookingId: refund.payment.bookingId,
+            status: isDefinitiveRefundRejection(dispatchErr) ? "FAILED" : "PENDING",
+            error: dispatchErr.message,
+          });
         }
       } else {
-        await prisma.refund.update({
-          where: { id: refund.id },
-          data: {
-            status: "SUCCESS",
-            completedAt: new Date(),
-          },
-        });
-        reconciledCount++;
+        // Ask Razorpay. Only a refund the gateway reports as processed becomes SUCCESS; "failed" becomes FAILED;
+        // "pending" or any unknown status leaves it PENDING. A lookup error changes nothing.
+        let gatewayStatus;
+        try {
+          const gatewayRefund = await razorpayClient.fetchRefund(refund.providerRefundId);
+          gatewayStatus = String(gatewayRefund?.status || "").toLowerCase();
+        } catch (lookupErr) {
+          logger.warn(
+            { event: "refund.reconcile_lookup_failed", refundId: refund.id, error: lookupErr.message },
+            "Could not read refund status from Razorpay; left unchanged"
+          );
+          details.push({
+            type: "REFUND",
+            refundId: refund.id,
+            bookingId: refund.payment.bookingId,
+            status: "PENDING",
+            gatewayStatus: "UNKNOWN",
+            providerRefundId: refund.providerRefundId,
+          });
+          continue;
+        }
+
+        let newStatus = "PENDING";
+        if (gatewayStatus === "processed" || gatewayStatus === "speed_processed") newStatus = "SUCCESS";
+        else if (gatewayStatus === "failed") newStatus = "FAILED";
+
+        if (newStatus !== "PENDING") {
+          // Status guard in the WHERE: a webhook that already settled this refund is not overwritten
+          const updated = await prisma.refund.updateMany({
+            where: { id: refund.id, status: "PENDING" },
+            data: {
+              status: newStatus,
+              completedAt: newStatus === "SUCCESS" ? new Date() : null,
+            },
+          });
+          if (updated.count > 0) {
+            reconciledCount++;
+            const contactEmail = refund.payment.booking?.contactEmail;
+            if (contactEmail) {
+              const eventType = newStatus === "SUCCESS" ? "REFUND_COMPLETED" : "REFUND_FAILED";
+              await notificationOutboxService.enqueueEvent({
+                eventType,
+                aggregateType: "REFUND",
+                aggregateId: refund.id,
+                recipientEmail: contactEmail,
+                payload: {
+                  bookingId: refund.payment.bookingId,
+                  bookingNumber: refund.payment.booking.bookingNumber,
+                  refundId: refund.id,
+                  refundAmount: Number(refund.amount),
+                  providerRefundId: refund.providerRefundId,
+                },
+                deduplicationKey: `${eventType}:${refund.id}`,
+              });
+            }
+          }
+        }
         details.push({
           type: "REFUND",
           refundId: refund.id,
           bookingId: refund.payment.bookingId,
-          status: "SUCCESS",
+          status: newStatus,
+          gatewayStatus: gatewayStatus || "unknown",
           providerRefundId: refund.providerRefundId,
         });
       }

@@ -31,10 +31,9 @@ export default function VerifyEmailPage() {
   const [email, setEmail] = useState(location.state?.email || '');
   const [cooldown, setCooldown] = useState(0);
   const [successMessage, setSuccessMessage] = useState('');
-  const [warningMessage, setWarningMessage] = useState(location.state?.warningMessage || '');
+  const [warningMessage] = useState(location.state?.warningMessage || '');
 
   const {
-    register,
     handleSubmit,
     setValue,
     watch,

@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import AuthLoadingSpinner from '../ui/AuthLoadingSpinner.jsx';
+import { toSafeInternalPath } from '../../utils/safeRedirect.js';
 
 export default function GuestRoute() {
   const location = useLocation();
@@ -27,15 +28,8 @@ export default function GuestRoute() {
       // Ignore storage errors
     }
 
-    const candidate = stateFrom || queryFrom || sessionFrom;
-    let target = null;
-    if (candidate) {
-      if (typeof candidate === 'string') {
-        target = candidate;
-      } else if (candidate.pathname) {
-        target = `${candidate.pathname}${candidate.search || ''}${candidate.hash || ''}`;
-      }
-    }
+    // Use the first candidate that is a safe same-site path; anything else (e.g. ?from=https://evil.example) is ignored
+    let target = toSafeInternalPath(stateFrom) || toSafeInternalPath(queryFrom) || toSafeInternalPath(sessionFrom);
 
     // Default to role home if no valid previous page or avoid redirect loop
     if (!target || target === '/login' || target === '/register') {

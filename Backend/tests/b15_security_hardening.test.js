@@ -896,10 +896,13 @@ describe("Day 6 — Backend B1: Production-Oriented Security Hardening & Regress
       assert.match(res.body.message, /cors policy violation/i);
     });
 
-    test("34. Secure cookie configuration: Refresh cookie options enforce HttpOnly, narrowed /auth path, and valid maxAge", () => {
+    test("34. Secure cookie configuration: Refresh cookie options enforce HttpOnly, a configurable path, and valid maxAge", () => {
       const cookieOpts = getRefreshCookieOptions();
       assert.equal(cookieOpts.httpOnly, true);
-      assert.equal(cookieOpts.path, "/auth");
+      // The path is REFRESH_COOKIE_PATH (default "/"). A fixed "/auth" was never sent when the API is proxied
+      // under /api (Vercel/Nginx), which silently ended every session at the next reload.
+      assert.equal(cookieOpts.path, config.refreshToken.cookiePath);
+      assert.ok(cookieOpts.path.startsWith("/"));
       assert.ok(cookieOpts.maxAge > 0);
     });
 

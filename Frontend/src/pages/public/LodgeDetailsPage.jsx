@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation } from 'react-router-dom';
 import { lodgeApi } from '../../api/lodge.api.js';
@@ -8,12 +8,12 @@ import { cancellationRuleApi } from '../../api/cancellationRule.api.js';
 import { reviewApi } from '../../api/review.api.js';
 import { formatHoursDuration } from '../../utils/formatDuration.js';
 import { formatCurrency } from '../../utils/formatCurrency.js';
-import { formatDate } from '../../utils/formatDateTime.js';
+import { formatDate, formatClockTime } from '../../utils/formatDateTime.js';
 import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
+import PhotoShowcase from '../../components/image/PhotoShowcase.jsx';
 import { getAmenityIconComponent } from '../../utils/amenityIcons.js';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
-import Badge from '../../components/ui/Badge.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import EmptyState from '../../components/ui/EmptyState.jsx';
 import {
@@ -35,9 +35,30 @@ import {
   Compass,
   Navigation,
 } from 'lucide-react';
+function QuickFact({ icon: Icon, label, value, href }) {
+  const body = (
+    <>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#B77952]/10">
+        <Icon className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" aria-hidden="true" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#38444B] dark:text-[#CDD5D8]">{label}</span>
+        <span className="block truncate text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">{value}</span>
+      </span>
+    </>
+  );
+  const cls =
+    'flex min-h-14 items-center gap-3 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] px-4 py-2.5 shadow-xs';
+  return href ? (
+    <a href={href} className={`${cls} hover:border-[#B77952] transition-colors`}>
+      {body}
+    </a>
+  ) : (
+    <div className={cls}>{body}</div>
+  );
+}
 
 export default function LodgeDetailsPage() {
-  const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(0);
   const location = useLocation();
 
   // Scroll to hash target on mount or hash update
@@ -72,7 +93,6 @@ export default function LodgeDetailsPage() {
   });
 
   const images = imagesData?.data || [];
-  const activeImage = images[selectedPhotoIndex] || images[0];
 
   // 3. Fetch Lodge Common Amenities
   const { data: amenitiesData } = useQuery({
@@ -140,10 +160,6 @@ export default function LodgeDetailsPage() {
     );
   }
 
-  const fallbackHero =
-    'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1600&q=80';
-  const primaryHeroUrl = activeImage?.url || fallbackHero;
-
   const mapsUrl =
     lodge.googleMapsUrl ||
     (lodge.latitude && lodge.longitude
@@ -167,95 +183,56 @@ export default function LodgeDetailsPage() {
   const mapEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(mapQuery)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
-      {/* Breadcrumb & Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
-            <Link to="/" className="hover:underline">Home</Link>
-            <span>/</span>
-            <span className="text-[#38444B] dark:text-[#CDD5D8]">Property Overview</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl sm:text-4xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight">
-              {lodge.name}
-            </h1>
-            <Badge variant="copper">Boutique City Lodge</Badge>
-          </div>
-          <p className="flex items-center gap-1.5 text-xs text-[#38444B] dark:text-[#CDD5D8] pt-1">
-            <MapPin className="w-3.5 h-3.5 text-[#B77952] shrink-0" />
-            <span>
-              {lodge.addressLine ? `${lodge.addressLine}, ` : ''}
-              {lodge.city ? `${lodge.city}, ` : ''}
-              {lodge.state ? `${lodge.state}, ` : ''}
-              {lodge.country} {lodge.pincode ? `• ${lodge.pincode}` : ''}
-            </span>
-          </p>
-        </div>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10">
+      {/* Breadcrumb */}
+      <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+        <Link to="/" className="hover:underline">Home</Link>
+        <span>/</span>
+        <span className="text-[#38444B] dark:text-[#CDD5D8]">Property Overview</span>
+      </div>
 
-        <div className="flex items-center gap-3">
-          <Link to="/rooms">
-            <Button type="button" variant="primary" className="text-xs py-2.5 px-5 shadow-xs font-bold">
-              Check Room Availability
-            </Button>
+      {/* Hero: rotating photos with the lodge name on top, then the key facts */}
+      <section className="space-y-4" aria-label={`${lodge.name} overview`}>
+        <PhotoShowcase
+          images={images}
+          alt={lodge.name}
+          thumbsPosition="bottom"
+          aspectClassName="aspect-4/3 sm:aspect-16/9 lg:aspect-21/9"
+          interval={5000}
+        >
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[#D79B72]">
+              {[lodge.city, lodge.state].filter(Boolean).join(', ') || 'Boutique City Lodge'}
+            </p>
+            <h1 className="text-2xl sm:text-4xl font-bold tracking-tight drop-shadow-sm">{lodge.name}</h1>
+            <p className="flex items-start gap-1.5 text-xs sm:text-sm text-white/85">
+              <MapPin className="w-4 h-4 text-[#D79B72] shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                {lodge.addressLine ? `${lodge.addressLine}, ` : ''}
+                {lodge.city ? `${lodge.city}, ` : ''}
+                {lodge.state ? `${lodge.state}, ` : ''}
+                {lodge.country} {lodge.pincode ? `• ${lodge.pincode}` : ''}
+              </span>
+            </p>
+          </div>
+        </PhotoShowcase>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <QuickFact icon={Clock} label="Check-in" value={formatClockTime(lodge.checkInTime, '2:00 PM')} />
+          <QuickFact icon={Clock} label="Check-out" value={formatClockTime(lodge.checkOutTime, '11:00 AM')} />
+          {lodge.phone ? (
+            <QuickFact icon={Phone} label="Call us" value={lodge.phone} href={`tel:${lodge.phone}`} />
+          ) : (
+            <QuickFact icon={ShieldCheck} label="Registered" value="Verified property" />
+          )}
+          <Link
+            to="/rooms"
+            className="col-span-2 lg:col-span-1 flex min-h-14 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-sm font-bold text-primary-foreground shadow-xs transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            View rooms <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
-      </div>
-
-      {/* Property Photo Gallery Showcase */}
-      <div className="space-y-4">
-        <div className="relative aspect-16/9 sm:aspect-21/9 w-full rounded-2xl overflow-hidden bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] shadow-md flex items-center justify-center">
-          <img
-            src={getOptimizedImageUrl(primaryHeroUrl, { width: 1400 })}
-            loading="eager"
-            fetchPriority="high"
-            decoding="async"
-            alt={lodge.name}
-            className="w-full h-full object-cover transition-all duration-300"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-          <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between text-white">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#D79B72]">
-                Property Photography
-              </p>
-              <h2 className="text-lg sm:text-xl font-bold drop-shadow-sm">{lodge.name}</h2>
-            </div>
-            {images.length > 0 && (
-              <span className="text-xs font-mono bg-black/60 px-2.5 py-1 rounded-md backdrop-blur-xs">
-                Photo {selectedPhotoIndex + 1} of {images.length}
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Thumbnails strip */}
-        {images.length > 1 && (
-          <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
-            {images.map((img, idx) => (
-              <button
-                key={img.id}
-                type="button"
-                onClick={() => setSelectedPhotoIndex(idx)}
-                className={`relative w-20 h-16 sm:w-28 sm:h-20 rounded-xl overflow-hidden border-2 transition-all shrink-0 cursor-pointer ${
-                  selectedPhotoIndex === idx
-                    ? 'border-[#B77952] ring-2 ring-[#B77952]/40 scale-102'
-                    : 'border-transparent opacity-70 hover:opacity-100'
-                }`}
-                aria-label={`View photo ${idx + 1}`}
-              >
-                <img
-                  src={getOptimizedImageUrl(img.url, { width: 240 })}
-                  alt={`Thumbnail ${idx + 1}`}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-full object-cover"
-                />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      </section>
 
       {/* Quick Jump Section Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-[#DCD7CF] dark:border-[#40515A] text-xs font-semibold scrollbar-none">
@@ -591,13 +568,13 @@ export default function LodgeDetailsPage() {
               <div className="flex justify-between items-center py-1.5 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60">
                 <span>Standard Check-In:</span>
                 <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640] px-2 py-0.5 rounded">
-                  {lodge.checkInTime || '14:00'}
+                  {formatClockTime(lodge.checkInTime, '2:00 PM')}
                 </span>
               </div>
               <div className="flex justify-between items-center py-1.5">
                 <span>Standard Check-Out:</span>
                 <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] bg-[#F0EBE4] dark:bg-[#243640] px-2 py-0.5 rounded">
-                  {lodge.checkOutTime || '11:00'}
+                  {formatClockTime(lodge.checkOutTime, '11:00 AM')}
                 </span>
               </div>
             </div>
@@ -686,7 +663,7 @@ export default function LodgeDetailsPage() {
             </p>
             <Link to="/rooms" className="block w-full">
               <Button type="button" variant="accent" className="w-full text-xs py-2.5 font-bold">
-                Browse Available Rooms
+                View Available Rooms
               </Button>
             </Link>
           </Card>

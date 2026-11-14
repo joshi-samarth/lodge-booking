@@ -28,7 +28,8 @@ export default function AdminCancellationRulesPage() {
 
   // 1. Fetch Primary Lodge
   const { data: lodgeData, isLoading: isLodgeLoading } = useQuery({
-    // Own key: ['admin-lodges'] is shared with pages that cache a different shape (full response vs first lodge)
+    // Own key: ['admin-lodges'] is shared with pages that cache a different shape (full response vs first lodge),
+    // which left this page without a lodge id (and so without rules) until a refresh
     queryKey: ['admin-primary-lodge'],
     queryFn: async () => {
       const res = await lodgeApi.getAllLodges();

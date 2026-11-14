@@ -157,6 +157,7 @@ export function BookingProvider({ children }) {
       removeRoomSelection,
       toggleRoomSelection,
       clearRoomSelection,
+      saveSelectedRooms,
       isRoomSelected,
       nights,
       totalEstimatedSubtotal,

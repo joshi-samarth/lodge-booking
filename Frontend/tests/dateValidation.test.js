@@ -57,8 +57,11 @@ test('5. Rejects stays longer than 30 nights', () => {
 });
 
 test('6. Validates valid stay parameters', () => {
-  const checkIn = '2026-11-10';
-  const checkOut = '2026-11-15';
+  // Relative dates: a fixed date goes stale and the "check-in is in the past" rule then fails this test
+  const base = new Date(`${getTodayDateString()}T00:00:00.000Z`);
+  const inDays = (n) => new Date(base.getTime() + n * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const checkIn = inDays(10);
+  const checkOut = inDays(15);
   const result = validateStayDates({ checkIn, checkOut, adults: 2, children: 1 });
 
   assert.strictEqual(result.isValid, true);

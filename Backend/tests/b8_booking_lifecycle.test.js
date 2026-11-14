@@ -1,3 +1,5 @@
+import { futureDate } from "./helpers/testDates.js";
+import "./helpers/safeTestDb.js"; // refuses to run unless the database is a test database
 import { test, describe, before, after } from "node:test";
 import assert from "node:assert/strict";
 import supertest from "supertest";
@@ -173,8 +175,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-10",
-        checkOut: "2026-11-12",
+        checkIn: futureDate("2026-11-10"),
+        checkOut: futureDate("2026-11-12"),
         roomIds: [room101.id],
         guestCount: 2,
       });
@@ -279,8 +281,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
       .post("/bookings")
       .set("Authorization", `Bearer ${customer1Token}`)
       .send({
-        checkIn: "2026-11-15",
-        checkOut: "2026-11-17",
+        checkIn: futureDate("2026-11-15"),
+        checkOut: futureDate("2026-11-17"),
         roomIds: [room102.id],
         guestCount: 2,
       });
@@ -300,7 +302,7 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
   test("11. Cancelled hold releases room inventory for B1 availability", async () => {
     const availRes = await request
       .get("/availability")
-      .query({ checkIn: "2026-11-15", checkOut: "2026-11-17" });
+      .query({ checkIn: futureDate("2026-11-15"), checkOut: futureDate("2026-11-17") });
 
     assert.equal(availRes.status, 200);
     const roomIds = availRes.body.data.rooms.map((r) => r.id);
@@ -316,8 +318,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
         contactName: "B8 Cust",
         contactPhone: "+919876543210",
         contactEmail: "b8.cust1@example.com",
-        checkInDate: new Date("2026-11-25T00:00:00.000Z"),
-        checkOutDate: new Date("2026-11-27T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-11-25")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-11-27")}T00:00:00.000Z`),
         status: "CONFIRMED",
         subtotal: "6000.00",
         totalAmount: "6000.00",
@@ -395,7 +397,7 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
   test("14. Exactly-on-threshold cancellation behavior (48h rule evaluates >= 48)", () => {
     const booking = {
       status: "CONFIRMED",
-      checkInDate: new Date("2026-11-10T00:00:00.000Z"),
+      checkInDate: new Date(`${futureDate("2026-11-10")}T00:00:00.000Z`),
       totalAmount: "6000.00",
     };
     const lodgeObj = { checkInTime: "14:00" };
@@ -405,7 +407,7 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
     ];
 
     // Reference date exactly 48 hours before check-in time (Nov 8, 14:00 IST = 08:30 UTC)
-    const nowExact48h = new Date("2026-11-08T08:30:00.000Z");
+    const nowExact48h = new Date(`${futureDate("2026-11-08")}T08:30:00.000Z`);
 
     const result = evaluateCancellationPolicy(booking, lodgeObj, rules, null, nowExact48h);
     assert.equal(result.isCancellable, true);
@@ -420,8 +422,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
         contactName: "B8 Cust",
         contactPhone: "+919876543210",
         contactEmail: "b8.cust1@example.com",
-        checkInDate: new Date("2026-12-01T00:00:00.000Z"),
-        checkOutDate: new Date("2026-12-03T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-12-01")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-12-03")}T00:00:00.000Z`),
         status: "PENDING",
         expiresAt: new Date("2020-01-01T00:00:00.000Z"),
         subtotal: "6000.00",
@@ -468,8 +470,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
         contactName: "B8 Cust",
         contactPhone: "+919876543210",
         contactEmail: "b8.cust1@example.com",
-        checkInDate: new Date("2026-12-10T00:00:00.000Z"),
-        checkOutDate: new Date("2026-12-12T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-12-10")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-12-12")}T00:00:00.000Z`),
         status: "PENDING",
         subtotal: "6000.00",
         totalAmount: "6000.00",
@@ -510,8 +512,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
         contactName: "B8 Cust",
         contactPhone: "+919876543210",
         contactEmail: "b8.cust1@example.com",
-        checkInDate: new Date("2026-12-15T00:00:00.000Z"),
-        checkOutDate: new Date("2026-12-17T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-12-15")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-12-17")}T00:00:00.000Z`),
         status: "CONFIRMED",
         subtotal: "6000.00",
         totalAmount: "6000.00",
@@ -561,8 +563,8 @@ describe("B3 Module Integration & Concurrency Tests — Booking Lifecycle & Canc
         contactName: "B8 Cust",
         contactPhone: "+919876543210",
         contactEmail: "b8.cust1@example.com",
-        checkInDate: new Date("2026-12-20T00:00:00.000Z"),
-        checkOutDate: new Date("2026-12-22T00:00:00.000Z"),
+        checkInDate: new Date(`${futureDate("2026-12-20")}T00:00:00.000Z`),
+        checkOutDate: new Date(`${futureDate("2026-12-22")}T00:00:00.000Z`),
         status: "PENDING",
         subtotal: "6000.00",
         totalAmount: "6000.00",

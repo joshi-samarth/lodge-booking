@@ -1,5 +1,12 @@
 import { apiClient } from './axios.js';
 
+/**
+ * Page size that returns every room of the lodge in one request (the backend caps `limit` at 50).
+ * Without it the API answers with its default page of 10, and pages that list "all rooms" silently
+ * leave out rooms 11 and up.
+ */
+export const ALL_ROOMS_LIMIT = 50;
+
 export const roomApi = {
   /**
    * Get all physical rooms (Public/Admin filter)

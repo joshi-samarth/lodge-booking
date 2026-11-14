@@ -75,7 +75,6 @@ export class AuthService {
     );
 
     // 6. Send verification email
-    let emailSent = true;
     try {
       await emailService.sendVerificationOtp({
         email: user.email,
@@ -83,7 +82,6 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",
@@ -279,7 +277,6 @@ export class AuthService {
     );
 
     // 6. Send verification email
-    let emailSent = true;
     try {
       await emailService.sendVerificationOtp({
         email: user.email,
@@ -287,7 +284,6 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",
@@ -691,7 +687,8 @@ export class AuthService {
       "Password reset OTP created."
     );
 
-    // 6. Send password reset email
+    // 6. Send password reset email. A send failure is logged but must not change the response:
+    // the endpoint always answers the same way so it cannot be used to find out which emails have accounts.
     try {
       await emailService.sendPasswordResetOtp({
         email: user.email,
@@ -699,7 +696,6 @@ export class AuthService {
         otp: rawOtp,
       });
     } catch (error) {
-      emailSent = false;
       logger.error(
         {
           event: "auth.email.send.failed",

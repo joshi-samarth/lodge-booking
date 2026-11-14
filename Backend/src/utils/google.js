@@ -24,10 +24,13 @@ export const verifyGoogleToken = async (credentialToken) => {
     "Verifying Google ID token credential..."
   );
 
-  // Support mock tokens for deterministic offline testing only
+  // Mock tokens exist for the automated test suite ONLY. They used to be accepted in every environment except
+  // "production", so a deployment running with NODE_ENV unset/"development" let anyone sign in as any email
+  // (Google sign-in links to an existing account by email, including the admin's).
   if (rawToken && rawToken.startsWith("mock_google_token_")) {
-    if (config.nodeEnv === "production") {
-      throw new Error("Mock Google tokens are strictly prohibited in production environment");
+    if (process.env.NODE_ENV !== "test") {
+      logger.warn({ event: "auth.google.mock_token_rejected", nodeEnv: process.env.NODE_ENV || "(unset)" }, "Rejected mock Google token outside the test environment");
+      throw new Error("Mock Google tokens are only accepted when NODE_ENV=test");
     }
     logger.info(
       { event: "auth.google.verification.success", mode: "mock" },

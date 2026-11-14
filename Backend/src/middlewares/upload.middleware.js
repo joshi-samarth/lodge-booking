@@ -7,7 +7,7 @@ const upload = multer({
   storage,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5 MB max per file
-    files: 8, // 8 files max per request (lodge allows 8 total; the room limit of 5 is enforced in image.service.js)
+    files: 8, // 8 files max per request (lodge allows 8 in total; the room limit of 5 is enforced in image.service.js)
   },
   fileFilter: (_req, file, cb) => {
     const allowedMimeTypes = ["image/jpeg", "image/png", "image/webp"];

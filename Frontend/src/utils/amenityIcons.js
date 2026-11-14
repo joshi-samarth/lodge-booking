@@ -16,8 +16,6 @@ import {
   BedDouble,
   Waves,
   Shield,
-  Clock,
-  Check,
 } from 'lucide-react';
 
 export const PERMITTED_AMENITY_ICONS = [
