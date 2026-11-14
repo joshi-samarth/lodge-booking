@@ -217,6 +217,13 @@ export default function CheckoutPage() {
   const [phase, setPhase] = useState('REVIEW');
   const [hold, setHold] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
+  // Bumped on every new failure so the error banner is scrolled into view even when the text repeats
+  const [errorNonce, setErrorNonce] = useState(0);
+  const errorRef = useRef(null);
+  const reportError = useCallback((message) => {
+    setErrorMessage(message);
+    setErrorNonce((n) => n + 1);
+  }, []);
   const [infoMessage, setInfoMessage] = useState('');
   const [isOpeningGateway, setIsOpeningGateway] = useState(false);
   const [showSignInGate, setShowSignInGate] = useState(false);
@@ -347,6 +354,21 @@ export default function CheckoutPage() {
       'Could not start the payment. Please try again.'
     : '';
 
+  // Bring a new booking/payment failure into view and announce it. Runs only when a failure is reported
+  // (not on every render), and honours reduced-motion. scroll-margin on the banner clears the sticky header.
+  const orderErrorStamp = paymentOrderQuery.errorUpdatedAt;
+  useEffect(() => {
+    if (!errorNonce && !orderErrorStamp) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const el = errorRef.current;
+      if (!el) return;
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      el.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [errorNonce, orderErrorStamp]);
+
   const handleExpire = useCallback(() => {
     if (verifyingRef.current) return;
     clearActiveHold();
@@ -416,7 +438,7 @@ export default function CheckoutPage() {
       setPhase('PAYMENT');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      setErrorMessage(
+      reportError(
         err?.response?.data?.message || err.message || 'We could not hold these rooms. Please try again.'
       );
       // A new key lets the guest retry after fixing the cause (e.g. choosing other rooms)
@@ -451,11 +473,11 @@ export default function CheckoutPage() {
         clearActiveHold();
         setPhase('LATE_PAYMENT');
       } else {
-        setErrorMessage('Your payment was received but the booking is not confirmed yet. Check My bookings shortly.');
+        reportError('Your payment was received but the booking is not confirmed yet. Check My bookings shortly.');
         setPhase('PAYMENT');
       }
     } catch (err) {
-      setErrorMessage(
+      reportError(
         err?.response?.data?.message ||
           'We could not confirm your payment. If money was deducted, it will show in My bookings or be refunded automatically.'
       );
@@ -473,13 +495,13 @@ export default function CheckoutPage() {
     try {
       const order = paymentOrder || (await paymentOrderQuery.refetch()).data;
       if (!order) {
-        setErrorMessage('Could not start the payment. Please try again.');
+        reportError('Could not start the payment. Please try again.');
         return;
       }
 
       const loaded = await loadRazorpayScript();
       if (!loaded || typeof window.Razorpay === 'undefined') {
-        setErrorMessage('The payment window could not be loaded. Check your connection and try again.');
+        reportError('The payment window could not be loaded. Check your connection and try again.');
         return;
       }
 
@@ -507,7 +529,7 @@ export default function CheckoutPage() {
       });
       instance.on('payment.failed', async (failure) => {
         const reason = failure.error?.description || 'The payment did not go through.';
-        setErrorMessage(`${reason} Your rooms are still held until the timer ends, so you can try again.`);
+        reportError(`${reason} Your rooms are still held until the timer ends, so you can try again.`);
         setIsOpeningGateway(false);
         try {
           await paymentApi.recordPaymentFailure({
@@ -520,7 +542,7 @@ export default function CheckoutPage() {
       });
       instance.open();
     } catch (err) {
-      setErrorMessage(err?.message || 'Unable to open the payment window.');
+      reportError(err?.message || 'Unable to open the payment window.');
     } finally {
       setIsOpeningGateway(false);
     }
@@ -610,7 +632,9 @@ export default function CheckoutPage() {
 
         <div className="min-w-0 space-y-6 lg:order-1">
           {(errorMessage || paymentOrderError) && (
-            <Alert type="error" message={errorMessage || paymentOrderError} onClose={() => setErrorMessage('')} />
+            <div ref={errorRef} tabIndex={-1} className="scroll-mt-24 rounded-xl focus:outline-none">
+              <Alert type="error" message={errorMessage || paymentOrderError} onClose={() => setErrorMessage('')} />
+            </div>
           )}
           {infoMessage && <Alert type="info" message={infoMessage} onClose={() => setInfoMessage('')} />}
 

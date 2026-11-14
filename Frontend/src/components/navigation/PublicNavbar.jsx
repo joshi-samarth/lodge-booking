@@ -73,6 +73,13 @@ export default function PublicNavbar() {
 
   // The drawer is open only for the exact location it was opened on, so any navigation closes it
   const locationKey = `${location.pathname}${location.search}${location.hash}`;
+  // Forget the stored location as soon as the route changes. Otherwise coming back to that exact URL
+  // (browser back/forward, or a CTA that links to a page the menu was once opened on) would reopen the menu.
+  const [seenLocationKey, setSeenLocationKey] = useState(locationKey);
+  if (seenLocationKey !== locationKey) {
+    setSeenLocationKey(locationKey);
+    setDrawerOpenAt(null);
+  }
   const drawerOpen = drawerOpenAt === locationKey;
   const closeDrawer = () => setDrawerOpenAt(null);
 
