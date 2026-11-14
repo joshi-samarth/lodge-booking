@@ -17,7 +17,6 @@ import {
   Info,
   Mail,
 } from 'lucide-react';
-import ThemeToggle from '../ui/ThemeToggle.jsx';
 import AccountDropdown from './AccountDropdown.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { lodgeApi } from '../../api/lodge.api.js';
@@ -163,7 +162,6 @@ export default function PublicNavbar() {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
-          <ThemeToggle />
           <Link
             to="/rooms"
             className="inline-flex min-h-10 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
@@ -179,7 +177,6 @@ export default function PublicNavbar() {
 
         {/* Compact controls below 1024px: account stays one tap away */}
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
-          <ThemeToggle />
           {!isInitializing && !isAuthenticated && (
             <Link
               to="/login"

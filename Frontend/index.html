@@ -15,21 +15,15 @@
     />
     <script>
       (function() {
-        try {
-          var saved = localStorage.getItem('lodge_theme');
-          var isDark = saved === 'dark' || ((!saved || saved === 'system') && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          if (isDark) {
-            document.documentElement.classList.add('dark');
-            document.documentElement.setAttribute('data-theme', 'dark');
-            document.documentElement.style.colorScheme = 'dark';
-          } else {
-            document.documentElement.classList.remove('dark');
-            document.documentElement.setAttribute('data-theme', 'light');
-            document.documentElement.style.colorScheme = 'light';
-          }
-        } catch (_) {}
+        // Light mode only
+        var root = document.documentElement;
+        root.classList.remove('dark');
+        root.setAttribute('data-theme', 'light');
+        root.style.colorScheme = 'light';
+        try { localStorage.removeItem('lodge_theme'); } catch (_) {}
       })();
     </script>
+      <meta name="color-scheme" content="light" />
   </head>
   <body>
     <div id="root"></div>

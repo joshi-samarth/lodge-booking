@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
-import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import SessionExpiredBanner from '../components/navigation/SessionExpiredBanner.jsx';
 import {
   LayoutDashboard,
@@ -231,7 +230,6 @@ export default function AdminLayout() {
           </button>
           <span className="truncate text-base font-semibold">{currentTitle}</span>
         </div>
-        <ThemeToggle />
       </header>
 
       {/* Desktop sidebar */}
@@ -295,7 +293,6 @@ export default function AdminLayout() {
               className="min-h-10 w-full rounded-lg border border-[#DCD7CF] bg-[#F7F5F0] pl-9 pr-3 text-sm text-[#1F3442] placeholder-[#38444B]/60 focus:outline-none focus:ring-2 focus:ring-[#1F3442]/20 dark:border-[#40515A] dark:bg-[#101A20] dark:text-[#F7F5F0] dark:placeholder-[#CDD5D8]/60 dark:focus:ring-[#B77952]/40"
             />
           </form>
-          <ThemeToggle />
         </header>
 
         <div className="flex-1 p-4 pb-24 sm:p-6 lg:p-8">

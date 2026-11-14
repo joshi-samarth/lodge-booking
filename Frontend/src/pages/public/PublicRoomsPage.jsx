@@ -128,6 +128,25 @@ export default function PublicRoomsPage() {
   );
   const availabilityKnown = hasValidDates && Boolean(availability.data) && !availability.isFetching;
   const unavailableSelected = availabilityKnown ? selectedRooms.filter((r) => !liveRooms.has(r.id)) : [];
+
+  // Rooms that someone else now holds are dropped from the selection automatically, so the guest never has to
+  // find and remove them by hand.
+  const [releasedNotice, setReleasedNotice] = useState('');
+  const unavailableKey = unavailableSelected.map((r) => r.id).join(',');
+  useEffect(() => {
+    if (!unavailableKey) return;
+    const names = unavailableSelected.map((r) => r.name || `Room ${r.roomNumber}`);
+    unavailableKey.split(',').forEach((id) => removeRoomSelection(id));
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reacts to fresh availability data from the server
+    setReleasedNotice(
+      `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} no longer available for these dates and ${
+        names.length === 1 ? 'was' : 'were'
+      } removed from your selection. Please choose another room.`
+    );
+    // unavailableSelected is derived from unavailableKey's inputs; the key is the change signal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unavailableKey, removeRoomSelection]);
+
   const effectiveSelected = selectedRooms
     .filter((r) => !availabilityKnown || liveRooms.has(r.id))
     .map((r) => (liveRooms.has(r.id) ? { ...r, ...liveRooms.get(r.id) } : r));
@@ -220,23 +239,13 @@ export default function PublicRoomsPage() {
         )}
       </div>
 
-      {unavailableSelected.length > 0 && (
+      {releasedNotice && (
         <Alert
           type="warning"
           className="mb-4"
-          title="Selection changed"
-          message={`${unavailableSelected.map((r) => r.name || `Room ${r.roomNumber}`).join(', ')} ${
-            unavailableSelected.length === 1 ? 'is' : 'are'
-          } no longer available for these dates.`}
-          action={
-            <button
-              type="button"
-              onClick={() => unavailableSelected.forEach((r) => removeRoomSelection(r.id))}
-              className="cursor-pointer text-xs font-bold underline underline-offset-2"
-            >
-              Remove from selection
-            </button>
-          }
+          title="Selection updated"
+          message={releasedNotice}
+          onClose={() => setReleasedNotice('')}
         />
       )}
 
