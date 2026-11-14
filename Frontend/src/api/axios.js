@@ -1,7 +1,14 @@
 import axios from 'axios';
 import { getAccessToken, setAccessToken, clearAccessToken, notifyAuthFailure } from './tokenStore.js';
 
-const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api';
+// Production builds always go through the same-origin /api proxy (Vercel rewrite / nginx) unless VITE_API_URL
+// says otherwise. Calling the API domain directly makes the refresh cookie a third-party cookie, which
+// browsers block or drop, so the refresh fails with 401 and the user is signed out after 15 minutes.
+// VITE_API_BASE_URL (direct backend URL) is only honoured in development.
+const baseURL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? '/api' : import.meta.env.VITE_API_BASE_URL) ||
+  '/api';
 
 export const apiClient = axios.create({
   baseURL,
