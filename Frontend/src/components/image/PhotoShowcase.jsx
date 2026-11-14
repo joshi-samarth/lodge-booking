@@ -8,6 +8,7 @@ import { getOptimizedImageUrl } from '../../utils/imageOptimizer.js';
  * - Swipe on touch screens, arrows, dots, and a thumbnail rail
  * - thumbsPosition="left": vertical rail beside the photo on large screens (product-page style)
  * - thumbsPosition="bottom": horizontal rail under the photo
+ * showThumbs={false} hides the thumbnail rail (arrows and dots remain)
  * `children` is rendered as an overlay on top of the main photo (titles, badges).
  */
 export default function PhotoShowcase({
@@ -15,6 +16,7 @@ export default function PhotoShowcase({
   alt = 'Photo',
   interval = 4500,
   thumbsPosition = 'bottom',
+  showThumbs = true,
   aspectClassName = 'aspect-4/3',
   className = '',
   children,
@@ -180,7 +182,7 @@ export default function PhotoShowcase({
         )}
       </div>
 
-      {canRotate && (
+      {canRotate && showThumbs && (
         // Left rail: the wrapper stretches to the photo's height and the scroller fills it, so a long list scrolls inside instead of stretching the page
         <div className={left ? 'lg:relative lg:w-20 lg:shrink-0' : ''}>
         <div
