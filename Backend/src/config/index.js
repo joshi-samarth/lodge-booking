@@ -89,7 +89,9 @@ const allowedOrigins = parseAllowedOrigins(process.env.ALLOWED_ORIGINS, frontend
 const cookieSecureEnv = process.env.COOKIE_SECURE;
 const cookieSecure = cookieSecureEnv !== undefined
   ? cookieSecureEnv === "true"
-  : nodeEnv === "production";
+  // Secure (SameSite=None) cookies everywhere except local development/test, so deployments that use a
+  // custom NODE_ENV (e.g. "deployment" or "staging") still get a working cross-site refresh cookie.
+  : !["development", "test"].includes(nodeEnv);
 
 export const config = {
   port: process.env.PORT ? Number(process.env.PORT) : 3000,
