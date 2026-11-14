@@ -1,4 +1,5 @@
 import { forwardRef, useId } from 'react';
+import FieldError from './FieldError.jsx';
 
 const Textarea = forwardRef(({ label, id, error, helperText, rows = 3, className = '', ...props }, ref) => {
   const autoId = useId();
@@ -26,9 +27,9 @@ const Textarea = forwardRef(({ label, id, error, helperText, rows = 3, className
         {...props}
       />
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-[#DC2626] dark:text-rose-400 font-medium mt-1">
+        <FieldError id={errorId} className="text-xs text-[#DC2626] dark:text-rose-400 font-medium mt-1">
           {error}
-        </p>
+        </FieldError>
       )}
       {helperText && !error && (
         <p id={helpId} className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">

@@ -1,4 +1,5 @@
 import { forwardRef, useId } from 'react';
+import FieldError from './FieldError.jsx';
 
 const Select = forwardRef(({ label, id, error, options = [], className = '', ...props }, ref) => {
   const autoId = useId();
@@ -29,9 +30,9 @@ const Select = forwardRef(({ label, id, error, options = [], className = '', ...
         ))}
       </select>
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-[#DC2626] dark:text-rose-400 font-medium mt-1">
+        <FieldError id={errorId} className="text-xs text-[#DC2626] dark:text-rose-400 font-medium mt-1">
           {error}
-        </p>
+        </FieldError>
       )}
     </div>
   );

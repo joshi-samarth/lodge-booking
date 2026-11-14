@@ -403,6 +403,18 @@ export default function CheckoutPage() {
     return () => cancelAnimationFrame(frame);
   }, [errorNonce, orderErrorStamp]);
 
+  // The "room no longer available" screen replaces the whole page: make sure its message is in view
+  const emptyStateRef = useRef(null);
+  const noRoomsLeft = selectedRooms.length === 0 && !hold;
+  useEffect(() => {
+    if (!releasedNotice || !noRoomsLeft) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      emptyStateRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [releasedNotice, noRoomsLeft]);
+
   const handleExpire = useCallback(() => {
     if (verifyingRef.current) return;
     clearActiveHold();
@@ -643,7 +655,7 @@ export default function CheckoutPage() {
 
   if (selectedRooms.length === 0 && !hold) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16">
+      <div ref={emptyStateRef} className="mx-auto max-w-3xl scroll-mt-24 px-4 py-16">
         <EmptyState
           icon={<BedDouble className="h-6 w-6" />}
           title={phase === 'EXPIRED' ? 'Your room hold expired' : releasedNotice ? 'Room no longer available' : 'No rooms selected'}
@@ -719,7 +731,7 @@ export default function CheckoutPage() {
         <div className="min-w-0 space-y-6 lg:order-1">
           {(errorMessage || paymentOrderError) && (
             <div ref={errorRef} tabIndex={-1} className="scroll-mt-24 rounded-xl focus:outline-none">
-              <Alert type="error" message={errorMessage || paymentOrderError} onClose={() => setErrorMessage('')} />
+              <Alert type="error" autoScroll={false} message={errorMessage || paymentOrderError} onClose={() => setErrorMessage('')} />
             </div>
           )}
           {infoMessage && <Alert type="info" message={infoMessage} onClose={() => setInfoMessage('')} />}

@@ -7,6 +7,7 @@ import {
   calculateNights,
 } from '../../utils/dateValidation.js';
 import { Calendar, Users, Search } from 'lucide-react';
+import FieldError from '../ui/FieldError.jsx';
 
 const fieldShell =
   'flex min-w-0 flex-col gap-1 rounded-lg border border-border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-accent';
@@ -177,9 +178,9 @@ export default function BookingSearch({
       </form>
 
       {errorText ? (
-        <p id={errorId} role="alert" className="mt-2 px-1 text-xs font-medium text-destructive">
+        <FieldError id={errorId} className="mt-2 px-1 text-xs font-medium text-destructive">
           {errorText}
-        </p>
+        </FieldError>
       ) : (
         nights > 0 && (
           <p className="mt-2 px-1 text-xs text-foreground-secondary">

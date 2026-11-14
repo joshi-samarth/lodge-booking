@@ -58,3 +58,10 @@ test('Checkout: pay is ignored briefly after the step changes, back returns to d
   assert.match(src, /popstate/);
   assert.match(src, /removeRoomSelection\(id\)/);
 });
+
+test('Messages scroll themselves into view (Alert, field errors, checkout empty state)', () => {
+  assert.match(read('components/ui/Alert.jsx'), /scrollIntoView/);
+  assert.match(read('components/ui/FieldError.jsx'), /data-field-error/);
+  for (const f of ['Input', 'Select', 'Textarea']) assert.match(read(`components/ui/${f}.jsx`), /<FieldError/);
+  assert.match(read('pages/public/CheckoutPage.jsx'), /emptyStateRef\.current\?\.scrollIntoView/);
+});
