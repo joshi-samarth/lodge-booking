@@ -4,6 +4,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import { userApi } from '../../api/user.api.js';
 import { authApi } from '../../api/auth.api.js';
+import { ROLE_LABELS, isReceptionist } from '../../utils/roles.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Button from '../../components/ui/Button.jsx';
@@ -241,7 +242,7 @@ export default function AdminProfilePage() {
 
             <div>
               <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                {currentUser?.name || 'Administrator'}
+                {currentUser?.name || ROLE_LABELS[currentUser?.role] || 'Staff'}
               </h2>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] truncate max-w-full mt-0.5">
                 {currentUser?.email}
@@ -250,7 +251,7 @@ export default function AdminProfilePage() {
               <div className="mt-3 flex items-center justify-center gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  Role: ADMIN
+                  Role: {currentUser?.role || 'ADMIN'}
                 </span>
                 {currentUser?.emailVerified ? (
                   <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1EAA64] bg-[#1EAA64]/10 px-2 py-0.5 rounded-full">
@@ -290,10 +291,12 @@ export default function AdminProfilePage() {
               <Shield className="w-4 h-4 text-[#B77952] shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                  Administrative Access Control
+                  {isReceptionist(currentUser) ? 'Front Desk Access' : 'Administrative Access Control'}
                 </h4>
                 <p className="text-[11px] mt-1 leading-relaxed">
-                  Your administrator role is active and managed securely. Administrative privileges cannot be changed from this page.
+                  {isReceptionist(currentUser)
+                    ? 'Your receptionist account can create walk-in bookings, record desk payments and manage check-ins. Refunds, pricing and lodge settings are handled by an administrator, who also manages your account.'
+                    : 'Your administrator role is active and managed securely. Administrative privileges cannot be changed from this page.'}
                 </p>
               </div>
             </div>

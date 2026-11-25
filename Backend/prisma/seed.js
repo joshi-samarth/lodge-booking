@@ -69,6 +69,19 @@ async function main() {
     },
   });
 
+  // Demo front-desk account (walk-in bookings, desk payments, check-in/out)
+  await prisma.user.create({
+    data: {
+      name: "Demo Receptionist",
+      email: "receptionist@lodgebooking.com",
+      phone: "+919812345670",
+      passwordHash: await argon2.hash("Reception123!"),
+      role: "RECEPTIONIST",
+      emailVerified: true,
+      isActive: true,
+    },
+  });
+
   const aarav = await prisma.user.create({
     data: {
       name: "Aarav Sharma",
@@ -158,6 +171,7 @@ async function main() {
   });
 
   console.log("   Admin:     admin@lodgebooking.com      / AdminPassword123!");
+  console.log("   Reception: receptionist@lodgebooking.com / Reception123!");
   console.log("   Customer1: aarav.sharma@example.com    / CustomerPass123!");
   console.log("   Customer2: ananya.iyer@example.com     / CustomerPass123!");
   console.log("   Customer3: rajesh.patel@example.com    / CustomerPass123!");

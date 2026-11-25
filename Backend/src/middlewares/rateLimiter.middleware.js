@@ -94,6 +94,24 @@ export const bookingLimiter = rateLimit({
 });
 
 /**
+ * Limiter for front-desk staff actions (walk-in bookings, desk payments).
+ * Keyed by the authenticated staff account rather than the IP: every desk in the lodge usually shares one public IP,
+ * so an IP-based limit would throttle the whole team at once. Must run after `authenticate`.
+ */
+export const frontDeskLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: shouldSkip,
+  keyGenerator: (req) => `staff:${req.user?.id || "anonymous"}`,
+  message: {
+    success: false,
+    message: "Too many front-desk requests. Please wait a few moments before trying again.",
+  },
+});
+
+/**
  * Limiter for payment order creation and verification
  */
 export const paymentLimiter = rateLimit({

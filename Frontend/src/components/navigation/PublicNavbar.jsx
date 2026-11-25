@@ -18,6 +18,7 @@ import {
   Mail,
 } from 'lucide-react';
 import AccountDropdown from './AccountDropdown.jsx';
+import { isReceptionist } from '../../utils/roles.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { lodgeApi } from '../../api/lodge.api.js';
 
@@ -296,9 +297,15 @@ export default function PublicNavbar() {
                         <Shield className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> Admin area
                       </Link>
                     )}
-                    <Link to="/my-bookings" className={drawerRow(false)}>
-                      <CalendarCheck className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> My bookings
-                    </Link>
+                    {isReceptionist(user) ? (
+                      <Link to="/admin/front-desk" className={drawerRow(false)}>
+                        <Shield className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> Front desk
+                      </Link>
+                    ) : (
+                      <Link to="/my-bookings" className={drawerRow(false)}>
+                        <CalendarCheck className="h-4.5 w-4.5 shrink-0 text-accent" aria-hidden="true" /> My bookings
+                      </Link>
+                    )}
                     <button
                       type="button"
                       onClick={handleLogout}

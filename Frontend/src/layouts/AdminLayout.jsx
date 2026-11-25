@@ -22,11 +22,19 @@ import {
   Hotel,
   UserCog,
   ExternalLink,
+  ConciergeBell,
+  UserPlus,
+  Users,
 } from 'lucide-react';
+import { ROLES, ROLE_LABELS } from '../utils/roles.js';
+
+const ADMIN = [ROLES.ADMIN];
+const STAFF = [ROLES.ADMIN, ROLES.RECEPTIONIST];
 
 /**
  * Each entry maps to one real page. `match` decides when the entry is highlighted, so
  * nested pages (for example a single room's photos) keep their section active.
+ * `roles` lists who sees the entry (default: admin only). The backend enforces the same split.
  */
 const NAV_GROUPS = [
   {
@@ -34,7 +42,16 @@ const NAV_GROUPS = [
     items: [{ label: 'Overview', to: '/admin', Icon: LayoutDashboard, match: (p) => p === '/admin' }],
   },
   {
+    label: 'Front desk',
+    roles: STAFF,
+    items: [
+      { label: 'Today at the desk', to: '/admin/front-desk', Icon: ConciergeBell, match: (p) => p.startsWith('/admin/front-desk') },
+      { label: 'New walk-in booking', to: '/admin/walk-in', Icon: UserPlus, match: (p) => p.startsWith('/admin/walk-in') },
+    ],
+  },
+  {
     label: 'Bookings',
+    roles: STAFF,
     items: [
       { label: 'Reservations', to: '/admin/bookings', Icon: CalendarCheck, match: (p) => p.startsWith('/admin/bookings') },
       { label: 'Guest stays', to: '/admin/stays', Icon: Key, match: (p) => p.startsWith('/admin/stays') },
@@ -79,14 +96,20 @@ const NAV_GROUPS = [
       { label: 'Reports', to: '/admin/reports', Icon: FileSpreadsheet, match: (p) => p.startsWith('/admin/reports') },
     ],
   },
+  {
+    label: 'Team',
+    items: [{ label: 'Staff accounts', to: '/admin/staff', Icon: Users, match: (p) => p.startsWith('/admin/staff') }],
+  },
 ];
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+function navGroupsForRole(role) {
+  return NAV_GROUPS.filter((g) => (g.roles || ADMIN).includes(role));
+}
 
-function NavList({ pathname, onNavigate }) {
+function NavList({ pathname, onNavigate, role }) {
   return (
-    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin">
-      {NAV_GROUPS.map((group, gi) => (
+    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Back office">
+      {navGroupsForRole(role).map((group, gi) => (
         <div key={group.label || gi}>
           {group.label && (
             <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#C7B6A0]/80">
@@ -134,7 +157,11 @@ export default function AdminLayout() {
   const pathname = location.pathname;
   const drawerOpen = drawerOpenAt === pathname;
   const closeDrawer = () => setDrawerOpenAt(null);
-  const currentTitle = ALL_ITEMS.find((i) => i.match(pathname))?.label || 'Admin';
+  const role = user?.role;
+  const isFrontDeskOnly = role === ROLES.RECEPTIONIST;
+  const currentTitle =
+    navGroupsForRole(role).flatMap((g) => g.items).find((i) => i.match(pathname))?.label ||
+    (isFrontDeskOnly ? 'Front desk' : 'Admin');
 
   useEffect(() => {
     mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -186,7 +213,7 @@ export default function AdminLayout() {
       >
         <UserCog className="h-4 w-4 text-[#C7B6A0]" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block truncate">{user?.name || 'Administrator'}</span>
+          <span className="block truncate">{user?.name || ROLE_LABELS[role] || 'Staff'}</span>
           <span className="block truncate text-[11px] font-normal text-[#CDD5D8]/70">Account and password</span>
         </span>
       </Link>
@@ -207,7 +234,9 @@ export default function AdminLayout() {
       </span>
       <span>
         <span className="block text-base font-bold leading-tight text-white">City Lodge</span>
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#D79B72]">Admin</span>
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#D79B72]">
+          {isFrontDeskOnly ? 'Front Desk' : 'Admin'}
+        </span>
       </span>
     </div>
   );
@@ -237,7 +266,7 @@ export default function AdminLayout() {
         <div className="flex h-[72px] shrink-0 items-center border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
           {renderBrand()}
         </div>
-        <NavList pathname={pathname} />
+        <NavList pathname={pathname} role={role} />
         {renderAccountBlock()}
       </aside>
 
@@ -273,7 +302,7 @@ export default function AdminLayout() {
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <NavList pathname={pathname} onNavigate={closeDrawer} />
+            <NavList pathname={pathname} onNavigate={closeDrawer} role={role} />
             {renderAccountBlock(closeDrawer)}
           </div>
         </div>

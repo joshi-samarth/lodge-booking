@@ -15,6 +15,7 @@ import {
   noShowBookingSchema,
 } from "./booking.schema.js";
 import { createPaymentOrderSchema } from "../payment/payment.schema.js";
+import { STAFF_ROLES } from "../../utils/roles.js";
 
 const router = Router();
 export const adminBookingRouter = Router();
@@ -22,11 +23,12 @@ export const adminBookingRouter = Router();
 /**
  * @route POST /bookings
  * @desc Create atomic reservation hold for one or more physical rooms
- * @access Private (Authenticated CUSTOMER or ADMIN)
+ * @access Private (CUSTOMER or ADMIN). Front desk staff use POST /front-desk/bookings instead.
  */
 router.post(
   "/",
   authenticate,
+  authorizeRoles("CUSTOMER", "ADMIN"),
   bookingLimiter,
   validateRequest(createBookingSchema),
   bookingController.createBooking
@@ -47,12 +49,12 @@ router.get(
 /**
  * @route GET /bookings/admin
  * @desc List all lodge bookings for admin management
- * @access Private (ADMIN only)
+ * @access Private (ADMIN, RECEPTIONIST)
  */
 router.get(
   "/admin",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(getAdminBookingsSchema),
   bookingController.getAdminBookings
 );
@@ -60,12 +62,12 @@ router.get(
 /**
  * @route POST /bookings/admin/:bookingId/check-in
  * @desc Check in guest(s) for a confirmed booking
- * @access Private (ADMIN only)
+ * @access Private (ADMIN, RECEPTIONIST)
  */
 router.post(
   "/admin/:bookingId/check-in",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(checkInBookingSchema),
   bookingController.checkInBooking
 );
@@ -73,12 +75,12 @@ router.post(
 /**
  * @route POST /bookings/admin/:bookingId/check-out
  * @desc Check out guest(s) for a booking
- * @access Private (ADMIN only)
+ * @access Private (ADMIN, RECEPTIONIST)
  */
 router.post(
   "/admin/:bookingId/check-out",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(checkOutBookingSchema),
   bookingController.checkOutBooking
 );
@@ -86,12 +88,12 @@ router.post(
 /**
  * @route POST /bookings/admin/:bookingId/no-show
  * @desc Mark confirmed booking as no-show
- * @access Private (ADMIN only)
+ * @access Private (ADMIN, RECEPTIONIST)
  */
 router.post(
   "/admin/:bookingId/no-show",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(noShowBookingSchema),
   bookingController.noShowBooking
 );
@@ -102,7 +104,7 @@ router.post(
 adminBookingRouter.get(
   "/bookings",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(getAdminBookingsSchema),
   bookingController.getAdminBookings
 );
@@ -110,7 +112,7 @@ adminBookingRouter.get(
 adminBookingRouter.post(
   "/bookings/:bookingId/check-in",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(checkInBookingSchema),
   bookingController.checkInBooking
 );
@@ -118,7 +120,7 @@ adminBookingRouter.post(
 adminBookingRouter.post(
   "/bookings/:bookingId/check-out",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(checkOutBookingSchema),
   bookingController.checkOutBooking
 );
@@ -126,15 +128,15 @@ adminBookingRouter.post(
 adminBookingRouter.post(
   "/bookings/:bookingId/no-show",
   authenticate,
-  authorizeRoles("ADMIN"),
+  authorizeRoles(...STAFF_ROLES),
   validateRequest(noShowBookingSchema),
   bookingController.noShowBooking
 );
 
 /**
  * @route GET /bookings/:bookingId
- * @desc Get single booking details (Customer own booking / Admin any)
- * @access Private (Authenticated CUSTOMER or ADMIN)
+ * @desc Get single booking details (Customer own booking / staff any)
+ * @access Private (Authenticated; ownership enforced in the service)
  */
 router.get(
   "/:bookingId",
@@ -175,6 +177,7 @@ router.get(
 router.post(
   "/:bookingId/payment-order",
   authenticate,
+  authorizeRoles("CUSTOMER", "ADMIN"),
   paymentLimiter,
   validateRequest(createPaymentOrderSchema),
   paymentController.createPaymentOrder
@@ -183,7 +186,7 @@ router.post(
 /**
  * @route POST /bookings/:bookingId/cancel
  * @desc Cancel booking and release inventory
- * @access Private (Authenticated CUSTOMER or ADMIN)
+ * @access Private (Customer own booking / ADMIN any / RECEPTIONIST walk-in bookings only, enforced in the service)
  */
 router.post(
   "/:bookingId/cancel",

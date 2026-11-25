@@ -432,13 +432,20 @@ export class PaymentService {
   async dispatchRefund(refundId) {
     const refund = await prisma.refund.findUnique({
       where: { id: refundId },
-      include: { payment: { select: { id: true, bookingId: true, providerPaymentId: true, providerOrderId: true } } },
+      include: {
+        payment: { select: { id: true, bookingId: true, providerPaymentId: true, providerOrderId: true, method: true } },
+      },
     });
     if (!refund) {
       throw new AppError("Refund not found", 404);
     }
     if (refund.status !== "PENDING" || refund.providerRefundId) {
       return { refund, outcome: "ALREADY_DISPATCHED" };
+    }
+    // Cash / UPI / card / bank payments taken at the front desk never went through Razorpay, so there is nothing to
+    // send. The refund stays PENDING until an admin settles it by hand (processAdminRefund).
+    if (refund.payment.method !== "RAZORPAY") {
+      return { refund, outcome: "MANUAL_SETTLEMENT_REQUIRED" };
     }
 
     let gatewayRefund;
@@ -1424,8 +1431,22 @@ export class PaymentService {
       return { refundId: refund.id, amount: Number(refund.amount), reusedExisting: false };
     });
 
-    // Step 2: send to Razorpay only after the reservation is committed
-    const { refund: refundRecord } = await this.dispatchRefund(reservation.refundId);
+    // Step 2: send to Razorpay only after the reservation is committed. An offline (front-desk) payment is refunded
+    // by hand: the admin confirms the money was handed back, which settles the reservation directly.
+    let refundRecord;
+    if (payment.method === "RAZORPAY") {
+      ({ refund: refundRecord } = await this.dispatchRefund(reservation.refundId));
+    } else {
+      await prisma.refund.updateMany({
+        where: { id: reservation.refundId, status: "PENDING" },
+        data: { status: "SUCCESS", completedAt: new Date(), processedById: adminId || null },
+      });
+      refundRecord = await prisma.refund.findUnique({ where: { id: reservation.refundId } });
+      logger.info(
+        { event: "refund.offline_settled", refundId: refundRecord.id, method: payment.method, adminId },
+        `Offline ${payment.method} refund settled manually by admin`
+      );
+    }
 
     const targetRefundAmount = reservation.amount;
     const refundPercentage = Number(((targetRefundAmount / totalCaptured) * 100).toFixed(2));
@@ -1491,6 +1512,8 @@ export class PaymentService {
     return {
       refund: refundRecord,
       refundId: refundRecord.id,
+      settlement: payment.method === "RAZORPAY" ? "GATEWAY" : "MANUAL",
+      paymentMethod: payment.method,
       providerRefundId: refundRecord.providerRefundId,
       bookingId,
       bookingNumber: booking.bookingNumber,
@@ -1530,10 +1553,11 @@ export class PaymentService {
     }
 
     // Reconcile pending refunds
+    // Offline (front-desk) refunds are settled by hand and are never reconciled with Razorpay
     const pendingRefunds = await prisma.refund.findMany({
       where: {
         status: "PENDING",
-        ...(bookingId ? { payment: { bookingId } } : {}),
+        payment: { method: "RAZORPAY", ...(bookingId ? { bookingId } : {}) },
       },
       include: {
         payment: { include: { booking: true } },

@@ -8,6 +8,7 @@ import { logger } from "../../utils/logger.js";
 import { getTodayDateString } from "../availability/availability.schema.js";
 import { notificationOutboxService } from "../../services/notificationOutbox.service.js";
 import { paymentService } from "../payment/payment.service.js";
+import { ROLES, isStaff, isReceptionist } from "../../utils/roles.js";
 
 const HOLD_DURATION_MINUTES = config.booking.holdDurationMinutes; // set BOOKING_HOLD_DURATION_MINUTES in .env
 
@@ -242,6 +243,78 @@ export function evaluateCancellationPolicy(bookingOrOpts, lodge = null, cancella
     estimatedRefundAmount,
     policyMessage,
     policySnapshotUsed: Boolean(snapshot),
+  };
+}
+
+/**
+ * Payment state shown to staff and guests.
+ * PAY_AT_DESK = a confirmed front-desk booking whose payment has not been collected yet.
+ */
+export function derivePaymentState(booking, successfulPayment) {
+  if (successfulPayment) return "PAID";
+  if (booking.status === "PENDING") return "UNPAID_HOLD";
+  if (booking.source === "WALK_IN" && booking.status !== "CANCELLED") return "PAY_AT_DESK";
+  return "UNPAID";
+}
+
+const FRONT_DESK_SCOPE_REASON =
+  "Front desk staff can only cancel walk-in bookings. Please ask an administrator to cancel online bookings.";
+
+/**
+ * Cancellation rules when a RECEPTIONIST cancels.
+ *  - Only front-desk (WALK_IN) bookings; online bookings are cancelled by the guest or an admin.
+ *  - Unpaid walk-ins can be voided any time before check-in (nothing to refund).
+ *  - Paid walk-ins follow the lodge cancellation policy, like a guest cancellation. The refund is recorded as
+ *    PENDING and only an ADMIN can settle it (hand back cash / send UPI), so front-desk staff never move money out.
+ */
+export function evaluateFrontDeskCancellation(booking, lodge, cancellationRules, payment, now = new Date()) {
+  const frontDeskFields = {
+    cancellationType: "FRONT_DESK_CANCELLATION",
+    cancellationActor: "RECEPTIONIST",
+    refundEntitlement: "POLICY_CALCULATED",
+  };
+
+  if (booking.source !== "WALK_IN") {
+    return {
+      isCancellable: false,
+      reason: FRONT_DESK_SCOPE_REASON,
+      outOfScope: true,
+      hoursBeforeCheckIn: null,
+      applicableRule: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage: "Online bookings can only be cancelled by the guest or an administrator.",
+      policySnapshotUsed: Boolean(booking.cancellationPolicySnapshot),
+      ...frontDeskFields,
+    };
+  }
+
+  const basePolicy = evaluateCancellationPolicy(booking, lodge, cancellationRules, payment, now);
+  const isOpenStay =
+    booking.status !== "CANCELLED" &&
+    booking.status !== "COMPLETED" &&
+    (!booking.stayStatus || booking.stayStatus === "NOT_CHECKED_IN");
+
+  if (!payment && isOpenStay) {
+    return {
+      ...basePolicy,
+      isCancellable: true,
+      reason: null,
+      refundPercentage: 0,
+      estimatedRefundAmount: 0,
+      policyMessage:
+        "No payment was collected for this walk-in booking, so nothing is refunded. Rooms are released immediately.",
+      ...frontDeskFields,
+    };
+  }
+
+  return {
+    ...basePolicy,
+    policyMessage:
+      basePolicy.isCancellable && basePolicy.estimatedRefundAmount > 0
+        ? `${basePolicy.policyMessage} The refund is recorded for an administrator to settle.`
+        : basePolicy.policyMessage,
+    ...frontDeskFields,
   };
 }
 
@@ -838,11 +911,14 @@ export class BookingService {
    * @param {Object} queryParams
    */
   async getAdminBookings(queryParams) {
-    const { page = 1, limit = 10, status, stayStatus, filter, search } = queryParams;
+    const { page = 1, limit = 10, status, stayStatus, filter, search, source } = queryParams;
 
     const where = {};
     if (status) {
       where.status = status;
+    }
+    if (source) {
+      where.source = source;
     }
     if (stayStatus) {
       where.stayStatus = stayStatus;
@@ -903,6 +979,11 @@ export class BookingService {
               },
             },
           },
+          payments: {
+            where: { status: "SUCCESS" },
+            select: { id: true, method: true },
+            take: 1,
+          },
         },
       }),
     ]);
@@ -924,6 +1005,10 @@ export class BookingService {
         checkedInById: b.checkedInById || null,
         checkedOutById: b.checkedOutById || null,
         noShowById: b.noShowById || null,
+        source: b.source,
+        createdById: b.createdById || null,
+        paymentState: derivePaymentState(b, b.payments[0] || null),
+        paymentMethod: b.payments[0]?.method || null,
         customer: {
           id: b.userId,
           name: b.contactName || b.user.name,
@@ -997,10 +1082,20 @@ export class BookingService {
       throw new AppError("Booking not found", 404);
     }
 
-    // Access check: Customer can only view own booking; Admin can view any
-    if (user.role !== "ADMIN" && booking.userId !== user.id) {
+    // Access check: Customer can only view own booking; staff (admin / receptionist) can view any
+    if (!isStaff(user) && booking.userId !== user.id) {
       throw new AppError("Booking not found", 404);
     }
+
+    const staffIds = [
+      booking.createdById,
+      ...booking.payments.map((p) => p.collectedById),
+      ...booking.payments.flatMap((p) => (p.refunds || []).map((r) => r.processedById)),
+    ].filter(Boolean);
+    const staffMembers = isStaff(user) && staffIds.length > 0
+      ? await prisma.user.findMany({ where: { id: { in: [...new Set(staffIds)] } }, select: { id: true, name: true } })
+      : [];
+    const staffName = (id) => (id ? staffMembers.find((m) => m.id === id)?.name || null : null);
 
     const inDate = new Date(booking.checkInDate);
     const outDate = new Date(booking.checkOutDate);
@@ -1090,7 +1185,11 @@ export class BookingService {
       })),
       createdAt: booking.createdAt.toISOString(),
       updatedAt: booking.updatedAt.toISOString(),
-      paymentState: successfulPayment ? "PAID" : booking.status === "PENDING" ? "UNPAID_HOLD" : "UNPAID",
+      source: booking.source,
+      createdById: isStaff(user) ? booking.createdById || null : undefined,
+      createdByName: isStaff(user) ? staffName(booking.createdById) : undefined,
+      paymentState: derivePaymentState(booking, successfulPayment),
+      paymentMethod: successfulPayment ? successfulPayment.method : null,
       razorpayPaymentId: successfulPayment ? (successfulPayment.providerPaymentId || null) : null,
       refundStatus,
       rawRefundStatus: latestRefund ? latestRefund.status : null,
@@ -1116,6 +1215,8 @@ export class BookingService {
         status: p.status,
         providerOrderId: p.providerOrderId,
         providerPaymentId: p.providerPaymentId,
+        referenceNumber: p.referenceNumber || null,
+        collectedByName: isStaff(user) ? staffName(p.collectedById) : undefined,
         capturedAt: p.capturedAt ? p.capturedAt.toISOString() : null,
         createdAt: p.createdAt.toISOString(),
         refunds: (p.refunds || []).map((r) => ({
@@ -1126,6 +1227,7 @@ export class BookingService {
           status: r.status,
           providerRefundId: r.providerRefundId,
           reason: r.reason,
+          processedByName: isStaff(user) ? staffName(r.processedById) : undefined,
           completedAt: r.completedAt ? r.completedAt.toISOString() : null,
           createdAt: r.createdAt.toISOString(),
         })),
@@ -1177,8 +1279,8 @@ export class BookingService {
       throw new AppError("Booking not found", 404);
     }
 
-    // Role check: If invoked with a customer user, ensure booking belongs to them
-    if (user && user.role !== "ADMIN" && booking.userId !== user.id) {
+    // Role check: If invoked with a customer user, ensure booking belongs to them (staff may print any)
+    if (user && !isStaff(user) && booking.userId !== user.id) {
       throw new AppError("Booking not found", 404);
     }
 
@@ -1222,7 +1324,12 @@ export class BookingService {
       subtotal: Number(booking.subtotal),
       discountAmount: Number(booking.discountAmount || 0),
       totalAmount: Number(booking.totalAmount),
-      paymentReference: successfulPayment?.providerPaymentId || "",
+      paymentReference: successfulPayment
+        ? successfulPayment.providerPaymentId ||
+          [successfulPayment.method, successfulPayment.referenceNumber].filter(Boolean).join(" ")
+        : booking.source === "WALK_IN"
+        ? "Pay at front desk"
+        : "",
       rooms: booking.bookingRooms.map((br) => ({
         roomNumber: br.room.roomNumber,
         name: br.room.name,
@@ -1272,7 +1379,7 @@ export class BookingService {
       throw new AppError("Booking not found", 404);
     }
 
-    if (user.role !== "ADMIN" && booking.userId !== user.id) {
+    if (!isStaff(user) && booking.userId !== user.id) {
       throw new AppError("Booking not found", 404);
     }
 
@@ -1320,6 +1427,10 @@ export class BookingService {
       };
     }
 
+    if (isReceptionist(user)) {
+      return evaluateFrontDeskCancellation(booking, lodge, cancellationRules, payment);
+    }
+
     return evaluateCancellationPolicy(booking, lodge, cancellationRules, payment);
   }
 
@@ -1347,8 +1458,8 @@ export class BookingService {
       throw new AppError("Booking not found", 404);
     }
 
-    // Access check: Customer can only cancel own booking; Admin can cancel any
-    if (user.role !== "ADMIN" && existingBooking.userId !== user.id) {
+    // Access check: Customer can only cancel own booking; staff can reach any (receptionist rules applied below)
+    if (!isStaff(user) && existingBooking.userId !== user.id) {
       throw new AppError("Booking not found", 404);
     }
 
@@ -1375,7 +1486,14 @@ export class BookingService {
       throw new AppError(`Cannot cancel booking with stay status ${existingBooking.stayStatus}`, 400);
     }
 
-    const isAdmin = user.role === "ADMIN";
+    const isAdmin = user.role === ROLES.ADMIN;
+    const isFrontDesk = isReceptionist(user);
+    const cancellationActor = isAdmin ? "ADMIN" : isFrontDesk ? "RECEPTIONIST" : "CUSTOMER";
+    const cancellationType = isAdmin
+      ? "ADMIN_CANCELLATION"
+      : isFrontDesk
+      ? "FRONT_DESK_CANCELLATION"
+      : "CUSTOMER_CANCELLATION";
     const payment = existingBooking.payments[0] || null;
     const totalCaptured = payment ? Number(payment.amount) : 0;
     const completedRefunds = (payment?.refunds || [])
@@ -1399,6 +1517,20 @@ export class BookingService {
         cancellationActor: "ADMIN",
         refundEntitlement: "FULL_REFUND",
       };
+    } else if (isFrontDesk) {
+      const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
+      const lodge = lodgeId ? await prisma.lodge.findUnique({ where: { id: lodgeId } }) : null;
+      const cancellationRules = lodgeId
+        ? await prisma.cancellationRule.findMany({ where: { lodgeId }, orderBy: { minHoursBeforeCheckIn: "desc" } })
+        : [];
+
+      policyEval = evaluateFrontDeskCancellation(existingBooking, lodge, cancellationRules, payment);
+      if (!policyEval.isCancellable) {
+        throw new AppError(
+          policyEval.reason || "Booking cannot be cancelled at this time",
+          policyEval.outOfScope ? 403 : 400
+        );
+      }
     } else {
       // RULE 1: When a CUSTOMER cancels a booking, the backend determines eligible refund from policy snapshot
       const lodgeId = existingBooking.bookingRooms[0]?.room?.lodgeId;
@@ -1473,6 +1605,8 @@ export class BookingService {
           ? reason.trim()
           : isAdmin
           ? "Cancelled by Admin"
+          : isFrontDesk
+          ? "Cancelled at front desk"
           : "Cancelled by Customer";
 
         // Step 2b: Reserve the refund under the Payment row lock, in this same transaction. The amount is capped at
@@ -1499,8 +1633,8 @@ export class BookingService {
 
         const updatedSnapshot = {
           ...existingSnapshot,
-          cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
-          cancellationType: isAdmin ? "ADMIN_CANCELLATION" : "CUSTOMER_CANCELLATION",
+          cancellationActor,
+          cancellationType,
           cancelledByUserId: user.id,
           cancelledAt: now.toISOString(),
           cancellationReason: cancellationReasonText,
@@ -1537,7 +1671,7 @@ export class BookingService {
               cancellationDate: now,
               refundAmount: reservedRefundAmount,
               refundPercentage: policyEval.refundPercentage,
-              cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
+              cancellationActor,
             },
             deduplicationKey: `BOOKING_CANCELLED:${bookingId}`,
           },
@@ -1559,7 +1693,7 @@ export class BookingService {
                 refundId: createdRefund.id,
                 refundAmount: reservedRefundAmount,
                 status: "INITIATED",
-                cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
+                cancellationActor,
               },
               deduplicationKey: `REFUND_INITIATED:${createdRefund.id}`,
             },
@@ -1573,8 +1707,8 @@ export class BookingService {
           status: updatedBooking.status,
           cancelledAt: updatedBooking.cancelledAt.toISOString(),
           cancellationReason: updatedBooking.cancellationReason,
-          cancellationActor: isAdmin ? "ADMIN" : "CUSTOMER",
-          cancellationType: isAdmin ? "ADMIN_CANCELLATION" : "CUSTOMER_CANCELLATION",
+          cancellationActor,
+          cancellationType,
           refundPercentage: policyEval.refundPercentage,
           // With a captured payment this is the amount actually reserved (capped by refunds already in flight)
           refundAmount: payment ? reservedRefundAmount : policyEval.estimatedRefundAmount,
@@ -1593,7 +1727,8 @@ export class BookingService {
     // Automatic refund ONLY for customer cancellation (RULE 1)!
     // For ADMIN cancellation (RULE 2), the pending refund record remains unfulfilled until admin explicitly initiates it via admin portal.
     // dispatchRefund marks a definitive rejection FAILED (amount released) and keeps an ambiguous failure PENDING
-    if (!isAdmin && result.createdRefundId && payment) {
+    // Front-desk cancellations are never dispatched either: walk-in payments are offline and an admin settles them.
+    if (!isAdmin && !isFrontDesk && result.createdRefundId && payment) {
       try {
         // Reserved inside the committed transaction above; dispatchRefund is idempotent (X-Refund-Idempotency +
         // lookup by notes.refundId), so a retry or reconcile can never refund twice.
@@ -1648,8 +1783,8 @@ export class BookingService {
    * @param {Date} [now=new Date()] - Reference timestamp
    */
   async checkInBooking(adminUser, bookingId, roomIdsInput = null, now = new Date()) {
-    if (!adminUser || adminUser.role !== "ADMIN") {
-      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    if (!isStaff(adminUser)) {
+      throw new AppError("Forbidden: front desk or admin authorization required", 403);
     }
 
     return await prisma.$transaction(
@@ -1803,8 +1938,8 @@ export class BookingService {
    * @param {Date} [now=new Date()] - Reference timestamp
    */
   async checkOutBooking(adminUser, bookingId, roomIdsInput = null, now = new Date()) {
-    if (!adminUser || adminUser.role !== "ADMIN") {
-      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    if (!isStaff(adminUser)) {
+      throw new AppError("Forbidden: front desk or admin authorization required", 403);
     }
 
     return await prisma.$transaction(
@@ -1843,6 +1978,17 @@ export class BookingService {
 
         if (booking.stayStatus === "NO_SHOW") {
           throw new AppError("Cannot check out a no-show booking.", 400);
+        }
+
+        // A front-desk booking taken as "pay later" must be settled before the guest leaves
+        if (booking.source === "WALK_IN") {
+          const paid = await tx.payment.findFirst({
+            where: { bookingId, status: "SUCCESS" },
+            select: { id: true },
+          });
+          if (!paid) {
+            throw new AppError("Payment has not been collected for this walk-in booking. Record the payment before check-out.", 400);
+          }
         }
 
         if (roomIdsInput && roomIdsInput.length > 0) {
@@ -1942,8 +2088,8 @@ export class BookingService {
    * @param {Date} [now=new Date()] - Reference timestamp
    */
   async noShowBooking(adminUser, bookingId, reason = null, now = new Date()) {
-    if (!adminUser || adminUser.role !== "ADMIN") {
-      throw new AppError("Forbidden: ADMIN authorization required", 403);
+    if (!isStaff(adminUser)) {
+      throw new AppError("Forbidden: front desk or admin authorization required", 403);
     }
 
     return await prisma.$transaction(

@@ -1,10 +1,12 @@
 import { AppError } from "../utils/appError.js";
 import { verifyAccessToken } from "../utils/token.js";
+import { prisma } from "../config/prisma.js";
+import { ROLES, isValidRole } from "../utils/roles.js";
 
 /**
  * Middleware to authenticate requests using JWT Bearer access token.
  */
-export const authenticate = (req, _res, next) => {
+export const authenticate = async (req, _res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -23,9 +25,7 @@ export const authenticate = (req, _res, next) => {
       typeof payload !== "object" ||
       !payload.sub ||
       typeof payload.sub !== "string" ||
-      !payload.role ||
-      typeof payload.role !== "string" ||
-      !["CUSTOMER", "ADMIN"].includes(payload.role)
+      !isValidRole(payload.role)
     ) {
       return next(new AppError("Invalid access token payload", 401));
     }
@@ -34,11 +34,27 @@ export const authenticate = (req, _res, next) => {
       id: payload.sub,
       role: payload.role,
     };
-
-    next();
   } catch {
     return next(new AppError("Invalid or expired access token", 401));
   }
+
+  // Staff access is revocable immediately: a deactivated or re-roled receptionist loses access on the next
+  // request instead of keeping it until the (15 min) access token expires.
+  if (req.user.role === ROLES.RECEPTIONIST) {
+    try {
+      const staff = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { role: true, isActive: true },
+      });
+      if (!staff || !staff.isActive || staff.role !== ROLES.RECEPTIONIST) {
+        return next(new AppError("Your staff account is inactive. Please contact the administrator.", 401));
+      }
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  next();
 };
 
 /**
@@ -61,8 +77,7 @@ export const optionalAuthenticate = (req, _res, next) => {
       payload &&
       typeof payload === "object" &&
       typeof payload.sub === "string" &&
-      typeof payload.role === "string" &&
-      ["CUSTOMER", "ADMIN"].includes(payload.role)
+      isValidRole(payload.role)
     ) {
       req.user = {
         id: payload.sub,

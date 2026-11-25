@@ -1,6 +1,7 @@
 import { prisma } from "../config/prisma.js";
 import { logger } from "../utils/logger.js";
 import { notificationWorker } from "./notificationWorker.js";
+import { isUndeliverableEmail } from "../utils/roles.js";
 
 export class NotificationOutboxService {
   /**
@@ -29,6 +30,15 @@ export class NotificationOutboxService {
       deduplicationKey,
       nextAttemptAt = new Date(),
     } = params;
+
+    // Front-desk guests may have no email address: there is nobody to notify, so nothing is queued
+    if (isUndeliverableEmail(recipientEmail)) {
+      logger.info(
+        { event: "notification.skipped_no_recipient", eventType, deduplicationKey },
+        `Notification ${eventType} skipped: guest has no deliverable email address`
+      );
+      return null;
+    }
 
     try {
       // Atomic insert-or-ignore (INSERT ... ON CONFLICT DO NOTHING). upsert() is a read-then-write in Prisma, so two

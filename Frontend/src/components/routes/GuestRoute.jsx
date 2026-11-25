@@ -2,6 +2,7 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
 import AuthLoadingSpinner from '../ui/AuthLoadingSpinner.jsx';
 import { toSafeInternalPath } from '../../utils/safeRedirect.js';
+import { homePathForRole } from '../../utils/roles.js';
 
 export default function GuestRoute() {
   const location = useLocation();
@@ -33,7 +34,7 @@ export default function GuestRoute() {
 
     // Default to role home if no valid previous page or avoid redirect loop
     if (!target || target === '/login' || target === '/register') {
-      target = user?.role === 'ADMIN' ? '/admin' : '/';
+      target = homePathForRole(user?.role);
     }
 
     return <Navigate to={target} replace />;

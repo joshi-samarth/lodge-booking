@@ -1,20 +1,34 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { bookingApi } from '../../api/booking.api.js';
 import { paymentApi } from '../../api/payment.api.js';
+import { frontDeskApi } from '../../api/frontDesk.api.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import { isAdmin, DESK_PAYMENT_METHODS, PAYMENT_METHOD_LABELS } from '../../utils/roles.js';
 import BookingStatusBadge from '../../components/booking/BookingStatusBadge.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Card from '../../components/ui/Card.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
-import { RefreshCw, Key, DoorOpen, AlertTriangle, RotateCcw, XCircle, DollarSign, AlertCircle } from 'lucide-react';
+import { RefreshCw, Key, DoorOpen, AlertTriangle, RotateCcw, XCircle, DollarSign, AlertCircle, Wallet, Printer } from 'lucide-react';
 import { formatDateTime, formatTime, formatDate } from '../../utils/formatDateTime.js';
 
 export default function AdminBookingDetailsPage() {
   const { bookingId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+  // Receptionists share this page; money-out actions (refunds, reconcile) are admin-only here and on the server
+  const canManageMoney = isAdmin(user);
+
+  // Desk payment (pay-later walk-ins)
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [deskPayment, setDeskPayment] = useState({ method: 'CASH', reference: '' });
+  const [paymentFeedback, setPaymentFeedback] = useState(
+    location.state?.justCreated ? { type: 'success', message: 'Walk-in booking confirmed.' } : null
+  );
 
   // Cancellation Modal & Reason state
   const [showCancelModal, setShowCancelModal] = useState(false);
@@ -119,7 +133,11 @@ export default function AdminBookingDetailsPage() {
       queryClient.invalidateQueries(['admin-bookings-list']);
       setRefundFeedback({
         type: 'success',
-        message: res?.message || 'Refund initiated successfully via Razorpay.',
+        message:
+          res?.message ||
+          (res?.data?.settlement === 'MANUAL'
+            ? 'Refund recorded as paid back to the guest.'
+            : 'Refund initiated successfully via Razorpay.'),
       });
       setShowRefundModal(false);
       setSelectedReasonPreset('Lodge maintenance issue');
@@ -150,6 +168,28 @@ export default function AdminBookingDetailsPage() {
       });
     },
   });
+
+  const deskPaymentMutation = useMutation({
+    mutationFn: (data) => frontDeskApi.recordDeskPayment(bookingId, data),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
+      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries(['front-desk']);
+      setShowPaymentModal(false);
+      setDeskPayment({ method: 'CASH', reference: '' });
+      setPaymentFeedback({ type: 'success', message: res?.message || 'Payment recorded.' });
+    },
+  });
+
+  const [pdfError, setPdfError] = useState(null);
+  const handlePrint = async () => {
+    setPdfError(null);
+    try {
+      await bookingApi.downloadConfirmationPdf(bookingId, booking?.bookingNumber);
+    } catch (err) {
+      setPdfError(err.response?.data?.message || 'Could not download the confirmation.');
+    }
+  };
 
   if (bookingLoading) {
     return (
@@ -196,6 +236,9 @@ export default function AdminBookingDetailsPage() {
     : Math.max(0, capturedAmount - completedRefundsTotal - inFlightPendingTotal);
 
   const totalRefunded = completedRefundsTotal;
+  const isWalkIn = booking.source === 'WALK_IN';
+  const isOfflinePayment = Boolean(successfulPayment && successfulPayment.method !== 'RAZORPAY');
+  const needsDeskPayment = booking.paymentState === 'PAY_AT_DESK';
 
   // Handle Cancellation submission
   const handleConfirmCancel = (e) => {
@@ -250,13 +293,29 @@ export default function AdminBookingDetailsPage() {
               </h1>
               <BookingStatusBadge status={booking.status} />
               <BookingStatusBadge type="stay" status={booking.stayStatus || 'NOT_CHECKED_IN'} />
+              {isWalkIn && (
+                <span className="rounded bg-[#B77952]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#B77952] dark:text-[#D79B72]">
+                  Walk-in
+                </span>
+              )}
             </div>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
               Created on {formatDateTime(booking.createdAt)}
+              {isWalkIn && booking.createdByName ? ` at the front desk by ${booking.createdByName}` : ''}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
+            {booking.status === 'CONFIRMED' && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handlePrint}
+                className="text-xs py-1.5 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
+              >
+                <Printer className="w-3.5 h-3.5" /> Confirmation PDF
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -273,6 +332,24 @@ export default function AdminBookingDetailsPage() {
       {stayFeedback && (
         <Alert variant={stayFeedback.type} title="Stay Operation Status">
           {stayFeedback.message}
+        </Alert>
+      )}
+
+      {pdfError && (
+        <Alert variant="danger" title="Confirmation PDF">
+          {pdfError}
+        </Alert>
+      )}
+
+      {paymentFeedback && (
+        <Alert variant={paymentFeedback.type} title="Front Desk" onClose={() => setPaymentFeedback(null)}>
+          {paymentFeedback.message}
+        </Alert>
+      )}
+
+      {needsDeskPayment && (
+        <Alert variant="warning" title="Payment due at the front desk">
+          This walk-in booking has not been paid yet (₹{booking.totalAmount?.toLocaleString('en-IN')}). Record the payment before the guest checks out.
         </Alert>
       )}
 
@@ -376,7 +453,7 @@ export default function AdminBookingDetailsPage() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => noShowMutation.mutate({ reason: 'Admin marked no-show from booking details' })}
+                onClick={() => noShowMutation.mutate({ reason: `${canManageMoney ? 'Admin' : 'Front desk'} marked no-show from booking details` })}
                 disabled={noShowMutation.isPending}
                 className="text-xs py-1.5 px-3 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/40 inline-flex items-center gap-1.5"
               >
@@ -480,7 +557,9 @@ export default function AdminBookingDetailsPage() {
           <div>
             <h2 className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">Payment & Financial Details</h2>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-              Payment and transaction records synced with payment provider.
+              {isWalkIn
+                ? 'Front-desk booking: payments are taken at the desk (cash, UPI, card or bank transfer).'
+                : 'Payment and transaction records synced with payment provider.'}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -488,23 +567,38 @@ export default function AdminBookingDetailsPage() {
               className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
                 booking.paymentState === 'PAID'
                   ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
-                  : booking.paymentState === 'UNPAID_HOLD'
+                  : booking.paymentState === 'UNPAID_HOLD' || booking.paymentState === 'PAY_AT_DESK'
                   ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700'
                   : 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700'
               }`}
             >
               Payment State: {booking.paymentState || 'UNPAID'}
             </span>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => reconcileMutation.mutate()}
-              disabled={reconcileMutation.isPending}
-              className="text-xs py-1.5 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              {reconcileMutation.isPending ? 'Verifying...' : 'Check / Reconcile Status'}
-            </Button>
+            {needsDeskPayment && (
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => {
+                  deskPaymentMutation.reset();
+                  setShowPaymentModal(true);
+                }}
+                className="text-xs py-1.5 px-3 inline-flex items-center gap-1.5"
+              >
+                <Wallet className="w-3.5 h-3.5" /> Record Payment
+              </Button>
+            )}
+            {canManageMoney && !isWalkIn && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => reconcileMutation.mutate()}
+                disabled={reconcileMutation.isPending}
+                className="text-xs py-1.5 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {reconcileMutation.isPending ? 'Verifying...' : 'Check / Reconcile Status'}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -532,6 +626,11 @@ export default function AdminBookingDetailsPage() {
                         {p.status}
                       </span>
                     </div>
+                    <p className="text-[11px] font-semibold text-[#1F3442] dark:text-[#F7F5F0] mt-0.5">
+                      {PAYMENT_METHOD_LABELS[p.method] || p.method}
+                      {p.referenceNumber ? ` · Ref ${p.referenceNumber}` : ''}
+                      {p.collectedByName ? ` · collected by ${p.collectedByName}` : ''}
+                    </p>
                     {p.providerPaymentId && (
                       <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] mt-0.5 font-mono">
                         Razorpay Payment ID: {p.providerPaymentId}
@@ -566,9 +665,9 @@ export default function AdminBookingDetailsPage() {
         const isCancelled = booking.status === 'CANCELLED';
         const isCompleted = booking.status === 'COMPLETED' || booking.stayStatus === 'CHECKED_OUT';
         const isCheckedIn = booking.stayStatus === 'CHECKED_IN';
-        const canCancelReservation = !isCancelled && !isCompleted && !isCheckedIn;
+        // Receptionists may only cancel front-desk bookings (the server enforces this too)
+        const canCancelReservation = !isCancelled && !isCompleted && !isCheckedIn && (canManageMoney || isWalkIn);
         const cancellationActor = cancellationSnapshot.cancellationActor || (booking.cancellationReason?.toLowerCase().includes('admin') ? 'ADMIN' : 'CUSTOMER');
-        const isCustomerCancellation = cancellationActor === 'CUSTOMER';
         const isAdminCancellation = cancellationActor === 'ADMIN';
 
         return (
@@ -622,7 +721,7 @@ export default function AdminBookingDetailsPage() {
                   )}
                 </div>
 
-                {isCustomerCancellation ? (
+                {!isAdminCancellation ? (
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <div className="p-2.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A]">
                       <span className="text-[10px] uppercase font-bold text-[#38444B] dark:text-[#CDD5D8] block">Policy Applied</span>
@@ -639,7 +738,11 @@ export default function AdminBookingDetailsPage() {
                     <div className="p-2.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A]">
                       <span className="text-[10px] uppercase font-bold text-[#38444B] dark:text-[#CDD5D8] block">Automatic Initiation</span>
                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        {existingRefunds.length > 0 ? (existingRefunds[0].status === 'SUCCESS' ? 'Processed Automatically' : 'Initiated Automatically') : 'No Refund Applicable'}
+                        {existingRefunds.length === 0
+                          ? 'No Refund Applicable'
+                          : existingRefunds[0].status === 'SUCCESS'
+                          ? isOfflinePayment ? 'Paid Back to Guest' : 'Processed Automatically'
+                          : isOfflinePayment ? 'Awaiting Admin Settlement' : 'Initiated Automatically'}
                       </span>
                     </div>
                   </div>
@@ -673,6 +776,7 @@ export default function AdminBookingDetailsPage() {
             ) : (
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
                 This stay is active. Cancelling will immediately release physical room inventory back to public availability.
+                {!canManageMoney && !isWalkIn && ' Online bookings can only be cancelled by the guest or an administrator.'}
               </p>
             )}
           </Card>
@@ -684,7 +788,13 @@ export default function AdminBookingDetailsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-4">
           <div>
             <h2 className="font-serif font-bold text-base text-[#1F3442] dark:text-[#F7F5F0]">Refund Eligibility &amp; Processing</h2>
-            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Execute authorized provider refunds via Razorpay Test Mode gateway ledger.</p>
+            <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
+              {!canManageMoney
+                ? 'Refunds are handled by an administrator. This record is read-only for front desk staff.'
+                : isOfflinePayment
+                ? `This booking was paid by ${(PAYMENT_METHOD_LABELS[successfulPayment.method] || '').toLowerCase()} at the desk. Hand the money back to the guest, then mark the refund as paid here.`
+                : 'Execute authorized provider refunds via Razorpay Test Mode gateway ledger.'}
+            </p>
           </div>
           {(() => {
             const isCompleted = booking.status === 'COMPLETED' || booking.stayStatus === 'CHECKED_OUT';
@@ -694,7 +804,7 @@ export default function AdminBookingDetailsPage() {
               (!isCheckedIn && !isCompleted && maxRefundable > 0)
             );
 
-            if (canRefund) {
+            if (canRefund && canManageMoney) {
               return (
                 <Button
                   type="button"
@@ -703,8 +813,15 @@ export default function AdminBookingDetailsPage() {
                   disabled={maxRefundable <= 0 || refundMutation.isPending}
                   className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <DollarSign className="w-3.5 h-3.5" /> Initiate Full Refund
+                  <DollarSign className="w-3.5 h-3.5" /> {isOfflinePayment ? 'Mark Refund as Paid' : 'Initiate Full Refund'}
                 </Button>
+              );
+            }
+            if (canRefund && !canManageMoney) {
+              return (
+                <span className="text-xs text-amber-800 dark:text-amber-300 italic bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800">
+                  Refund pending — an administrator will settle it.
+                </span>
               );
             }
 
@@ -728,12 +845,12 @@ export default function AdminBookingDetailsPage() {
         )}
 
         {/* Unfulfilled pending refund alert if present */}
-        {unfulfilledPendingRefund && (
+        {unfulfilledPendingRefund && canManageMoney && (
           <div className="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>
-                <strong>Action Required:</strong> An eligible full refund obligation of ₹{maxRefundable.toLocaleString('en-IN')} is awaiting explicit admin initiation.
+                <strong>Action Required:</strong> An eligible refund of ₹{maxRefundable.toLocaleString('en-IN')} is awaiting {isOfflinePayment ? 'settlement at the desk' : 'explicit admin initiation'}.
               </span>
             </div>
             <Button
@@ -841,10 +958,12 @@ export default function AdminBookingDetailsPage() {
           <div className="bg-white dark:bg-[#1B2A32] rounded-2xl max-w-md w-full p-6 space-y-6 shadow-2xl border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] transition-colors">
             <div className="space-y-1.5 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-3">
               <h3 id="cancel-dialog-title" className="font-serif font-bold text-lg text-[#1F3442] dark:text-[#F7F5F0]">
-                Confirm Admin Cancellation
+                {canManageMoney ? 'Confirm Admin Cancellation' : 'Cancel Walk-in Booking'}
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                Cancelling releases room inventory immediately. Admin cancellations entitle 100% full refund of eligible captured payments.
+                {canManageMoney
+                  ? 'Cancelling releases room inventory immediately. Admin cancellations entitle 100% full refund of eligible captured payments.'
+                  : "Cancelling releases the rooms immediately. Any refund follows the lodge's cancellation policy and is paid out by an administrator."}
               </p>
             </div>
 
@@ -859,9 +978,14 @@ export default function AdminBookingDetailsPage() {
               </Alert>
             ) : preview ? (
               <div className="space-y-2.5 bg-[#F7F5F0]/80 dark:bg-[#243640]/80 p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] text-xs">
+                {!preview.isCancellable && preview.reason && (
+                  <p className="font-semibold text-rose-700 dark:text-rose-400">{preview.reason}</p>
+                )}
                 <div className="flex items-center justify-between">
                   <span className="text-[#38444B] dark:text-[#CDD5D8] font-medium">Refund Entitlement:</span>
-                  <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">100% Full Refund</span>
+                  <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
+                    {canManageMoney ? '100% Full Refund' : `${preview.refundPercentage ?? 0}% (lodge policy)`}
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-[#38444B] dark:text-[#CDD5D8] font-medium">Eligible Refund Amount:</span>
@@ -870,10 +994,18 @@ export default function AdminBookingDetailsPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic border-t border-[#DCD7CF]/50 dark:border-[#40515A]/50 pt-2">
-                  Admin cancellations bypass customer policy cutoffs. The full refund can be initiated explicitly from the admin portal after cancellation.
+                  {canManageMoney
+                    ? 'Admin cancellations bypass customer policy cutoffs. The full refund can be initiated explicitly from the admin portal after cancellation.'
+                    : preview.policyMessage}
                 </p>
               </div>
             ) : null}
+
+            {cancelMutation.isError && (
+              <Alert variant="danger">
+                {cancelMutation.error?.response?.data?.message || 'Cancellation failed.'}
+              </Alert>
+            )}
 
             <form onSubmit={handleConfirmCancel} className="space-y-4">
               <div className="space-y-1">
@@ -904,7 +1036,7 @@ export default function AdminBookingDetailsPage() {
                 <Button
                   type="submit"
                   variant="primary"
-                  disabled={cancelMutation.isPending}
+                  disabled={cancelMutation.isPending || (preview && preview.isCancellable === false)}
                   className="text-xs py-2 px-4 bg-rose-700 hover:bg-rose-800 text-white font-semibold"
                 >
                   {cancelMutation.isPending ? 'Cancelling...' : 'Confirm Cancellation'}
@@ -912,6 +1044,79 @@ export default function AdminBookingDetailsPage() {
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Record Desk Payment Modal (pay-later walk-ins) */}
+      {showPaymentModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="desk-payment-title"
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              deskPaymentMutation.mutate({
+                method: deskPayment.method,
+                amount: booking.totalAmount,
+                referenceNumber: deskPayment.reference.trim() || null,
+              });
+            }}
+            className="bg-white dark:bg-[#1B2A32] rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] text-xs"
+          >
+            <div className="space-y-1.5 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-3">
+              <h3 id="desk-payment-title" className="font-serif font-bold text-lg">Record Desk Payment</h3>
+              <p className="text-[#38444B] dark:text-[#CDD5D8]">
+                Collect the full amount of{' '}
+                <strong className="text-[#1F3442] dark:text-[#F7F5F0]">₹{booking.totalAmount?.toLocaleString('en-IN')}</strong> from{' '}
+                {booking.contactName || 'the guest'}, then record it here.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="desk-payment-method" className="block font-semibold">Payment method</label>
+              <select
+                id="desk-payment-method"
+                value={deskPayment.method}
+                onChange={(e) => setDeskPayment((d) => ({ ...d, method: e.target.value }))}
+                className="w-full p-2.5 border border-[#DCD7CF] dark:border-[#40515A] rounded-lg bg-white dark:bg-[#243640]"
+              >
+                {DESK_PAYMENT_METHODS.map((m) => (
+                  <option key={m.value} value={m.value}>{m.label}</option>
+                ))}
+              </select>
+            </div>
+            {deskPayment.method !== 'CASH' && (
+              <div className="space-y-1.5">
+                <label htmlFor="desk-payment-ref" className="block font-semibold">Transaction / reference no.</label>
+                <input
+                  id="desk-payment-ref"
+                  type="text"
+                  value={deskPayment.reference}
+                  onChange={(e) => setDeskPayment((d) => ({ ...d, reference: e.target.value }))}
+                  maxLength={100}
+                  required
+                  className="w-full p-2.5 border border-[#DCD7CF] dark:border-[#40515A] rounded-lg bg-white dark:bg-[#243640]"
+                />
+              </div>
+            )}
+            {deskPaymentMutation.isError && (
+              <Alert variant="danger">
+                {deskPaymentMutation.error?.response?.data?.errors?.map((e) => e.message).join(' · ') ||
+                  deskPaymentMutation.error?.response?.data?.message ||
+                  'Could not record the payment.'}
+              </Alert>
+            )}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <Button type="button" variant="outline" onClick={() => setShowPaymentModal(false)}>
+                Close
+              </Button>
+              <Button type="submit" variant="primary" isLoading={deskPaymentMutation.isPending}>
+                Record ₹{booking.totalAmount?.toLocaleString('en-IN')}
+              </Button>
+            </div>
+          </form>
         </div>
       )}
 
@@ -927,7 +1132,7 @@ export default function AdminBookingDetailsPage() {
             {/* Modal Heading & Description with full contrast */}
             <div className="space-y-1.5 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-3">
               <h3 id="refund-dialog-title" className="font-serif font-bold text-lg text-[#1F3442] dark:text-[#F7F5F0]">
-                Process Admin Refund
+                {isOfflinePayment ? 'Record Refund Paid to Guest' : 'Process Admin Refund'}
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
                 Process refund for this booking. Refund amounts follow the established cancellation policy.
@@ -1028,7 +1233,11 @@ export default function AdminBookingDetailsPage() {
                   disabled={refundMutation.isPending || maxRefundable <= 0}
                   className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] font-semibold"
                 >
-                  {refundMutation.isPending ? 'Initiating Full Refund...' : 'Initiate Full Refund'}
+                  {refundMutation.isPending
+                    ? 'Saving...'
+                    : isOfflinePayment
+                    ? `I have paid back ₹${maxRefundable.toLocaleString('en-IN')}`
+                    : 'Initiate Full Refund'}
                 </Button>
               </div>
             </form>
