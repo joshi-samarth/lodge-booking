@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, KeyRound, Power, ShieldCheck, Pencil, Trash2 } from 'lucide-react';
+import { UserPlus, KeyRound, Power, ShieldCheck, Pencil, Trash2, Mail, Phone, Clock } from 'lucide-react';
 import { staffApi } from '../../api/staff.api.js';
 import PageHeader from '../../components/ui/PageHeader.jsx';
 import Card from '../../components/ui/Card.jsx';
@@ -9,6 +9,7 @@ import Input from '../../components/ui/Input.jsx';
 import Alert from '../../components/ui/Alert.jsx';
 import Skeleton from '../../components/ui/Skeleton.jsx';
 import Modal from '../../components/ui/Modal.jsx';
+import ConfirmModal from '../../components/ui/ConfirmModal.jsx';
 import { formatDateTime } from '../../utils/formatDateTime.js';
 
 const PASSWORD_HINT = 'At least 8 characters, with a letter and a number.';
@@ -22,6 +23,14 @@ function apiErrorMessage(err) {
 
 const EMPTY_FORM = { name: '', email: '', phone: '', password: '' };
 
+const initials = (name = '') =>
+  name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join('') || '?';
+
 /** Admin: create and manage receptionist (front desk) accounts. */
 export default function AdminStaffPage() {
   const queryClient = useQueryClient();
@@ -32,6 +41,8 @@ export default function AdminStaffPage() {
   const [newPassword, setNewPassword] = useState('');
   const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState({ name: '', phone: '' });
+  // { type: 'deactivate' | 'remove', member } — drives the in-app confirmation dialog
+  const [confirmAction, setConfirmAction] = useState(null);
 
   const staffQuery = useQuery({ queryKey: ['admin-staff'], queryFn: () => staffApi.listStaff() });
   const staff = staffQuery.data?.data || [];
@@ -56,9 +67,13 @@ export default function AdminStaffPage() {
           ? `${res.data.name} has been reactivated.`
           : `${res.data.name} has been deactivated and signed out of all devices.`,
       });
+      setConfirmAction(null);
       refresh();
     },
-    onError: (err) => setFeedback({ type: 'danger', message: apiErrorMessage(err) }),
+    onError: (err) => {
+      setConfirmAction(null);
+      setFeedback({ type: 'danger', message: apiErrorMessage(err) });
+    },
   });
 
   const resetMutation = useMutation({
@@ -83,10 +98,14 @@ export default function AdminStaffPage() {
     mutationFn: (id) => staffApi.deleteStaff(id),
     onSuccess: (res) => {
       setFeedback({ type: 'success', message: res.message });
+      setConfirmAction(null);
       refresh();
     },
     // 409 = has booking/payment history: the message tells the admin to deactivate instead
-    onError: (err) => setFeedback({ type: 'danger', message: apiErrorMessage(err) }),
+    onError: (err) => {
+      setConfirmAction(null);
+      setFeedback({ type: 'danger', message: apiErrorMessage(err) });
+    },
   });
 
   const handleCreate = (e) => {
@@ -115,7 +134,7 @@ export default function AdminStaffPage() {
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
         <Card
           className="lg:col-span-1"
           header={<span className="flex items-center gap-2"><UserPlus className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Add receptionist</span>}
@@ -151,28 +170,60 @@ export default function AdminStaffPage() {
           ) : staff.length === 0 ? (
             <p className="text-sm text-[#38444B] dark:text-[#CDD5D8]">No receptionist accounts yet.</p>
           ) : (
-            <ul className="-mx-2 divide-y divide-[#DCD7CF]/60 dark:divide-[#40515A]/60">
+            <ul className="space-y-3">
               {staff.map((m) => (
-                <li key={m.id} className="flex flex-col gap-2 px-2 py-3 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1 text-sm">
-                    <p className="flex items-center gap-2 font-semibold">
-                      <span className="truncate">{m.name}</span>
-                      <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                          m.isActive
-                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                            : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                        }`}
-                      >
-                        {m.isActive ? 'Active' : 'Deactivated'}
-                      </span>
-                    </p>
-                    <p className="truncate text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                      {m.email}
-                      {m.phone ? ` · ${m.phone}` : ''} · last sign-in: {m.lastLoginAt ? formatDateTime(m.lastLoginAt) : 'never'}
-                    </p>
+                <li
+                  key={m.id}
+                  className={`rounded-xl border p-4 transition-colors ${
+                    m.isActive
+                      ? 'border-[#DCD7CF] bg-white dark:border-[#40515A] dark:bg-[#1B2A32]'
+                      : 'border-dashed border-[#DCD7CF] bg-[#F7F5F0] dark:border-[#40515A] dark:bg-[#101A20]'
+                  }`}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                        m.isActive ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20]' : 'bg-[#DCD7CF] text-[#38444B]'
+                      }`}
+                    >
+                      {initials(m.name)}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="break-words text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{m.name}</p>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                            m.isActive
+                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${m.isActive ? 'bg-emerald-600' : 'bg-rose-600'}`} />
+                          {m.isActive ? 'Active' : 'Deactivated'}
+                        </span>
+                      </div>
+                      <dl className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-[#38444B] sm:grid-cols-2 dark:text-[#CDD5D8]">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <dt className="sr-only">Email</dt>
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <dd className="break-all">{m.email}</dd>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <dt className="sr-only">Phone</dt>
+                          <Phone className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <dd>{m.phone || 'No phone'}</dd>
+                        </div>
+                        <div className="flex items-center gap-1.5 sm:col-span-2">
+                          <dt className="sr-only">Last sign-in</dt>
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <dd>Last sign-in: {m.lastLoginAt ? formatDateTime(m.lastLoginAt) : 'never'}</dd>
+                        </div>
+                      </dl>
+                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap gap-2">
+
+                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[#DCD7CF]/70 pt-3 dark:border-[#40515A]/70">
                     <Button
                       variant="outline"
                       className="gap-1.5"
@@ -195,26 +246,30 @@ export default function AdminStaffPage() {
                     >
                       <KeyRound className="h-3.5 w-3.5" aria-hidden="true" /> Reset password
                     </Button>
+                    <span className="hidden flex-1 sm:block" />
+                    {m.isActive ? (
+                      <Button
+                        variant="outline"
+                        className="gap-1.5 border-amber-300 text-amber-800 hover:border-amber-500 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-300 dark:hover:bg-amber-950/40"
+                        onClick={() => setConfirmAction({ type: 'deactivate', member: m })}
+                      >
+                        <Power className="h-3.5 w-3.5" aria-hidden="true" /> Deactivate
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        className="gap-1.5"
+                        isLoading={toggleMutation.isPending && toggleMutation.variables?.id === m.id}
+                        onClick={() => toggleMutation.mutate({ id: m.id, isActive: true })}
+                      >
+                        <Power className="h-3.5 w-3.5" aria-hidden="true" /> Reactivate
+                      </Button>
+                    )}
                     <Button
-                      variant={m.isActive ? 'danger' : 'secondary'}
-                      className="gap-1.5"
-                      disabled={toggleMutation.isPending}
-                      onClick={() => {
-                        if (m.isActive && !window.confirm(`Deactivate ${m.name}? They will be signed out immediately.`)) return;
-                        toggleMutation.mutate({ id: m.id, isActive: !m.isActive });
-                      }}
-                    >
-                      <Power className="h-3.5 w-3.5" aria-hidden="true" /> {m.isActive ? 'Deactivate' : 'Reactivate'}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      className="gap-1.5 text-rose-700 dark:text-rose-400"
-                      disabled={deleteMutation.isPending}
+                      variant="outline"
+                      className="gap-1.5 border-rose-200 text-rose-700 hover:border-rose-500 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40"
                       title="Permanently delete (only for accounts that never handled a booking or payment)"
-                      onClick={() => {
-                        if (!window.confirm(`Permanently remove ${m.name}'s account? This cannot be undone.`)) return;
-                        deleteMutation.mutate(m.id);
-                      }}
+                      onClick={() => setConfirmAction({ type: 'remove', member: m })}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
                     </Button>
@@ -225,6 +280,31 @@ export default function AdminStaffPage() {
           )}
         </Card>
       </div>
+
+      <ConfirmModal
+        isOpen={Boolean(confirmAction)}
+        onClose={() => {
+          if (!toggleMutation.isPending && !deleteMutation.isPending) setConfirmAction(null);
+        }}
+        title={
+          confirmAction?.type === 'remove'
+            ? `Remove ${confirmAction?.member.name}?`
+            : `Deactivate ${confirmAction?.member.name}?`
+        }
+        message={
+          confirmAction?.type === 'remove'
+            ? 'The account is deleted permanently and cannot be restored. This only works for staff who never handled a booking or payment; otherwise you will be asked to deactivate instead.'
+            : 'They will be signed out on all devices straight away and will not be able to sign in. Their name stays on the bookings and payments they handled. You can reactivate the account at any time.'
+        }
+        confirmText={confirmAction?.type === 'remove' ? 'Remove permanently' : 'Deactivate'}
+        cancelText="Keep account"
+        isLoading={toggleMutation.isPending || deleteMutation.isPending}
+        onConfirm={() => {
+          if (!confirmAction) return;
+          if (confirmAction.type === 'remove') deleteMutation.mutate(confirmAction.member.id);
+          else toggleMutation.mutate({ id: confirmAction.member.id, isActive: false });
+        }}
+      />
 
       <Modal isOpen={Boolean(editTarget)} onClose={() => setEditTarget(null)} title={`Edit ${editTarget?.name || ''}`} maxWidth="max-w-md">
         <form
