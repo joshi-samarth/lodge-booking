@@ -1324,11 +1324,14 @@ export class BookingService {
       subtotal: Number(booking.subtotal),
       discountAmount: Number(booking.discountAmount || 0),
       totalAmount: Number(booking.totalAmount),
+      // PAID or PAY_AT_DESK (pay-later walk-in): the PDF must never claim an unpaid booking was paid
+      paymentState: derivePaymentState(booking, successfulPayment),
+      paymentMethod: successfulPayment ? successfulPayment.method : null,
+      paidAt: successfulPayment?.capturedAt || null,
+      source: booking.source,
+      // Gateway payment id for online payments, the UPI / card slip / bank reference for desk payments
       paymentReference: successfulPayment
-        ? successfulPayment.providerPaymentId ||
-          [successfulPayment.method, successfulPayment.referenceNumber].filter(Boolean).join(" ")
-        : booking.source === "WALK_IN"
-        ? "Pay at front desk"
+        ? successfulPayment.providerPaymentId || successfulPayment.referenceNumber || ""
         : "",
       rooms: booking.bookingRooms.map((br) => ({
         roomNumber: br.room.roomNumber,
