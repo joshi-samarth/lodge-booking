@@ -1453,7 +1453,8 @@ export class BookingService {
             room: { select: { id: true, lodgeId: true } },
           },
         },
-        payments: { where: { status: "SUCCESS" }, take: 1, include: { refunds: true } },
+        // Same ordering as the re-check under the lock below, so both reads pick the same payment
+        payments: { where: { status: "SUCCESS" }, orderBy: { createdAt: "asc" }, take: 1, include: { refunds: true } },
       },
     });
 
@@ -1602,6 +1603,37 @@ export class BookingService {
 
         if (txBooking.stayStatus && txBooking.stayStatus !== "NOT_CHECKED_IN") {
           throw new AppError(`Cannot cancel booking with stay status ${txBooking.stayStatus}`, 400);
+        }
+
+        // The refund decision above was made from a read taken BEFORE these locks. If a payment confirmed the
+        // booking in the meantime (Razorpay webhook / verify racing this cancel), that decision ("unpaid hold,
+        // nothing to refund") is stale: cancelling now would keep the guest's money with no refund record.
+        // Re-check under the lock and make the caller look at the (new) cancellation terms again.
+        const txCapturedPayment = await tx.payment.findFirst({
+          where: { bookingId, status: "SUCCESS" },
+          orderBy: { createdAt: "asc" },
+          select: { id: true },
+        });
+        if (
+          txBooking.status !== existingBooking.status ||
+          (txCapturedPayment?.id || null) !== (payment?.id || null)
+        ) {
+          logger.warn(
+            {
+              event: "booking.cancel.state_changed",
+              bookingId,
+              statusBefore: existingBooking.status,
+              statusNow: txBooking.status,
+              paymentBefore: payment?.id || null,
+              paymentNow: txCapturedPayment?.id || null,
+            },
+            "Booking changed while it was being cancelled; cancellation aborted so the refund can be re-evaluated"
+          );
+          throw new AppError(
+            "This booking was just updated (for example, its payment was confirmed). Please review the cancellation terms and try again.",
+            409,
+            "BOOKING_STATE_CHANGED"
+          );
         }
 
         const cancellationReasonText = reason

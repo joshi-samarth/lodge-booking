@@ -429,15 +429,39 @@ export class AuthService {
           throw new AppError("Account is already linked to a different Google account", 400);
         }
 
-        // Safe Account Linking: Link googleId to existing user (preserving password, role, etc.)
-        user = await prisma.user.update({
-          where: { id: existingEmailUser.id },
-          data: {
-            googleId: googleSub,
-            emailVerified: true,
-            profileImage: existingEmailUser.profileImage || payload.picture || null,
-          },
+        // Safe Account Linking: link googleId to the existing user (role, bookings, etc. are kept).
+        // The password is kept only if the owner had already proven the address. An UNVERIFIED account may
+        // have been pre-registered by someone else with the victim's email ("pre-account hijacking"): Google
+        // now proves who owns the inbox, so that unproven password and any sessions are discarded.
+        const wasUnverified = !existingEmailUser.emailVerified;
+        user = await prisma.$transaction(async (tx) => {
+          if (wasUnverified) {
+            await tx.session.updateMany({
+              where: { userId: existingEmailUser.id, revokedAt: null },
+              data: { revokedAt: new Date() },
+            });
+            await tx.otpVerification.updateMany({
+              where: { userId: existingEmailUser.id, usedAt: null },
+              data: { expiresAt: new Date() },
+            });
+          }
+          return tx.user.update({
+            where: { id: existingEmailUser.id },
+            data: {
+              googleId: googleSub,
+              emailVerified: true,
+              profileImage: existingEmailUser.profileImage || payload.picture || null,
+              ...(wasUnverified ? { passwordHash: null, authProvider: "GOOGLE" } : {}),
+            },
+          });
         });
+
+        if (wasUnverified && existingEmailUser.passwordHash) {
+          logger.warn(
+            { event: "auth.google.unverified_password_discarded", userId: existingEmailUser.id, email: maskEmail(normalizedEmail) },
+            "Google sign-in linked to an unverified account; its unproven password was removed."
+          );
+        }
       } else {
         // Create new Google User
         user = await prisma.user.create({

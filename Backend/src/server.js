@@ -4,6 +4,7 @@ import { config, validateConfig } from "./config/index.js";
 import { emailService } from "./services/email.service.js";
 import { holdExpirationWorker } from "./services/holdExpirationWorker.js";
 import { notificationWorker } from "./services/notificationWorker.js";
+import { notificationOutboxService } from "./services/notificationOutbox.service.js";
 import { logger } from "./utils/logger.js";
 
 const PORT = config.port;
@@ -23,6 +24,13 @@ async function startServer() {
 
     // Start background notification outbox worker
     notificationWorker.start();
+
+    // In worker-less mode, recover any due/interrupted notifications once on startup
+    if (!notificationWorker.isRunning) {
+      setTimeout(() => {
+        notificationOutboxService.recoverStaleDirectDispatches().catch(() => {});
+      }, 2000).unref?.();
+    }
 
     app.listen(PORT, "0.0.0.0", () => {
       logger.info({ port: PORT, env: config.nodeEnv }, `Server is running on http://0.0.0.0:${PORT}`);

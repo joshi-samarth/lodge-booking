@@ -82,22 +82,9 @@ export class NotificationOutboxService {
         `Notification outbox event ${eventType} enqueued for ${recipientEmail}`
       );
 
-      // If background polling worker is disabled, dispatch immediately in background without polling
+      // If the background polling worker is disabled, send directly in the background
       if (!notificationWorker.isRunning) {
-        setImmediate(async () => {
-          try {
-            await notificationWorker.processSingleRecord(record);
-          } catch (dispatchErr) {
-            logger.error(
-              {
-                event: "notification.direct_dispatch_failed",
-                notificationId: record.id,
-                errorMessage: dispatchErr.message,
-              },
-              `Direct notification dispatch failed: ${dispatchErr.message}`
-            );
-          }
-        });
+        this.scheduleDirectDispatch(record, { inTransaction: Boolean(tx) });
       }
 
       return record;
@@ -113,6 +100,137 @@ export class NotificationOutboxService {
         `Failed to enqueue notification event ${eventType}`
       );
       throw error;
+    }
+  }
+
+  /**
+   * Direct (worker-less) delivery of one outbox record.
+   *
+   * - Only records that are due now. A scheduled one (ARRIVAL_REMINDER, nextAttemptAt in the future) used to be sent
+   *   at once; it is now left PENDING for the polling worker, which must be enabled for reminders to go out.
+   * - When enqueued inside a transaction the row is not visible to other connections until the caller commits.
+   *   Reading it straight away found nothing, so the e-mail was silently dropped. The record is now re-read with a
+   *   short backoff until the commit is visible; if it never appears the transaction rolled back and nothing is sent.
+   *
+   * @param {Object} record - the enqueued outbox row (as seen by the enqueuing connection)
+   * @param {{ inTransaction?: boolean }} [options]
+   */
+  scheduleDirectDispatch(record, { inTransaction = false } = {}) {
+    const dueAt = record.nextAttemptAt ? new Date(record.nextAttemptAt) : new Date();
+    if (dueAt.getTime() > Date.now()) {
+      logger.info(
+        { event: "notification.direct_dispatch_deferred", notificationId: record.id, eventType: record.eventType, nextAttemptAt: dueAt.toISOString() },
+        `Notification ${record.eventType} is scheduled for later; it stays queued for the notification worker`
+      );
+      return;
+    }
+
+    const visibilityDelaysMs = inTransaction ? [50, 200, 500, 1000, 2000, 4000, 8000] : [0];
+
+    const attemptDispatch = async (attempt) => {
+      let claimedHere = false;
+      try {
+        const committed = await prisma.notificationOutbox.findUnique({ where: { id: record.id } });
+        if (!committed) {
+          if (attempt + 1 < visibilityDelaysMs.length) {
+            setTimeout(() => attemptDispatch(attempt + 1), visibilityDelaysMs[attempt + 1]).unref?.();
+            return;
+          }
+          logger.info(
+            { event: "notification.direct_dispatch_not_committed", notificationId: record.id, eventType: record.eventType },
+            `Notification ${record.eventType} was never committed (transaction rolled back); nothing sent`
+          );
+          return;
+        }
+        if (committed.status !== "PENDING") return; // already handled elsewhere
+
+        // Claim it so a worker started meanwhile (or a duplicate dispatch) cannot send it a second time
+        const claimed = await prisma.notificationOutbox.updateMany({
+          where: { id: committed.id, status: "PENDING" },
+          data: { status: "PROCESSING", lockedUntil: new Date(Date.now() + 60000) },
+        });
+        if (claimed.count === 0) return;
+        claimedHere = true;
+
+        await notificationWorker.processSingleRecord(committed);
+      } catch (dispatchErr) {
+        if (claimedHere) {
+          await prisma.notificationOutbox
+            .updateMany({
+              where: { id: record.id, status: "PROCESSING" },
+              data: {
+                status: "FAILED",
+                lockedUntil: null,
+                lastError: dispatchErr.message || "Direct dispatch error",
+              },
+            })
+            .catch(() => {});
+        }
+        logger.error(
+          {
+            event: "notification.direct_dispatch_failed",
+            notificationId: record.id,
+            errorMessage: dispatchErr.message,
+          },
+          `Direct notification dispatch failed: ${dispatchErr.message}`
+        );
+      }
+    };
+
+    setTimeout(() => attemptDispatch(0), visibilityDelaysMs[0]).unref?.();
+  }
+
+  /**
+   * One-shot startup recovery for worker-less mode: dispatches any due PENDING/FAILED
+   * or expired-lease PROCESSING notifications that were interrupted by a restart.
+   */
+  async recoverStaleDirectDispatches(limit = 10) {
+    if (notificationWorker.isRunning) return { recovered: 0 };
+
+    const now = new Date();
+    const maxAttempts = Number(process.env.NOTIFICATION_MAX_ATTEMPTS) || 5;
+
+    try {
+      const stale = await prisma.notificationOutbox.findMany({
+        where: {
+          status: { in: ["PENDING", "FAILED", "PROCESSING"] },
+          nextAttemptAt: { lte: now },
+          attemptCount: { lt: maxAttempts },
+          OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }],
+          NOT: { status: "FAILED", lastError: { startsWith: "Skipped:" } },
+        },
+        take: limit,
+        orderBy: { nextAttemptAt: "asc" },
+      });
+
+      if (stale.length === 0) return { recovered: 0 };
+
+      logger.info(
+        { event: "notification.startup_recovery_started", count: stale.length },
+        `Recovering ${stale.length} pending/interrupted notification(s) on startup.`
+      );
+
+      for (const rec of stale) {
+        const claimed = await prisma.notificationOutbox.updateMany({
+          where: {
+            id: rec.id,
+            status: { in: ["PENDING", "FAILED", "PROCESSING"] },
+            OR: [{ lockedUntil: null }, { lockedUntil: { lt: now } }],
+          },
+          data: { status: "PROCESSING", lockedUntil: new Date(Date.now() + 60000) },
+        });
+        if (claimed.count > 0) {
+          await notificationWorker.processSingleRecord(rec, maxAttempts);
+        }
+      }
+
+      return { recovered: stale.length };
+    } catch (err) {
+      logger.warn(
+        { event: "notification.startup_recovery_failed", errorMessage: err.message },
+        `Startup notification recovery failed: ${err.message}`
+      );
+      return { recovered: 0, error: err.message };
     }
   }
 

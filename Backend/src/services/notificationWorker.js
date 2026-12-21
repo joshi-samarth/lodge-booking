@@ -208,6 +208,9 @@ export class NotificationWorker {
               { lockedUntil: null },
               { lockedUntil: { lt: now } }, // Recover stale leases from crashed workers
             ],
+            // A skipped (ineligible) notification is final. Rows skipped by older builds kept attemptCount 0 and
+            // an old nextAttemptAt, so they were re-claimed on every tick and starved the queue.
+            NOT: { status: "FAILED", lastError: { startsWith: "Skipped:" } },
           },
           take: batchSize,
           orderBy: { nextAttemptAt: "asc" },
@@ -267,20 +270,20 @@ export class NotificationWorker {
   /**
    * Processes an individual outbox record.
    */
-  async processSingleRecord(record, maxAttempts) {
+  async processSingleRecord(record, maxAttempts = config.notification?.maxAttempts || 5) {
     const now = new Date();
 
-    // Never send the same notification twice: the caller's copy may be stale (e.g. a duplicate enqueue), so re-read it
-    const current = await prisma.notificationOutbox.findUnique({ where: { id: record.id }, select: { status: true } });
-    if (!current || current.status === "SENT") {
-      logger.info(
-        { event: "notification_worker.already_sent", notificationId: record.id, eventType: record.eventType },
-        `Skipped notification ${record.id}: already sent`
-      );
-      return;
-    }
-
     try {
+      // Never send the same notification twice: the caller's copy may be stale (e.g. a duplicate enqueue), so re-read it
+      const current = await prisma.notificationOutbox.findUnique({ where: { id: record.id }, select: { status: true } });
+      if (!current || current.status === "SENT") {
+        logger.info(
+          { event: "notification_worker.already_sent", notificationId: record.id, eventType: record.eventType },
+          `Skipped notification ${record.id}: already sent`
+        );
+        return;
+      }
+
       // Re-validate eligibility before sending email
       const isEligible = await this.validateEligibility(record);
 
@@ -295,12 +298,14 @@ export class NotificationWorker {
           `Skipped notification ${record.id}: ${isEligible.reason}`
         );
 
+        // Final: attempts are exhausted so the record is never claimed again (it used to be re-claimed forever)
         await prisma.notificationOutbox.update({
           where: { id: record.id },
           data: {
             status: "FAILED",
             sentAt: null,
             lockedUntil: null,
+            attemptCount: Math.max(record.attemptCount || 0, maxAttempts, record.maxAttempts || 0),
             lastError: `Skipped: ${isEligible.reason}`,
           },
         });
@@ -436,7 +441,8 @@ export class NotificationWorker {
         where: { id: record.id },
         data: {
           status: "FAILED",
-          attemptCount: nextAttemptCount,
+          // A permanent failure (e.g. invalid recipient) exhausts the attempts so it is not retried on the next tick
+          attemptCount: isPermanentFailure ? Math.max(nextAttemptCount, maxAttempts) : nextAttemptCount,
           nextAttemptAt: isPermanentFailure ? now : nextAttemptAt,
           lockedUntil: null,
           lastError: error.message || "Email send failure",
