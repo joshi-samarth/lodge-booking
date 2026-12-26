@@ -35,11 +35,11 @@ export default function RoomPerformanceTable({ report, isLoading, currentView })
         </div>
         <div className="bg-white dark:bg-[#1B2A32] p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">Occupied Nights</p>
-          <p className="text-lg font-bold text-[#1EAA64] mt-1">{summary.occupiedRoomNights ?? 0}</p>
+          <p className="text-lg font-bold text-positive mt-1">{summary.occupiedRoomNights ?? 0}</p>
         </div>
         <div className="bg-white dark:bg-[#1B2A32] p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">Occupancy Rate</p>
-          <p className="text-lg font-bold text-[#1EAA64] mt-1">
+          <p className="text-lg font-bold text-positive mt-1">
             {formatPercent(summary.occupancyPercentage)}
           </p>
         </div>
@@ -51,7 +51,7 @@ export default function RoomPerformanceTable({ report, isLoading, currentView })
         </div>
         <div className="bg-white dark:bg-[#1B2A32] p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">Allocated Revenue</p>
-          <p className="text-lg font-bold text-[#B77952] dark:text-[#D79B72] mt-1">
+          <p className="text-lg font-bold text-accent mt-1">
             {formatCurrencyINR(summary.totalAllocatedRevenue, true)}
           </p>
         </div>
@@ -98,8 +98,8 @@ export default function RoomPerformanceTable({ report, isLoading, currentView })
                       <td className="py-3 px-4 text-right text-[#38444B] dark:text-[#CDD5D8]">{rt.physicalRoomCount}</td>
                       <td className="py-3 px-4 text-right text-[#1F3442] dark:text-[#F7F5F0]">{rt.sellableRoomNights}</td>
                       <td className="py-3 px-4 text-right text-[#38444B] dark:text-[#CDD5D8]">{rt.maintenanceBlockedRoomNights}</td>
-                      <td className="py-3 px-4 text-right font-medium text-[#1EAA64]">{rt.occupiedRoomNights}</td>
-                      <td className="py-3 px-4 text-right font-semibold text-[#1EAA64]">
+                      <td className="py-3 px-4 text-right font-medium text-positive">{rt.occupiedRoomNights}</td>
+                      <td className="py-3 px-4 text-right font-semibold text-positive">
                         {formatPercent(rt.occupancyPercentage)}
                       </td>
                       <td className="py-3 px-4 text-right font-medium text-[#1F3442] dark:text-[#F7F5F0]">
@@ -156,15 +156,15 @@ export default function RoomPerformanceTable({ report, isLoading, currentView })
                   rooms.map((r) => (
                     <tr key={r.roomId} className="hover:bg-[#F0EBE4]/50 dark:hover:bg-[#243640]/50 transition-colors">
                       <td className="py-3 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">
-                        <span className="font-semibold text-[#B77952] dark:text-[#D79B72]">#{r.roomNumber}</span>
+                        <span className="font-semibold text-accent">#{r.roomNumber}</span>
                         {r.roomName && <span className="ml-1 text-[#38444B] dark:text-[#CDD5D8]">({r.roomName})</span>}
                       </td>
                       <td className="py-3 px-4 text-[#38444B] dark:text-[#CDD5D8]">{r.roomTypeName}</td>
                       <td className="py-3 px-4 text-right text-[#38444B] dark:text-[#CDD5D8]">{formatCurrencyINR(r.pricePerNight)}</td>
                       <td className="py-3 px-4 text-right text-[#1F3442] dark:text-[#F7F5F0]">{r.sellableRoomNights}</td>
                       <td className="py-3 px-4 text-right text-[#38444B] dark:text-[#CDD5D8]">{r.maintenanceBlockedRoomNights}</td>
-                      <td className="py-3 px-4 text-right font-medium text-[#1EAA64]">{r.occupiedRoomNights}</td>
-                      <td className="py-3 px-4 text-right font-semibold text-[#1EAA64]">
+                      <td className="py-3 px-4 text-right font-medium text-positive">{r.occupiedRoomNights}</td>
+                      <td className="py-3 px-4 text-right font-semibold text-positive">
                         {formatPercent(r.occupancyPercentage)}
                       </td>
                       <td className="py-3 px-4 text-right font-medium text-[#1F3442] dark:text-[#F7F5F0]">

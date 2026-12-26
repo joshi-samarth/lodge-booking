@@ -86,7 +86,7 @@ export default function ResetPasswordPage() {
             <div className="text-center text-xs sm:text-sm">
               <Link
                 to="/forgot-password"
-                className="font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
+                className="font-semibold text-accent hover:underline"
               >
                 Request a new reset code
               </Link>
@@ -145,7 +145,7 @@ export default function ResetPasswordPage() {
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
-            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
+            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-accent dark:hover:text-[#D79B72] transition"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -173,10 +173,10 @@ export default function ResetPasswordPage() {
       </form>
 
       <div className="pt-4 border-t border-[#DCD7CF] dark:border-[#40515A] flex justify-between text-xs sm:text-sm">
-        <Link to="/forgot-password" className="text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72]">
+        <Link to="/forgot-password" className="text-[#38444B] dark:text-[#CDD5D8] hover:text-accent dark:hover:text-[#D79B72]">
           Request new code
         </Link>
-        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline">
+        <Link to="/login" className="font-semibold text-[#1F3442] dark:text-accent hover:underline">
           Back to Sign In
         </Link>
       </div>

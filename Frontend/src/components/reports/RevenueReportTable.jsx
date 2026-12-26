@@ -37,7 +37,7 @@ export default function RevenueReportTable({ report, isLoading }) {
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">
             Net Cash Movement:
           </span>
-          <p className="text-sm font-bold text-[#1EAA64]">
+          <p className="text-sm font-bold text-positive">
             {formatCurrencyINR(totals.netCollectedAmount, true)}
           </p>
         </div>
@@ -73,7 +73,7 @@ export default function RevenueReportTable({ report, isLoading }) {
                   <td className="py-3 px-4 text-right text-red-600 dark:text-red-400 font-medium">
                     {row.refundedAmount > 0 ? `-${formatCurrencyINR(row.refundedAmount, true)}` : '₹0.00'}
                   </td>
-                  <td className={`py-3 px-4 text-right font-semibold ${row.netCollectedAmount >= 0 ? 'text-[#1EAA64]' : 'text-red-600 dark:text-red-400'}`}>
+                  <td className={`py-3 px-4 text-right font-semibold ${row.netCollectedAmount >= 0 ? 'text-positive' : 'text-red-600 dark:text-red-400'}`}>
                     {formatCurrencyINR(row.netCollectedAmount, true)}
                   </td>
                   <td className="py-3 px-4 text-right text-[#38444B] dark:text-[#CDD5D8]">{row.capturedPaymentsCount}</td>
@@ -94,7 +94,7 @@ export default function RevenueReportTable({ report, isLoading }) {
                 <td className="py-3.5 px-4 text-right text-red-600 dark:text-red-400">
                   {totals.refundedAmount > 0 ? `-${formatCurrencyINR(totals.refundedAmount, true)}` : '₹0.00'}
                 </td>
-                <td className={`py-3.5 px-4 text-right ${totals.netCollectedAmount >= 0 ? 'text-[#1EAA64]' : 'text-red-600 dark:text-red-400'}`}>
+                <td className={`py-3.5 px-4 text-right ${totals.netCollectedAmount >= 0 ? 'text-positive' : 'text-red-600 dark:text-red-400'}`}>
                   {formatCurrencyINR(totals.netCollectedAmount, true)}
                 </td>
                 <td className="py-3.5 px-4 text-right text-[#1F3442] dark:text-[#F7F5F0]">{totals.capturedPaymentsCount}</td>

@@ -158,7 +158,7 @@ export default function AdminLodgePage() {
             to="/admin/lodge/images"
             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#DCD7CF] bg-white px-4 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:bg-[#1B2A32] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
           >
-            <Camera className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Lodge photos
+            <Camera className="h-4 w-4 text-accent" aria-hidden="true" /> Lodge photos
           </Link>
         )}
       </div>
@@ -240,7 +240,7 @@ export default function AdminLodgePage() {
                   href={primaryLodge.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[#B77952] hover:underline dark:text-[#D79B72]"
+                  className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-accent hover:underline dark:text-accent"
                 >
                   <ExternalLink className="h-4 w-4" aria-hidden="true" /> Open saved location
                 </a>
@@ -296,7 +296,7 @@ export default function AdminLodgePage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-8 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#B77952] dark:text-[#101A20] sm:w-auto"
+            className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-8 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-primary dark:text-[#101A20] sm:w-auto"
           >
             {saving ? 'Saving...' : primaryLodge ? 'Save lodge profile' : 'Create lodge'}
           </button>
@@ -324,7 +324,7 @@ export default function AdminLodgePage() {
               type="button"
               onClick={handleSaveAmenities}
               disabled={isLodgeAmenitiesLoading || saveAmenitiesMutation.isPending}
-              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-6 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#B77952] dark:text-[#101A20] sm:w-auto"
+              className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-6 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-primary dark:text-[#101A20] sm:w-auto"
             >
               {saveAmenitiesMutation.isPending ? 'Saving...' : 'Save amenities'}
             </button>

@@ -63,7 +63,7 @@ export default function ReportTabs({ activeTab, onTabChange }) {
             >
               <Icon
                 className={`w-4 h-4 transition-colors ${
-                  isActive ? 'text-[#B77952]' : 'text-[#38444B] dark:text-[#CDD5D8] group-hover:text-[#1F3442] dark:group-hover:text-[#F7F5F0]'
+                  isActive ? 'text-accent' : 'text-[#38444B] dark:text-[#CDD5D8] group-hover:text-[#1F3442] dark:group-hover:text-[#F7F5F0]'
                 }`}
                 aria-hidden="true"
               />

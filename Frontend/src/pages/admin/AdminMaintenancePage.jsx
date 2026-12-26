@@ -257,8 +257,8 @@ export default function AdminMaintenancePage() {
         </Card>
       ) : sortedBlocks.length === 0 ? (
         <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center mx-auto border border-[#DCD7CF] dark:border-[#40515A]">
-            <Wrench className="w-6 h-6 text-[#B77952]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center mx-auto border border-[#DCD7CF] dark:border-[#40515A]">
+            <Wrench className="w-6 h-6 text-accent" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Maintenance Blocks Scheduled</h3>
@@ -300,7 +300,7 @@ export default function AdminMaintenancePage() {
             />
           </div>
 
-          <p className="text-[11px] text-[#B77952] dark:text-[#D79B72] bg-[#B77952]/10 dark:bg-[#B77952]/20 p-2.5 rounded-xl border border-[#B77952]/30 dark:border-[#B77952]/40 font-medium">
+          <p className="text-[11px] text-accent bg-[#B77952]/10 dark:bg-[#B77952]/20 p-2.5 rounded-xl border border-[#B77952]/30 dark:border-[#B77952]/40 font-medium">
             Note: End Date is the check-out date (guests can check in on this day).
           </p>
 

@@ -306,7 +306,7 @@ export default function AdminBookingDetailsPage() {
               <BookingStatusBadge status={booking.status} />
               <BookingStatusBadge type="stay" status={booking.stayStatus || 'NOT_CHECKED_IN'} />
               {isWalkIn && (
-                <span className="rounded bg-[#B77952]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#B77952] dark:text-[#D79B72]">
+                <span className="rounded bg-[#B77952]/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-accent">
                   Walk-in
                 </span>
               )}
@@ -455,7 +455,7 @@ export default function AdminBookingDetailsPage() {
                 variant="primary"
                 onClick={() => checkOutMutation.mutate({})}
                 disabled={checkOutMutation.isPending}
-                className="text-xs py-1.5 px-3 bg-[#1F3442] hover:bg-[#1F3442]/90 dark:bg-[#B77952] dark:hover:bg-[#B77952]/90 dark:text-[#101A20] text-white inline-flex items-center gap-1.5"
+                className="text-xs py-1.5 px-3 bg-[#1F3442] hover:bg-[#1F3442]/90 dark:bg-primary dark:hover:bg-action-hover/90 dark:text-[#101A20] text-white inline-flex items-center gap-1.5"
               >
                 <DoorOpen className="w-3.5 h-3.5" /> {checkOutMutation.isPending ? 'Checking Out...' : 'Check Out Guest'}
               </Button>
@@ -719,8 +719,8 @@ export default function AdminBookingDetailsPage() {
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                         isAdminCancellation
-                          ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20]'
-                          : 'bg-[#B77952]/20 text-[#B77952] dark:bg-[#B77952]/30 dark:text-[#F7F5F0]'
+                          ? 'bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20]'
+                          : 'bg-[#B77952]/20 text-accent dark:bg-[#B77952]/30 dark:text-[#F7F5F0]'
                       }`}
                     >
                       Cancelled by {cancellationActor}
@@ -794,7 +794,7 @@ export default function AdminBookingDetailsPage() {
       {!canManageMoney && booking.refundStatus === 'AWAITING_PAYOUT' && (
         <Alert variant="warning">Awaiting manual payout. Ask an administrator to repay the guest and record the receipt.</Alert>
       )}
-            {/* Section 5: Admin Refund Execution & Refund History */}
+      {/* Section 5: Admin Refund Execution & Refund History */}
       <Card className="p-6 space-y-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-4">
           <div>
@@ -822,7 +822,7 @@ export default function AdminBookingDetailsPage() {
                   variant="primary"
                   onClick={() => handleOpenRefundModal()}
                   disabled={maxRefundable <= 0 || refundMutation.isPending}
-                  className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-primary dark:hover:bg-action-hover dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <DollarSign className="w-3.5 h-3.5" /> {isOfflinePayment ? 'Record manual payout' : needsApproval ? 'Approve and submit refund' : retryDispatch ? 'Retry existing refund' : 'Submit refund'}
                 </Button>
@@ -873,7 +873,7 @@ export default function AdminBookingDetailsPage() {
               type="button"
               variant="primary"
               onClick={() => handleOpenRefundModal()}
-              className="text-xs py-1 px-3 shrink-0 bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20]"
+              className="text-xs py-1 px-3 shrink-0 bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20]"
             >
               {isOfflinePayment ? 'Record payout' : 'Review refund'}
             </Button>
@@ -1262,7 +1262,7 @@ export default function AdminBookingDetailsPage() {
                   type="submit"
                   variant="primary"
                   disabled={refundMutation.isPending || maxRefundable <= 0}
-                  className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] font-semibold"
+                  className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-primary dark:hover:bg-action-hover dark:text-[#101A20] font-semibold"
                 >
                   {refundMutation.isPending
                     ? 'Saving...'

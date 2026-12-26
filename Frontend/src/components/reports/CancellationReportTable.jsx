@@ -45,7 +45,7 @@ export default function CancellationReportTable({ report, isLoading }) {
         </div>
         <div className="bg-white dark:bg-[#1B2A32] p-3.5 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">Completed Refunds</p>
-          <p className="text-lg font-bold text-[#1EAA64] mt-1">
+          <p className="text-lg font-bold text-positive mt-1">
             {formatCurrencyINR(summary.completedRefundAmount, true)}
           </p>
         </div>
@@ -130,7 +130,7 @@ export default function CancellationReportTable({ report, isLoading }) {
                     <td className="py-3 px-4 text-right font-medium text-[#1F3442] dark:text-[#F7F5F0]">
                       {formatCurrencyINR(row.cancelledTotalAmount, true)}
                     </td>
-                    <td className="py-3 px-4 text-right font-semibold text-[#1EAA64]">
+                    <td className="py-3 px-4 text-right font-semibold text-positive">
                       {formatCurrencyINR(row.refundedAmount, true)}
                     </td>
                   </tr>

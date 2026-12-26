@@ -200,7 +200,7 @@ export default function AdminProfilePage() {
       {/* Page Title & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-5">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#B77952] dark:text-[#D79B72]">
+          <span className="text-xs font-bold uppercase tracking-widest text-accent">
             System Administration
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight mt-1">
@@ -215,7 +215,7 @@ export default function AdminProfilePage() {
           type="button"
           variant="ghost"
           onClick={handleLogout}
-          className="text-xs py-2 px-3 text-[#B77952] hover:bg-[#B77952]/10 sm:self-start"
+          className="text-xs py-2 px-3 text-accent hover:bg-[#B77952]/10 sm:self-start"
         >
           <LogOut className="w-4 h-4 mr-1.5" />
           Sign Out
@@ -236,7 +236,7 @@ export default function AdminProfilePage() {
         <div className="lg:col-span-4 space-y-6">
           {/* Identity Card */}
           <Card className="p-6 text-center space-y-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
-            <div className="relative mx-auto w-20 h-20 rounded-full bg-[#1F3442] text-[#F7F5F0] dark:bg-[#B77952] dark:text-[#101A20] flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white dark:border-[#101A20]">
+            <div className="relative mx-auto w-20 h-20 rounded-full bg-[#1F3442] text-[#F7F5F0] dark:bg-primary dark:text-[#101A20] flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white dark:border-[#101A20]">
               {currentUser?.name?.[0]?.toUpperCase() || 'A'}
             </div>
 
@@ -249,12 +249,12 @@ export default function AdminProfilePage() {
               </p>
 
               <div className="mt-3 flex items-center justify-center gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20] shadow-xs">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   Role: {currentUser?.role || 'ADMIN'}
                 </span>
                 {currentUser?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1EAA64] bg-[#1EAA64]/10 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-positive bg-[#1EAA64]/10 px-2 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3 h-3" /> Verified
                   </span>
                 ) : (
@@ -280,7 +280,7 @@ export default function AdminProfilePage() {
               </div>
               <div className="flex justify-between items-center">
                 <span>Password Status</span>
-                <span className="font-semibold text-[#1EAA64]">Active</span>
+                <span className="font-semibold text-positive">Active</span>
               </div>
             </div>
           </Card>
@@ -288,7 +288,7 @@ export default function AdminProfilePage() {
           {/* Role Immutability Notice */}
           <Card className="p-4 bg-[#F7F5F0]/60 dark:bg-[#101A20]/60 border-[#DCD7CF] dark:border-[#40515A] text-xs text-[#38444B] dark:text-[#CDD5D8] space-y-2">
             <div className="flex items-start gap-2">
-              <Shield className="w-4 h-4 text-[#B77952] shrink-0 mt-0.5" />
+              <Shield className="w-4 h-4 text-accent shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                   {isReceptionist(currentUser) ? 'Front Desk Access' : 'Administrative Access Control'}
@@ -309,7 +309,7 @@ export default function AdminProfilePage() {
           <Card className="p-6 sm:p-8 space-y-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
             <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
               <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-                <User className="w-4 h-4 text-[#B77952]" />
+                <User className="w-4 h-4 text-accent" />
                 Personal Information
               </h2>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
@@ -324,7 +324,7 @@ export default function AdminProfilePage() {
                   htmlFor="admin-name"
                   className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-1.5"
                 >
-                  Full Name <span className="text-[#B77952]">*</span>
+                  Full Name <span className="text-accent">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#38444B] dark:text-[#CDD5D8]">
@@ -365,7 +365,7 @@ export default function AdminProfilePage() {
                     Email Address <span className="font-normal text-[#38444B] dark:text-[#CDD5D8]">(Protected)</span>
                   </label>
                   <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-[#B77952]" /> Verified ID
+                    <Lock className="w-3 h-3 text-accent" /> Verified ID
                   </span>
                 </div>
                 <div className="relative">
@@ -383,7 +383,7 @@ export default function AdminProfilePage() {
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-start gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-[#B77952] shrink-0 mt-0.5" />
+                  <Info className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                   <span>
                     Email address modification requires administrative re-verification to prevent unauthorized account takeover.
                   </span>
@@ -470,7 +470,7 @@ export default function AdminProfilePage() {
           <Card className="p-6 sm:p-8 space-y-5 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
             <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
               <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#B77952]" />
+                <Lock className="w-4 h-4 text-accent" />
                 Account Security Controls
               </h2>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
@@ -489,7 +489,7 @@ export default function AdminProfilePage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] bg-[#F7F5F0]/60 dark:bg-[#101A20]/60">
               <div className="space-y-0.5">
                 <h4 className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-1.5">
-                  <KeyRound className="w-4 h-4 text-[#B77952]" />
+                  <KeyRound className="w-4 h-4 text-accent" />
                   Password Management
                 </h4>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
@@ -524,11 +524,11 @@ export default function AdminProfilePage() {
 
             <div className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] space-y-1">
               <p className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#1EAA64]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-positive" />
                 Passwords are stored securely and can never be read by anyone.
               </p>
               <p className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-[#B77952]" />
+                <Clock className="w-3.5 h-3.5 text-accent" />
                 Rotating your password automatically invalidates and terminates all other active administrator sessions.
               </p>
             </div>

@@ -45,8 +45,8 @@ export default function AdminLodgesOverviewPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {hasLodge && (
-            <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#D79B72] border border-[#DCD7CF] dark:border-[#40515A] flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#B77952]" />
+            <span className="text-[11px] font-semibold px-3 py-1.5 rounded-full bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-accent border border-[#DCD7CF] dark:border-[#40515A] flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-accent" />
               Single Property
             </span>
           )}
@@ -75,7 +75,7 @@ export default function AdminLodgesOverviewPage() {
       {/* Empty State */}
       {!hasLodge ? (
         <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] max-w-xl mx-auto">
-          <div className="w-16 h-16 rounded-2xl bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center mx-auto mb-4 border border-[#DCD7CF] dark:border-[#40515A]">
+          <div className="w-16 h-16 rounded-2xl bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center mx-auto mb-4 border border-[#DCD7CF] dark:border-[#40515A]">
             <Hotel className="w-8 h-8" />
           </div>
           <h2 className="text-xl font-bold text-[#1F3442] dark:text-[#F7F5F0] mb-2">No Lodge Configured Yet</h2>
@@ -140,7 +140,7 @@ export default function AdminLodgesOverviewPage() {
                             {lodge.name}
                           </h2>
                           <div className="flex items-center gap-1.5 text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
-                            <MapPin className="w-3.5 h-3.5 text-[#B77952] flex-shrink-0" />
+                            <MapPin className="w-3.5 h-3.5 text-accent flex-shrink-0" />
                             <span>
                               {lodge.addressLine}, {lodge.city}, {lodge.state} {lodge.pincode},{' '}
                               {lodge.country}
@@ -162,7 +162,7 @@ export default function AdminLodgesOverviewPage() {
                       {/* Metrics & Policies Grid */}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y border-[#DCD7CF] dark:border-[#40515A]">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center flex-shrink-0">
                             <Layers className="w-4 h-4" />
                           </div>
                           <div>
@@ -172,7 +172,7 @@ export default function AdminLodgesOverviewPage() {
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center flex-shrink-0">
                             <BedDouble className="w-4 h-4" />
                           </div>
                           <div>
@@ -182,7 +182,7 @@ export default function AdminLodgesOverviewPage() {
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center flex-shrink-0">
                             <Clock className="w-4 h-4" />
                           </div>
                           <div>
@@ -192,7 +192,7 @@ export default function AdminLodgesOverviewPage() {
                         </div>
 
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] flex items-center justify-center flex-shrink-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center flex-shrink-0">
                             <Clock className="w-4 h-4" />
                           </div>
                           <div>
@@ -207,13 +207,13 @@ export default function AdminLodgesOverviewPage() {
                         <div className="flex flex-wrap items-center gap-4 text-[#38444B] dark:text-[#CDD5D8]">
                           {lodge.phone && (
                             <div className="flex items-center gap-1.5">
-                              <Phone className="w-3.5 h-3.5 text-[#B77952]" />
+                              <Phone className="w-3.5 h-3.5 text-accent" />
                               <span>{lodge.phone}</span>
                             </div>
                           )}
                           {lodge.email && (
                             <div className="flex items-center gap-1.5">
-                              <Mail className="w-3.5 h-3.5 text-[#B77952]" />
+                              <Mail className="w-3.5 h-3.5 text-accent" />
                               <span>{lodge.email}</span>
                             </div>
                           )}

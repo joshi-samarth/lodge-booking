@@ -43,7 +43,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="relative overflow-hidden rounded-xl border border-border dark:border-navy-700 bg-sand-light dark:bg-navy-800 p-5 shadow-xs">
         <div className="flex items-center gap-4">
-          <CheckCircle2 className="w-9 h-9 text-[#1EAA64]" />
+          <CheckCircle2 className="w-9 h-9 text-positive" />
           <div>
             <p className="font-bold text-navy dark:text-ivory text-lg">Stay Completed</p>
             <p className="text-sm text-slate dark:text-slate-light mt-0.5">
@@ -59,7 +59,7 @@ function StayContextBanner({ booking }) {
     return (
       <div className="rounded-xl border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 p-5">
         <div className="flex items-center gap-4">
-          <AlertTriangle className="w-9 h-9 text-[#F59E0B]" />
+          <AlertTriangle className="w-9 h-9 text-warning-ink" />
           <div>
             <p className="font-bold text-amber-900 dark:text-amber-200 text-base">Marked as No-Show</p>
             <p className="text-sm text-amber-700 dark:text-amber-300 mt-0.5">
@@ -214,7 +214,7 @@ function StarRating({ value, onChange }) {
           aria-label={`${star} star${star !== 1 ? 's' : ''}`}
           onClick={() => onChange(star)}
           className={`focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 rounded transition-transform hover:scale-110 p-0.5 ${
-            star <= value ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
+            star <= value ? 'text-accent' : 'text-border'
           }`}
         >
           <Star className="w-5 h-5 fill-current" />
@@ -298,9 +298,9 @@ function ReviewSection({ booking, queryClient }) {
   };
 
   return (
-    <Card className="p-6 space-y-4 bg-[#FAF8F4] border border-[#EDE6DB]">
-      <div className="flex items-center justify-between border-b border-[#EDE6DB] pb-3">
-        <h3 className="text-base font-bold text-[#252A27] font-serif">
+    <Card className="p-6 space-y-4 bg-background border border-border">
+      <div className="flex items-center justify-between border-b border-border pb-3">
+        <h3 className="text-base font-bold text-foreground font-serif">
           {existingReview ? 'Your Review' : 'Leave a Review'}
         </h3>
         {existingReview && <Badge variant="forest">Review Submitted</Badge>}
@@ -310,27 +310,27 @@ function ReviewSection({ booking, queryClient }) {
         <Skeleton variant="text" className="h-6 w-1/2" />
       ) : existingReview ? (
         <div className="space-y-3">
-          <div className="p-4 bg-white rounded-2xl border border-[#EDE6DB] space-y-2 text-xs">
-            <div className="flex items-center gap-1 text-[#B78A50]">
+          <div className="p-4 bg-surface rounded-2xl border border-border space-y-2 text-xs">
+            <div className="flex items-center gap-1 text-accent">
               {[1, 2, 3, 4, 5].map((s) => (
                 <Star
                   key={s}
                   className={`w-4 h-4 ${
                     s <= existingReview.rating
-                      ? 'fill-current text-[#B78A50]'
-                      : 'text-[#EDE6DB]'
+                      ? 'fill-current text-accent'
+                      : 'text-border'
                   }`}
                 />
               ))}
             </div>
             {existingReview.title && (
-              <p className="font-bold text-[#252A27] text-sm">{existingReview.title}</p>
+              <p className="font-bold text-foreground text-sm">{existingReview.title}</p>
             )}
             {existingReview.body && (
-              <p className="text-[#717A74] leading-relaxed">{existingReview.body}</p>
+              <p className="text-foreground-secondary leading-relaxed">{existingReview.body}</p>
             )}
             {!existingReview.isPublished && (
-              <p className="text-[10px] text-amber-600 italic">
+              <p className="text-[10px] text-warning-ink italic">
                 Pending moderation — your review will appear publicly once approved.
               </p>
             )}
@@ -373,12 +373,12 @@ function ReviewSection({ booking, queryClient }) {
           noValidate
         >
           <div>
-            <label className="block text-xs font-semibold text-[#252A27] mb-1.5">Overall Rating *</label>
+            <label className="block text-xs font-semibold text-foreground mb-1.5">Overall Rating *</label>
             <StarRating value={rating} onChange={setRating} />
           </div>
 
           <div>
-            <label htmlFor="review-title" className="block text-xs font-semibold text-[#252A27] mb-1.5">
+            <label htmlFor="review-title" className="block text-xs font-semibold text-foreground mb-1.5">
               Review Title (optional)
             </label>
             <input
@@ -388,12 +388,12 @@ function ReviewSection({ booking, queryClient }) {
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
               placeholder="Summarize your stay..."
-              className="w-full px-3 py-2 border border-[#EDE6DB] rounded-xl text-xs text-[#252A27] focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 bg-white"
+              className="w-full px-3 py-2 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring bg-input"
             />
           </div>
 
           <div>
-            <label htmlFor="review-body" className="block text-xs font-semibold text-[#252A27] mb-1.5">
+            <label htmlFor="review-body" className="block text-xs font-semibold text-foreground mb-1.5">
               Review Details (optional)
             </label>
             <Textarea
@@ -423,7 +423,7 @@ function ReviewSection({ booking, queryClient }) {
         </form>
       ) : (
         <div className="space-y-3">
-          <p className="text-xs text-[#717A74]">
+          <p className="text-xs text-foreground-secondary">
             Share your experience to help other travellers. Your review will be verified against your stay.
           </p>
           <Button type="button" variant="gold" onClick={() => setShowForm(true)} className="text-xs py-2.5 px-5 font-bold">
@@ -451,7 +451,7 @@ function ReviewSection({ booking, queryClient }) {
           noValidate
         >
           <div>
-            <label className="block text-xs font-semibold text-[#252A27] mb-1.5">Rating *</label>
+            <label className="block text-xs font-semibold text-foreground mb-1.5">Rating *</label>
             <div className="flex gap-1">
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
@@ -459,7 +459,7 @@ function ReviewSection({ booking, queryClient }) {
                   type="button"
                   onClick={() => setEditRating(star)}
                   className={`focus:outline-none transition-transform hover:scale-110 p-0.5 ${
-                    star <= editRating ? 'text-[#B78A50]' : 'text-[#EDE6DB]'
+                    star <= editRating ? 'text-accent' : 'text-border'
                   }`}
                   aria-label={`${star} star${star !== 1 ? 's' : ''}`}
                 >
@@ -470,14 +470,14 @@ function ReviewSection({ booking, queryClient }) {
           </div>
 
           <div>
-            <label htmlFor="edit-review-title" className="block text-xs font-semibold text-[#252A27] mb-1.5">Title</label>
+            <label htmlFor="edit-review-title" className="block text-xs font-semibold text-foreground mb-1.5">Title</label>
             <input
               id="edit-review-title"
               type="text"
               value={editTitle}
               onChange={(e) => setEditTitle(e.target.value)}
               maxLength={120}
-              className="w-full px-3 py-2 border border-[#EDE6DB] rounded-xl text-xs text-[#252A27] focus:outline-none focus:ring-2 focus:ring-[#B78A50]/40 bg-white"
+              className="w-full px-3 py-2 border border-border rounded-xl text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring bg-input"
             />
           </div>
 
@@ -614,9 +614,9 @@ export default function BookingDetailsPage() {
         <EmptyState
           icon={
             is404 ? (
-              <Search className="w-8 h-8 text-[#B78A50]" />
+              <Search className="w-8 h-8 text-accent" />
             ) : is401 || is403 ? (
-              <Lock className="w-8 h-8 text-[#B78A50]" />
+              <Lock className="w-8 h-8 text-accent" />
             ) : (
               <AlertTriangle className="w-8 h-8 text-amber-600" />
             )
@@ -639,7 +639,7 @@ export default function BookingDetailsPage() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="text-xs text-[#B78A50] hover:underline font-medium"
+          className="text-xs text-accent hover:underline font-medium"
         >
           {isFetching ? 'Retrying...' : '↺ Retry'}
         </button>
@@ -700,18 +700,18 @@ export default function BookingDetailsPage() {
         <div className="flex flex-col sm:items-end gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex flex-col items-end gap-1">
-              <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Booking</span>
+              <span className="text-[9px] text-foreground-secondary uppercase tracking-widest font-bold">Booking</span>
               <BookingStatusBadge status={booking.status} type="booking" />
             </div>
             {booking.paymentState && (
               <div className="flex flex-col items-end gap-1">
-                <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Payment</span>
+                <span className="text-[9px] text-foreground-secondary uppercase tracking-widest font-bold">Payment</span>
                 <BookingStatusBadge status={booking.paymentState} type="payment" />
               </div>
             )}
             {stayStatus && (
               <div className="flex flex-col items-end gap-1">
-                <span className="text-[9px] text-[#717A74] uppercase tracking-widest font-bold">Stay</span>
+                <span className="text-[9px] text-foreground-secondary uppercase tracking-widest font-bold">Stay</span>
                 <BookingStatusBadge status={stayStatus} type="stay" />
               </div>
             )}
@@ -722,7 +722,7 @@ export default function BookingDetailsPage() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold bg-accent text-accent-foreground hover:bg-accent-hover transition-all cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isDownloadingPdf ? (
                 <>
@@ -751,7 +751,7 @@ export default function BookingDetailsPage() {
       {cancelError && <Alert type="error" message={cancelError} />}
 
       {isFetching && (
-        <p className="text-[11px] text-[#B78A50] text-center animate-pulse">Refreshing booking data…</p>
+        <p className="text-[11px] text-accent text-center animate-pulse">Refreshing booking data…</p>
       )}
 
       {/* ── Contextual State Banner ───────────────────────────────────────── */}
@@ -1011,7 +1011,7 @@ export default function BookingDetailsPage() {
                 <div className="mt-3 p-4 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
                   <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
                     <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[10px] tracking-wider flex items-center gap-1.5">
-                      <DollarSign className="w-3.5 h-3.5 text-[#B77952]" />
+                      <DollarSign className="w-3.5 h-3.5 text-accent" />
                       Refund Transaction Details
                     </span>
                     <span
@@ -1092,7 +1092,7 @@ export default function BookingDetailsPage() {
                       <div className="grid grid-cols-2 gap-3 pt-2">
                         <div className="p-3 bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A]">
                           <p className="text-[#38444B] dark:text-[#CDD5D8] font-bold text-[10px] uppercase">Refund Entitlement</p>
-                          <p className="font-bold text-base text-[#B77952] dark:text-[#D79B72]">
+                          <p className="font-bold text-base text-accent">
                             {cancellationPreview.refundPercentage}% Refund
                           </p>
                         </div>
@@ -1184,7 +1184,7 @@ export default function BookingDetailsPage() {
               <div className="pt-2 border-t border-[#DCD7CF] dark:border-[#40515A] space-y-1">
                 <div className="flex justify-between items-baseline">
                   <span className="font-semibold text-[#38444B] dark:text-[#CDD5D8]">Calculated Refund Entitlement:</span>
-                  <span className="font-serif font-black text-base text-[#B77952] dark:text-[#D79B72]">
+                  <span className="font-serif font-black text-base text-accent">
                     {formatCurrency(cancellationPreview.estimatedRefundAmount)} ({cancellationPreview.refundPercentage}%)
                   </span>
                 </div>

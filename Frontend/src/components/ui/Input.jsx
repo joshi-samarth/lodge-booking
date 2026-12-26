@@ -30,7 +30,7 @@ const Input = forwardRef(
           {...props}
         />
         {error && (
-          <FieldError id={errorId} className="text-xs text-[#DC2626] dark:text-rose-400 mt-1">
+          <FieldError id={errorId} className="text-xs text-error-ink dark:text-rose-400 mt-1">
             {error}
           </FieldError>
         )}

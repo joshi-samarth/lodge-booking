@@ -137,7 +137,7 @@ export default function AdminStaffPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3 lg:items-start">
         <Card
           className="lg:col-span-1"
-          header={<span className="flex items-center gap-2"><UserPlus className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Add receptionist</span>}
+          header={<span className="flex items-center gap-2"><UserPlus className="h-4 w-4 text-accent" aria-hidden="true" /> Add receptionist</span>}
         >
           <form onSubmit={handleCreate} className="space-y-3">
             <Input label="Full name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
@@ -159,7 +159,7 @@ export default function AdminStaffPage() {
           </form>
         </Card>
 
-        <Card className="lg:col-span-2" header={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Receptionists</span>}>
+        <Card className="lg:col-span-2" header={<span className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" /> Receptionists</span>}>
           {staffQuery.isLoading ? (
             <div className="space-y-2">
               <Skeleton className="h-12 w-full" />
@@ -184,7 +184,7 @@ export default function AdminStaffPage() {
                     <span
                       aria-hidden="true"
                       className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                        m.isActive ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20]' : 'bg-[#DCD7CF] text-[#38444B]'
+                        m.isActive ? 'bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20]' : 'bg-[#DCD7CF] text-[#38444B]'
                       }`}
                     >
                       {initials(m.name)}
@@ -206,17 +206,17 @@ export default function AdminStaffPage() {
                       <dl className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-[#38444B] sm:grid-cols-2 dark:text-[#CDD5D8]">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <dt className="sr-only">Email</dt>
-                          <Mail className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                           <dd className="break-all">{m.email}</dd>
                         </div>
                         <div className="flex items-center gap-1.5">
                           <dt className="sr-only">Phone</dt>
-                          <Phone className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <Phone className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                           <dd>{m.phone || 'No phone'}</dd>
                         </div>
                         <div className="flex items-center gap-1.5 sm:col-span-2">
                           <dt className="sr-only">Last sign-in</dt>
-                          <Clock className="h-3.5 w-3.5 shrink-0 text-[#B77952]" aria-hidden="true" />
+                          <Clock className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                           <dd>Last sign-in: {m.lastLoginAt ? formatDateTime(m.lastLoginAt) : 'never'}</dd>
                         </div>
                       </dl>

@@ -86,7 +86,7 @@ export default function BlockList({ blocks, onEdit, onDelete, roomLabel }) {
           <li key={block.id} className="space-y-3 rounded-xl border border-[#DCD7CF] bg-white p-4 dark:border-[#40515A] dark:bg-[#1B2A32]">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                {roomLabel && <p className="text-xs font-semibold uppercase tracking-wider text-[#B77952] dark:text-[#D79B72]">{roomLabel(block)}</p>}
+                {roomLabel && <p className="text-xs font-semibold uppercase tracking-wider text-accent">{roomLabel(block)}</p>}
                 <p className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                   {prettyDate(toDay(block.startDate))} to {prettyDate(toDay(block.endDate))}
                 </p>

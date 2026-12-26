@@ -235,8 +235,8 @@ export default function AdminCancellationRulesPage() {
         </Card>
       ) : sortedRules.length === 0 ? (
         <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
-            <FileText className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-accent flex items-center justify-center mx-auto">
+            <FileText className="w-6 h-6 text-accent" />
           </div>
           <div>
             <h3 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">No Cancellation Rules Configured</h3>
@@ -339,7 +339,7 @@ export default function AdminCancellationRulesPage() {
       <Card className="p-6 space-y-4">
         <div>
           <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[#B77952]" aria-hidden="true" /> Refund calculator
+            <Calculator className="w-4 h-4 text-accent" aria-hidden="true" /> Refund calculator
           </h2>
           <p className="text-sm text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
             Try a check-in date and a cancellation time to see what refund your tiers would give. This only previews; nothing is changed.

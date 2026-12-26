@@ -8,30 +8,21 @@ export default function Button({
   ...props
 }) {
   const baseStyles =
-    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 min-h-10 text-xs font-semibold tracking-wide transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+    'inline-flex items-center justify-center rounded-lg px-4 py-2.5 min-h-10 text-xs font-semibold tracking-wide transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
   const variants = {
-    // Primary: Deep Navy in Light Mode (#1F3442), Copper in Dark Mode (#B77952)
     primary:
-      'bg-[#1F3442] text-white hover:bg-[#15232d] dark:bg-[#B77952] dark:text-[#101A20] dark:hover:bg-[#a66a45] focus:ring-[#1F3442]/30 dark:focus:ring-[#B77952]/40 shadow-xs',
-    // Secondary: Soft surface with subtle border
+      'bg-primary text-primary-foreground hover:bg-action-hover focus-visible:ring-ring shadow-xs',
     secondary:
-      'bg-[#F0EBE4] text-[#1F3442] border border-[#DCD7CF] hover:bg-[#e4ddd4] dark:bg-[#243640] dark:text-[#F7F5F0] dark:border-[#40515A] dark:hover:bg-[#2e434f] focus:ring-[#1F3442]/20 dark:focus:ring-[#B77952]/20',
-    // Accent/Copper: Warm boutique copper
-    accent:
-      'bg-[#B77952] text-white hover:bg-[#a66a45] dark:bg-[#D79B72] dark:text-[#101A20] dark:hover:bg-[#c98a5f] focus:ring-[#B77952]/30 shadow-xs',
-    // Gold is aliased to copper for backward compatibility
-    gold:
-      'bg-[#B77952] text-white hover:bg-[#a66a45] dark:bg-[#D79B72] dark:text-[#101A20] dark:hover:bg-[#c98a5f] focus:ring-[#B77952]/30 shadow-xs',
-    // Outline: Clean bordered button
+      'bg-secondary text-secondary-foreground border border-border hover:bg-background focus-visible:ring-ring',
+    accent: 'bg-accent text-accent-foreground hover:bg-accent-hover focus-visible:ring-ring shadow-xs',
+    gold: 'bg-accent text-accent-foreground hover:bg-accent-hover focus-visible:ring-ring shadow-xs',
     outline:
-      'border border-[#DCD7CF] bg-white text-[#1F3442] hover:bg-[#F7F5F0] hover:border-[#1F3442] dark:border-[#40515A] dark:bg-[#1B2A32] dark:text-[#F7F5F0] dark:hover:bg-[#243640] dark:hover:border-[#D79B72] focus:ring-[#1F3442]/20 dark:focus:ring-[#D79B72]/20',
-    // Ghost: Minimalist transparent button
+      'border border-border bg-surface text-foreground hover:bg-background hover:border-accent focus-visible:ring-ring',
     ghost:
-      'bg-transparent text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] focus:ring-[#1F3442]/20',
-    // Danger: Error/cancellation actions
+      'bg-transparent text-foreground hover:bg-surface-secondary focus-visible:ring-ring',
     danger:
-      'bg-[#DC2626] text-white hover:bg-[#b91c1c] dark:bg-[#DC2626] dark:hover:bg-[#b91c1c] focus:ring-rose-500/30 shadow-xs',
+      'bg-destructive text-destructive-foreground hover:bg-[#b91c1c] focus-visible:ring-ring shadow-xs',
   };
 
   return (

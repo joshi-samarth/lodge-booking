@@ -25,7 +25,7 @@ export default function RoomTypePerformanceSummary({ performance, isLoading }) {
     <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-[#B77952]/10 text-[#B77952] border border-[#B77952]/20">
+          <div className="p-2 rounded-lg bg-[#B77952]/10 text-accent border border-[#B77952]/20">
             <Layers className="w-5 h-5" />
           </div>
           <div>
@@ -42,7 +42,7 @@ export default function RoomTypePerformanceSummary({ performance, isLoading }) {
 
       {roomTypes.length === 0 ? (
         <div className="text-center p-8 text-[#38444B] dark:text-[#CDD5D8] bg-[#FAF8F4]/50 dark:bg-[#101A20]/50 rounded-lg border border-dashed border-[#DCD7CF] dark:border-[#40515A]">
-          <Bed className="w-8 h-8 text-[#B77952] mx-auto mb-2 opacity-60" />
+          <Bed className="w-8 h-8 text-accent mx-auto mb-2 opacity-60" />
           <p className="text-sm font-medium text-[#1F3442] dark:text-[#F7F5F0]">No room categories registered</p>
           <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">Configure room types in the property management section.</p>
         </div>
@@ -75,7 +75,7 @@ export default function RoomTypePerformanceSummary({ performance, isLoading }) {
                   <div className="flex items-center gap-4 text-right">
                     <div>
                       <div className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Revenue</div>
-                      <div className="text-xs font-serif font-bold text-[#1EAA64]">
+                      <div className="text-xs font-serif font-bold text-positive">
                         {formatCurrencyINR(rt.allocatedRevenue)}
                       </div>
                     </div>

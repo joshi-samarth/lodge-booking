@@ -32,7 +32,7 @@ export default function OccupancyVisualizer({ overview, isLoading }) {
     <div className="bg-white dark:bg-[#1B2A32] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] p-6 shadow-xs space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
         <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-lg bg-[#B77952]/10 text-[#B77952] border border-[#B77952]/20">
+          <div className="p-2 rounded-lg bg-[#B77952]/10 text-accent border border-[#B77952]/20">
             <BedDouble className="w-5 h-5" />
           </div>
           <div>
@@ -58,7 +58,7 @@ export default function OccupancyVisualizer({ overview, isLoading }) {
       <div className="space-y-2">
         <div className="flex justify-between text-xs text-[#1F3442] dark:text-[#F7F5F0] font-medium">
           <span>
-            Occupied: <strong className="text-[#1EAA64]">{occupiedNights}</strong> room-nights
+            Occupied: <strong className="text-positive">{occupiedNights}</strong> room-nights
           </span>
           <span>
             Capacity: <strong>{sellableNights}</strong> sellable nights ({totalRooms} physical rooms)
@@ -95,7 +95,7 @@ export default function OccupancyVisualizer({ overview, isLoading }) {
 
         <div className="p-3.5 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] space-y-1">
           <span className="text-[10px] font-bold uppercase text-[#38444B] dark:text-[#CDD5D8] tracking-wider">Occupied Nights</span>
-          <div className="text-lg font-serif font-bold text-[#1EAA64]">{occupiedNights}</div>
+          <div className="text-lg font-serif font-bold text-positive">{occupiedNights}</div>
           <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">confirmed guest stays</span>
         </div>
 
@@ -119,7 +119,7 @@ export default function OccupancyVisualizer({ overview, isLoading }) {
       {/* Explanatory Definition & Inventory Limitation Disclosure */}
       <div className="flex flex-col sm:flex-row gap-3 p-3.5 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-xs text-[#38444B] dark:text-[#CDD5D8]">
         <div className="flex items-start gap-2 sm:w-1/2">
-          <Info className="w-4 h-4 text-[#B77952] shrink-0 mt-0.5" />
+          <Info className="w-4 h-4 text-accent shrink-0 mt-0.5" />
           <p>
             <strong>Definition:</strong> Occupancy is calculated as occupied room-nights divided by available sellable room-nights over the stay interval.
           </p>

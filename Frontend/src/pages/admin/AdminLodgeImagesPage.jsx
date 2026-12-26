@@ -139,7 +139,7 @@ export default function AdminLodgeImagesPage() {
       {/* Header & Navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-accent mb-1">
             <Link to="/admin/lodge" className="hover:underline">
               Lodge Details
             </Link>

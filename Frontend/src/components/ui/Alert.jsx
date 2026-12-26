@@ -70,7 +70,7 @@ export default function Alert({
       icon: Info,
       role: 'status',
       ariaLive: 'polite',
-      iconClass: 'text-[#B77952] dark:text-[#D79B72]',
+      iconClass: 'text-accent',
       containerClass:
         'bg-[#F7F5F0] dark:bg-[#1B2A32] text-[#1F3442] dark:text-[#F7F5F0] border-[#DCD7CF] dark:border-[#40515A]',
     },

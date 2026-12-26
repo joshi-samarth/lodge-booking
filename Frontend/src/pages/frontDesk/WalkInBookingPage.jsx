@@ -248,7 +248,7 @@ export default function WalkInBookingPage() {
               </button>
             </div>
             {guestError && (
-              <p id="walkin-guests-error" className="mt-1 text-xs text-[#DC2626] dark:text-rose-400">
+              <p id="walkin-guests-error" className="mt-1 text-xs text-error-ink dark:text-rose-400">
                 {guestError}
               </p>
             )}
@@ -277,7 +277,7 @@ export default function WalkInBookingPage() {
           <Card
             header={
               <span className="flex items-center gap-2">
-                <BedDouble className="h-4 w-4 text-[#B77952]" aria-hidden="true" />
+                <BedDouble className="h-4 w-4 text-accent" aria-hidden="true" />
                 Available rooms · {search.checkIn} → {search.checkOut} ({nights} night{nights === 1 ? '' : 's'})
               </span>
             }
@@ -334,7 +334,7 @@ export default function WalkInBookingPage() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
             {/* Step 3: guest */}
-            <Card className="lg:col-span-2 space-y-4" header={<span className="flex items-center gap-2"><Users className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Guest details</span>}>
+            <Card className="lg:col-span-2 space-y-4" header={<span className="flex items-center gap-2"><Users className="h-4 w-4 text-accent" aria-hidden="true" /> Guest details</span>}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Input
                   label="Full name"
@@ -377,7 +377,7 @@ export default function WalkInBookingPage() {
             </Card>
 
             {/* Step 4: payment + summary */}
-            <Card className="space-y-4" header={<span className="flex items-center gap-2"><Banknote className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> Payment</span>}>
+            <Card className="space-y-4" header={<span className="flex items-center gap-2"><Banknote className="h-4 w-4 text-accent" aria-hidden="true" /> Payment</span>}>
               <fieldset className="space-y-2">
                 <legend className="sr-only">When is the guest paying?</legend>
                 {[

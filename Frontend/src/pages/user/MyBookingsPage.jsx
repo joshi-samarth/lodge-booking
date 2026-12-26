@@ -77,10 +77,10 @@ function SummaryBar({ bookings }) {
 
   const items = [
     { label: 'Currently Staying', value: counts.staying, Icon: Hotel, color: 'text-[#1F3442] dark:text-[#F7F5F0] bg-[#F7F5F0] dark:bg-[#243640]', show: counts.staying > 0 },
-    { label: 'Confirmed Stays', value: counts.confirmed, Icon: CheckCircle2, color: 'text-[#1EAA64] bg-[#1EAA64]/10' },
+    { label: 'Confirmed Stays', value: counts.confirmed, Icon: CheckCircle2, color: 'text-positive bg-[#1EAA64]/10' },
     { label: 'Completed Stays', value: counts.completed, Icon: Award, color: 'text-[#3B82F6] bg-[#3B82F6]/10' },
-    { label: 'Past & Cancelled', value: counts.cancelled, Icon: RotateCcw, color: 'text-[#B77952] bg-[#B77952]/10', show: counts.cancelled > 0 },
-    { label: 'Awaiting Payment', value: counts.pending, Icon: Clock, color: 'text-[#F59E0B] bg-[#F59E0B]/10', show: counts.pending > 0 },
+    { label: 'Past & Cancelled', value: counts.cancelled, Icon: RotateCcw, color: 'text-accent bg-[#B77952]/10', show: counts.cancelled > 0 },
+    { label: 'Awaiting Payment', value: counts.pending, Icon: Clock, color: 'text-warning-ink bg-[#F59E0B]/10', show: counts.pending > 0 },
   ].filter((item) => item.show !== false);
 
   return (
@@ -174,7 +174,7 @@ export default function MyBookingsPage() {
       {/* Page Header (Screen 13) */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
         <div>
-          <span className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-widest flex items-center gap-1.5">
+          <span className="text-xs font-bold text-accent uppercase tracking-widest flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
             Guest Reservations
           </span>
@@ -217,7 +217,7 @@ export default function MyBookingsPage() {
             onClick={() => handleTabChange(tab.key)}
             className={`px-4 py-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer focus:outline-none ${
               activeFilter === tab.key
-                ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs'
+                ? 'bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20] shadow-xs'
                 : 'bg-white dark:bg-[#1B2A32] text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F7F5F0] dark:hover:bg-[#243640] border border-[#DCD7CF] dark:border-[#40515A]'
             }`}
           >
@@ -242,7 +242,7 @@ export default function MyBookingsPage() {
             <button
               type="button"
               onClick={() => refetch()}
-              className="text-xs text-[#B77952] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs text-accent hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
             >
               <RefreshCw className="w-3 h-3" /> Retry Loading
             </button>
@@ -250,7 +250,7 @@ export default function MyBookingsPage() {
         </div>
       ) : filteredBookings.length === 0 ? (
         <EmptyState
-          icon={<BedDouble className="w-8 h-8 text-[#B77952]" />}
+          icon={<BedDouble className="w-8 h-8 text-accent" />}
           title={
             activeFilter === 'ALL'
               ? 'No Stays Booked Yet'
@@ -291,7 +291,7 @@ export default function MyBookingsPage() {
               >
                 {/* Currently Staying Banner */}
                 {isStaying && (
-                  <div className="flex items-center gap-2.5 px-5 py-2.5 bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20]">
+                  <div className="flex items-center gap-2.5 px-5 py-2.5 bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20]">
                     <Hotel className="w-4 h-4" />
                     <span className="text-xs font-bold tracking-wide">CURRENTLY STAYING</span>
                     <span className="ml-auto text-[10px] opacity-80 font-medium">Guest checked in</span>
@@ -317,8 +317,8 @@ export default function MyBookingsPage() {
                   {/* Header Row */}
                   <div className="flex flex-wrap items-start justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-3 gap-2">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-[#F7F5F0] dark:bg-[#243640] flex items-center justify-center font-bold text-xs text-[#1F3442] dark:text-[#D79B72]">
-                        <Building className="w-4 h-4 text-[#B77952]" />
+                      <div className="w-9 h-9 rounded-xl bg-[#F7F5F0] dark:bg-[#243640] flex items-center justify-center font-bold text-xs text-[#1F3442] dark:text-accent">
+                        <Building className="w-4 h-4 text-accent" />
                       </div>
                       <div>
                         <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">
@@ -368,7 +368,7 @@ export default function MyBookingsPage() {
                         {booking.nights} {booking.nights === 1 ? 'Night' : 'Nights'}
                       </p>
                       {stayCat && (
-                        <p className="text-[10px] font-bold text-[#B77952] dark:text-[#D79B72] uppercase mt-1">
+                        <p className="text-[10px] font-bold text-accent uppercase mt-1">
                           {stayCat}
                         </p>
                       )}
@@ -409,7 +409,7 @@ export default function MyBookingsPage() {
                   {booking.status === 'CANCELLED' && (
                     <div className="p-3 bg-white dark:bg-[#243640] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
-                        <RotateCcw className="w-4 h-4 text-[#B77952]" />
+                        <RotateCcw className="w-4 h-4 text-accent" />
                         <span className="text-[#38444B] dark:text-[#CDD5D8]">
                           Refund Entitlement Status:{' '}
                           <strong className="text-[#1F3442] dark:text-[#F7F5F0]">
@@ -418,7 +418,7 @@ export default function MyBookingsPage() {
                         </span>
                       </div>
                       <Link to={`/my-bookings/${booking.id}`}>
-                        <span className="text-[11px] text-[#B77952] dark:text-[#D79B72] font-bold hover:underline">
+                        <span className="text-[11px] text-accent font-bold hover:underline">
                           View Refund Audit Trail →
                         </span>
                       </Link>
@@ -443,7 +443,7 @@ export default function MyBookingsPage() {
                           {downloadingId === booking.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
                           ) : (
-                            <FileDown className="w-3.5 h-3.5 text-[#B77952]" />
+                            <FileDown className="w-3.5 h-3.5 text-accent" />
                           )}
                           <span>PDF</span>
                         </Button>

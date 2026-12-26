@@ -392,7 +392,7 @@ export default function AdminLodgeCreatePage() {
         {/* Section 1: Property Identity & Contact */}
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            <Hotel className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
+            <Hotel className="w-5 h-5 text-accent" />
             <div>
               <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 Section 1 — Property Details &amp; Contact
@@ -446,7 +446,7 @@ export default function AdminLodgeCreatePage() {
         {/* Section 2: Address & Location */}
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            <MapPin className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
+            <MapPin className="w-5 h-5 text-accent" />
             <div>
               <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 Section 2 — Physical Address
@@ -498,7 +498,7 @@ export default function AdminLodgeCreatePage() {
         {/* Section 3: Operating Policies & Check-in Times */}
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            <Clock className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
+            <Clock className="w-5 h-5 text-accent" />
             <div>
               <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 Section 3 — Check-In Policies &amp; House Rules
@@ -537,7 +537,7 @@ export default function AdminLodgeCreatePage() {
         {/* Section 4: Common Lodge Amenities */}
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center gap-2.5 pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
-            <Sparkles className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
+            <Sparkles className="w-5 h-5 text-accent" />
             <div>
               <h2 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                 Section 4 — Common Lodge Amenities
@@ -560,7 +560,7 @@ export default function AdminLodgeCreatePage() {
         <Card className="p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-[#DCD7CF] dark:border-[#40515A]">
             <div className="flex items-center gap-2.5">
-              <UploadCloud className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" />
+              <UploadCloud className="w-5 h-5 text-accent" />
               <div>
                 <h2 className="font-serif text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                   Section 5 — Property Gallery Photos
@@ -617,7 +617,7 @@ export default function AdminLodgeCreatePage() {
               className="hidden"
               disabled={selectedPhotos.length >= MAX_PHOTOS || isSubmitting}
             />
-            <div className="w-10 h-10 rounded-xl bg-[#F7F5F0] dark:bg-[#1B2A32] text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto mb-2.5">
+            <div className="w-10 h-10 rounded-xl bg-[#F7F5F0] dark:bg-[#1B2A32] text-accent flex items-center justify-center mx-auto mb-2.5">
               <UploadCloud className="w-5 h-5" />
             </div>
             <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
@@ -705,7 +705,7 @@ export default function AdminLodgeCreatePage() {
           {/* Upload Progress Bar */}
           {isSubmitting && selectedPhotos.length > 0 && (
             <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+              <div className="flex justify-between text-xs font-semibold text-accent">
                 <span>Uploading property photos...</span>
                 <span>{uploadProgress}%</span>
               </div>

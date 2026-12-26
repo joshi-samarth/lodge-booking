@@ -1,3 +1,4 @@
+import ThemeToggle from '../components/ui/ThemeToggle.jsx';
 import { useState, useRef, useEffect, useLayoutEffect, Suspense } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
@@ -268,7 +269,7 @@ export default function AdminLayout() {
 
   const renderBrand = () => (
     <div className="flex items-center gap-3">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#B77952] text-white">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-foreground">
         <Hotel className="h-5 w-5" aria-hidden="true" />
       </span>
       <span>
@@ -283,7 +284,7 @@ export default function AdminLayout() {
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#F7F5F0] font-sans text-[#1F3442] transition-colors duration-200 dark:bg-[#101A20] dark:text-[#F7F5F0] md:flex-row">
       {/* Mobile top bar */}
-      <header className="z-30 flex shrink-0 items-center justify-between border-b border-[#2B3D47] bg-[#1F3442] px-3 py-2 text-white md:hidden">
+      <header className="z-30 flex shrink-0 items-center justify-between border-b border-[#2B3D47] bg-[#1F3442] px-3 py-2 text-white dark:bg-[#101A20] md:hidden">
         <div className="flex min-w-0 items-center gap-2">
           <button
             ref={toggleRef}
@@ -298,12 +299,14 @@ export default function AdminLayout() {
           </button>
           <span className="truncate text-base font-semibold">{currentTitle}</span>
         </div>
+        <ThemeToggle onNavy />
       </header>
 
       {/* Desktop sidebar */}
       <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-[#2B3D47] bg-[#1F3442] text-[#CDD5D8] dark:border-[#40515A] dark:bg-[#101A20] md:flex">
-        <div className="flex h-16 shrink-0 items-center border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
           {renderBrand()}
+          <ThemeToggle onNavy />
         </div>
         <NavList pathname={pathname} role={role} />
         {renderAccountBlock()}
@@ -325,7 +328,7 @@ export default function AdminLayout() {
             role="dialog"
             aria-modal="true"
             aria-label="Admin menu"
-            className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col bg-[#1F3442] text-[#CDD5D8] shadow-xl"
+            className="absolute inset-y-0 left-0 flex w-[min(20rem,88vw)] flex-col bg-[#1F3442] text-[#CDD5D8] shadow-xl dark:bg-[#101A20]"
           >
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-[#2B3D47] px-4">
               {renderBrand()}

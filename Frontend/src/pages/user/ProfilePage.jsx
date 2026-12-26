@@ -207,7 +207,7 @@ export default function ProfilePage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-6">
         <div className="space-y-1">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#B77952] dark:text-[#D79B72]">
+          <span className="text-xs font-bold uppercase tracking-widest text-accent">
             Guest Account
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1F3442] dark:text-[#F7F5F0]">
@@ -221,14 +221,14 @@ export default function ProfilePage() {
         <div className="flex items-center gap-2">
           <Link to="/my-bookings">
             <Button type="button" variant="outline" className="text-xs py-2 px-3 font-semibold">
-              <Calendar className="w-3.5 h-3.5 mr-1.5 text-[#B77952]" /> My Bookings
+              <Calendar className="w-3.5 h-3.5 mr-1.5 text-accent" /> My Bookings
             </Button>
           </Link>
           <Button
             type="button"
             variant="ghost"
             onClick={handleLogout}
-            className="text-xs py-2 px-3 text-[#B77952] hover:bg-[#B77952]/10"
+            className="text-xs py-2 px-3 text-accent hover:bg-[#B77952]/10"
             title="Sign Out"
           >
             <LogOut className="w-3.5 h-3.5 mr-1" /> Sign Out
@@ -242,7 +242,7 @@ export default function ProfilePage() {
         <div className="lg:col-span-4 space-y-6">
           {/* User Identity Card */}
           <Card className="p-6 text-center space-y-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
-            <div className="relative mx-auto w-20 h-20 rounded-full bg-[#1F3442] text-[#F7F5F0] dark:bg-[#B77952] dark:text-[#101A20] flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white dark:border-[#101A20]">
+            <div className="relative mx-auto w-20 h-20 rounded-full bg-[#1F3442] text-[#F7F5F0] dark:bg-primary dark:text-[#101A20] flex items-center justify-center font-bold text-3xl shadow-md border-2 border-white dark:border-[#101A20]">
               {currentUser?.name?.[0]?.toUpperCase() || 'G'}
             </div>
 
@@ -258,11 +258,11 @@ export default function ProfilePage() {
                   {currentUser?.role || 'CUSTOMER'}
                 </Badge>
                 {currentUser?.emailVerified ? (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#1EAA64] bg-[#1EAA64]/10 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-positive bg-[#1EAA64]/10 px-2 py-0.5 rounded-full">
                     <CheckCircle2 className="w-3 h-3" /> Verified Email
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B77952] bg-[#B77952]/10 px-2 py-0.5 rounded-full">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent bg-[#B77952]/10 px-2 py-0.5 rounded-full">
                     <AlertCircle className="w-3 h-3" /> Unverified
                   </span>
                 )}
@@ -290,14 +290,14 @@ export default function ProfilePage() {
           {/* Account Security Card */}
           <Card className="p-6 space-y-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
             <div className="flex items-center gap-2 text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-              <Shield className="w-4 h-4 text-[#B77952]" />
+              <Shield className="w-4 h-4 text-accent" />
               <h3>Security & Credentials</h3>
             </div>
 
             {isGoogleUser ? (
               <div className="p-3.5 rounded-xl bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
                 <div className="flex items-center gap-2 font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                  <CheckCircle2 className="w-4 h-4 text-[#1EAA64]" />
+                  <CheckCircle2 className="w-4 h-4 text-positive" />
                   Google OAuth Active
                 </div>
                 <p className="text-[#38444B] dark:text-[#CDD5D8] leading-relaxed">
@@ -315,7 +315,7 @@ export default function ProfilePage() {
                     variant="outline"
                     className="w-full text-xs py-2 justify-center font-semibold border-[#DCD7CF] dark:border-[#40515A]"
                   >
-                    <Lock className="w-3.5 h-3.5 mr-1.5 text-[#B77952]" /> Reset Password
+                    <Lock className="w-3.5 h-3.5 mr-1.5 text-accent" /> Reset Password
                   </Button>
                 </Link>
               </div>
@@ -333,7 +333,7 @@ export default function ProfilePage() {
           <Card className="p-6 sm:p-8 space-y-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-sm">
             <div className="border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
               <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-                <User className="w-4 h-4 text-[#B77952]" />
+                <User className="w-4 h-4 text-accent" />
                 Personal Contact Information
               </h2>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
@@ -348,7 +348,7 @@ export default function ProfilePage() {
                   htmlFor="profile-name"
                   className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0] mb-1.5"
                 >
-                  Full Name <span className="text-[#B77952]">*</span>
+                  Full Name <span className="text-accent">*</span>
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[#38444B] dark:text-[#CDD5D8]">
@@ -388,7 +388,7 @@ export default function ProfilePage() {
                     Email Address <span className="text-xs font-normal text-[#38444B] dark:text-[#CDD5D8]">(Read-only)</span>
                   </label>
                   <span className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-[#B77952]" /> Primary ID
+                    <Lock className="w-3 h-3 text-accent" /> Primary ID
                   </span>
                 </div>
                 <div className="relative">
@@ -405,7 +405,7 @@ export default function ProfilePage() {
                   />
                 </div>
                 <p className="mt-1.5 text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-start gap-1.5">
-                  <Info className="w-3.5 h-3.5 text-[#B77952] shrink-0 mt-0.5" />
+                  <Info className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                   <span>
                     Changing the registered email address is currently unsupported to prevent unauthorized account transfer.
                   </span>
@@ -470,7 +470,7 @@ export default function ProfilePage() {
                   </p>
                 ) : (
                   <p className="mt-1.5 text-[11px] text-[#38444B] dark:text-[#CDD5D8] flex items-start gap-1.5">
-                    <Info className="w-3.5 h-3.5 text-[#B77952] shrink-0 mt-0.5" />
+                    <Info className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                     <span>
                       Your country code and phone number are safely saved to your profile and will be prefilled on your next reservation.
                     </span>
@@ -509,7 +509,7 @@ export default function ProfilePage() {
             <div className="flex items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-4">
               <div>
                 <h2 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#B77952]" />
+                  <Calendar className="w-4 h-4 text-accent" />
                   Your Stays & Reservations
                 </h2>
                 <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-1">
@@ -535,18 +535,18 @@ export default function ProfilePage() {
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#1EAA64]/10 border border-[#1EAA64]/20">
-                <span className="text-xl font-bold text-[#1EAA64]">
+                <span className="text-xl font-bold text-positive">
                   {upcomingBookings.length}
                 </span>
-                <p className="text-[11px] font-semibold text-[#1EAA64] mt-0.5">
+                <p className="text-[11px] font-semibold text-positive mt-0.5">
                   Upcoming / Active
                 </p>
               </div>
               <div className="p-3 rounded-xl bg-[#B77952]/10 border border-[#B77952]/20">
-                <span className="text-xl font-bold text-[#B77952] dark:text-[#D79B72]">
+                <span className="text-xl font-bold text-accent">
                   {completedBookings.length}
                 </span>
-                <p className="text-[11px] font-semibold text-[#B77952] dark:text-[#D79B72] mt-0.5">
+                <p className="text-[11px] font-semibold text-accent mt-0.5">
                   Completed Stays
                 </p>
               </div>
@@ -560,7 +560,7 @@ export default function ProfilePage() {
               </div>
             ) : bookings.length === 0 ? (
               <div className="text-center py-6 border border-dashed border-[#DCD7CF] dark:border-[#40515A] rounded-xl p-6 space-y-3">
-                <BedDouble className="w-8 h-8 text-[#B77952] mx-auto opacity-60" />
+                <BedDouble className="w-8 h-8 text-accent mx-auto opacity-60" />
                 <p className="text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                   No reservation history found
                 </p>
@@ -605,7 +605,7 @@ export default function ProfilePage() {
                           <Button
                             type="button"
                             variant="ghost"
-                            className="text-xs py-1.5 px-2.5 font-semibold text-[#B77952] hover:bg-[#B77952]/10"
+                            className="text-xs py-1.5 px-2.5 font-semibold text-accent hover:bg-[#B77952]/10"
                           >
                             Details <ArrowRight className="w-3 h-3 ml-1" />
                           </Button>

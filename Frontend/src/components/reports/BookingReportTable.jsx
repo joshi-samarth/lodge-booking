@@ -32,7 +32,7 @@ export default function BookingReportTable({ report, isLoading }) {
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">
             Total Reservations Created:
           </span>
-          <p className="text-sm font-bold text-[#B77952] dark:text-[#D79B72]">
+          <p className="text-sm font-bold text-accent">
             {totals.bookingsCreated?.total || 0}
           </p>
         </div>
@@ -58,18 +58,18 @@ export default function BookingReportTable({ report, isLoading }) {
               <th scope="col" colSpan={6} className="py-2 px-4 font-semibold text-center text-[#1F3442] dark:text-[#F7F5F0] border-r border-[#DCD7CF] dark:border-[#40515A] bg-[#F0EBE4]/40 dark:bg-[#243640]/40">
                 Reservations Created (Current Status)
               </th>
-              <th scope="col" colSpan={2} className="py-2 px-4 font-semibold text-center text-[#B77952] dark:text-[#D79B72] bg-[#B77952]/5 dark:bg-[#B77952]/10">
+              <th scope="col" colSpan={2} className="py-2 px-4 font-semibold text-center text-accent bg-[#B77952]/5 dark:bg-[#B77952]/10">
                 Lifecycle Events in Period
               </th>
             </tr>
             <tr className="border-b border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] text-[#38444B] dark:text-[#CDD5D8] text-[10px] uppercase tracking-wider">
               <th scope="col" className="py-2 px-3 text-right font-semibold text-[#1F3442] dark:text-[#F7F5F0]">Total</th>
-              <th scope="col" className="py-2 px-3 text-right font-semibold text-[#1EAA64]">Confirmed</th>
+              <th scope="col" className="py-2 px-3 text-right font-semibold text-positive">Confirmed</th>
               <th scope="col" className="py-2 px-3 text-right font-semibold text-[#1F3442] dark:text-[#F7F5F0]">Completed</th>
               <th scope="col" className="py-2 px-3 text-right font-semibold text-amber-600 dark:text-amber-400">Pending</th>
               <th scope="col" className="py-2 px-3 text-right font-semibold text-[#38444B] dark:text-[#CDD5D8]">Expired</th>
               <th scope="col" className="py-2 px-3 text-right font-semibold text-red-600 dark:text-red-400 border-r border-[#DCD7CF] dark:border-[#40515A]">Cancelled</th>
-              <th scope="col" className="py-2 px-3 text-right font-semibold text-[#1EAA64] bg-[#B77952]/5 dark:bg-[#B77952]/10">Confirmed</th>
+              <th scope="col" className="py-2 px-3 text-right font-semibold text-positive bg-[#B77952]/5 dark:bg-[#B77952]/10">Confirmed</th>
               <th scope="col" className="py-2 px-3 text-right font-semibold text-red-600 dark:text-red-400 bg-[#B77952]/5 dark:bg-[#B77952]/10">Cancelled</th>
             </tr>
           </thead>
@@ -90,12 +90,12 @@ export default function BookingReportTable({ report, isLoading }) {
                       {row.label || row.period}
                     </td>
                     <td className="py-3 px-3 text-right font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{bc.total || 0}</td>
-                    <td className="py-3 px-3 text-right text-[#1EAA64] font-medium">{bc.confirmed || 0}</td>
+                    <td className="py-3 px-3 text-right text-positive font-medium">{bc.confirmed || 0}</td>
                     <td className="py-3 px-3 text-right text-[#1F3442] dark:text-[#F7F5F0]">{bc.completed || 0}</td>
                     <td className="py-3 px-3 text-right text-amber-600 dark:text-amber-400">{bc.pending || 0}</td>
                     <td className="py-3 px-3 text-right text-[#38444B] dark:text-[#CDD5D8]">{bc.expired || 0}</td>
                     <td className="py-3 px-3 text-right text-red-600 dark:text-red-400 border-r border-[#DCD7CF] dark:border-[#40515A]">{bc.cancelled || 0}</td>
-                    <td className="py-3 px-3 text-right text-[#1EAA64] font-semibold bg-[#B77952]/5 dark:bg-[#B77952]/10">{tr.confirmedInPeriod || 0}</td>
+                    <td className="py-3 px-3 text-right text-positive font-semibold bg-[#B77952]/5 dark:bg-[#B77952]/10">{tr.confirmedInPeriod || 0}</td>
                     <td className="py-3 px-3 text-right text-red-600 dark:text-red-400 font-semibold bg-[#B77952]/5 dark:bg-[#B77952]/10">{tr.cancelledInPeriod || 0}</td>
                   </tr>
                 );
@@ -109,12 +109,12 @@ export default function BookingReportTable({ report, isLoading }) {
                   Total
                 </th>
                 <td className="py-3.5 px-3 text-right text-[#1F3442] dark:text-[#F7F5F0]">{totals.bookingsCreated?.total || 0}</td>
-                <td className="py-3.5 px-3 text-right text-[#1EAA64]">{totals.bookingsCreated?.confirmed || 0}</td>
+                <td className="py-3.5 px-3 text-right text-positive">{totals.bookingsCreated?.confirmed || 0}</td>
                 <td className="py-3.5 px-3 text-right text-[#1F3442] dark:text-[#F7F5F0]">{totals.bookingsCreated?.completed || 0}</td>
                 <td className="py-3.5 px-3 text-right text-amber-600 dark:text-amber-400">{totals.bookingsCreated?.pending || 0}</td>
                 <td className="py-3.5 px-3 text-right text-[#38444B] dark:text-[#CDD5D8]">{totals.bookingsCreated?.expired || 0}</td>
                 <td className="py-3.5 px-3 text-right text-red-600 dark:text-red-400 border-r border-[#DCD7CF] dark:border-[#40515A]">{totals.bookingsCreated?.cancelled || 0}</td>
-                <td className="py-3.5 px-3 text-right text-[#1EAA64] bg-[#B77952]/5 dark:bg-[#B77952]/10">{totals.transitions?.confirmedInPeriod || 0}</td>
+                <td className="py-3.5 px-3 text-right text-positive bg-[#B77952]/5 dark:bg-[#B77952]/10">{totals.transitions?.confirmedInPeriod || 0}</td>
                 <td className="py-3.5 px-3 text-right text-red-600 dark:text-red-400 bg-[#B77952]/5 dark:bg-[#B77952]/10">{totals.transitions?.cancelledInPeriod || 0}</td>
               </tr>
             </tfoot>

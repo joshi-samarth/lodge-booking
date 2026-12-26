@@ -165,7 +165,7 @@ export default function AdminRoomMaintenancePage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#C7B6A0] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-accent dark:text-[#C7B6A0] mb-1">
             <Link to="/admin/rooms" className="hover:underline">
               Rooms Inventory
             </Link>
@@ -217,7 +217,7 @@ export default function AdminRoomMaintenancePage() {
       {/* Range Semantics Banner */}
       <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/80 dark:border-amber-900/40 p-4 rounded-2xl text-xs text-amber-900 dark:text-amber-200 space-y-1">
         <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-100">
-          <svg className="w-4 h-4 text-[#B77952]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="w-4 h-4 text-accent" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path
               strokeLinecap="round"
               strokeLinejoin="round"

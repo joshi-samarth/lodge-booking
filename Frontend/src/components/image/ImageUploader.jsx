@@ -200,7 +200,7 @@ export default function ImageUploader({
             </span>
           )}
           {selectedFiles.length > 0 && (
-            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#B77952]/10 dark:bg-[#B77952]/25 text-[#B77952] dark:text-[#D79B72] border border-[#B77952]/30">
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#B77952]/10 dark:bg-[#B77952]/25 text-accent border border-[#B77952]/30">
               Selected: {selectedFiles.length}
             </span>
           )}
@@ -234,7 +234,7 @@ export default function ImageUploader({
           className="hidden"
           disabled={availableSlots <= 0 || isUploading}
         />
-        <div className="w-12 h-12 rounded-2xl bg-[#F7F5F0] dark:bg-[#243640] text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto mb-3">
+        <div className="w-12 h-12 rounded-2xl bg-[#F7F5F0] dark:bg-[#243640] text-accent flex items-center justify-center mx-auto mb-3">
           <UploadCloud className="w-6 h-6" />
         </div>
         <p className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
@@ -357,7 +357,7 @@ export default function ImageUploader({
           {/* Upload Progress Bar */}
           {isUploading && (
             <div className="space-y-1.5 pt-2">
-              <div className="flex justify-between text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+              <div className="flex justify-between text-xs font-semibold text-accent">
                 <span>Uploading files to Cloudinary...</span>
                 <span>{uploadProgress}%</span>
               </div>
@@ -376,7 +376,7 @@ export default function ImageUploader({
               type="button"
               onClick={handleStartUpload}
               disabled={isUploading}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] hover:bg-[#1F3442]/90 dark:hover:bg-[#B77952]/90 active:scale-98 transition-all shadow-md disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20] hover:bg-[#1F3442]/90 dark:hover:bg-action-hover/90 active:scale-98 transition-all shadow-md disabled:opacity-50 cursor-pointer"
             >
               {isUploading ? (
                 <>

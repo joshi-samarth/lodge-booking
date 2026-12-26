@@ -117,7 +117,7 @@ export default function RegisterPage() {
             type="button"
             onClick={() => setShowPassword(!showPassword)}
             tabIndex={-1}
-            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
+            className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-accent dark:hover:text-[#D79B72] transition"
           >
             {showPassword ? 'Hide' : 'Show'}
           </button>
@@ -149,7 +149,7 @@ export default function RegisterPage() {
         <Link
           to="/login"
           state={{ from: location.state?.from }}
-          className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline"
+          className="font-semibold text-[#1F3442] dark:text-accent hover:underline"
         >
           Sign In
         </Link>

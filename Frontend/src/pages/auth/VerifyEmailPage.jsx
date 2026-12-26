@@ -176,7 +176,7 @@ export default function VerifyEmailPage() {
           type="button"
           onClick={handleResendClick}
           disabled={cooldown > 0 || resendMutation.isPending || !email}
-          className="font-medium text-[#B77952] dark:text-[#D79B72] hover:underline disabled:text-slate-400 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
+          className="font-medium text-accent hover:underline disabled:text-slate-400 dark:disabled:text-slate-600 disabled:cursor-not-allowed transition"
         >
           {resendMutation.isPending
             ? 'Sending code...'
@@ -186,11 +186,11 @@ export default function VerifyEmailPage() {
         </button>
 
         <div className="text-xs text-[#38444B] dark:text-[#CDD5D8] flex gap-2">
-          <Link to="/register" className="hover:text-[#B77952] dark:hover:text-[#D79B72]">
+          <Link to="/register" className="hover:text-accent dark:hover:text-[#D79B72]">
             Back to Register
           </Link>
           <span>•</span>
-          <Link to="/login" className="hover:text-[#B77952] dark:hover:text-[#D79B72]">
+          <Link to="/login" className="hover:text-accent dark:hover:text-[#D79B72]">
             Sign In
           </Link>
         </div>

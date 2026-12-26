@@ -1,24 +1,58 @@
-import { createContext, useContext, useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 
-// The site is light-mode only. The context is kept so existing useTheme() callers keep working.
-const THEME_VALUE = { theme: 'light', resolvedTheme: 'light', setTheme: () => {} };
+const ThemeContext = createContext(null);
+const key = 'lodge_theme';
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 
-const ThemeContext = createContext(THEME_VALUE);
+function getTheme() {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // A manual choice still works in memory when storage is blocked.
+  }
+  return 'system';
+}
 
 export function ThemeProvider({ children }) {
-  useEffect(() => {
+  const [preference, setPreference] = useState(getTheme);
+  const [systemDark, setSystemDark] = useState(() => systemTheme.matches);
+  const resolvedTheme = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+
+  useLayoutEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('dark');
-    root.setAttribute('data-theme', 'light');
-    root.style.colorScheme = 'light';
-    try {
-      localStorage.removeItem('lodge_theme');
-    } catch {
-      // Ignore localStorage access failures
-    }
+    root.classList.toggle('dark', resolvedTheme === 'dark');
+    root.dataset.theme = resolvedTheme;
+    root.style.colorScheme = resolvedTheme;
+  }, [resolvedTheme]);
+
+  useEffect(() => {
+    const onSystemChange = event => setSystemDark(event.matches);
+    const onStorage = event => {
+      if (event.key === key || event.key === null) setPreference(getTheme());
+    };
+    systemTheme.addEventListener('change', onSystemChange);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      systemTheme.removeEventListener('change', onSystemChange);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
 
-  const value = useMemo(() => THEME_VALUE, []);
+  const value = useMemo(() => ({
+    theme: preference,
+    resolvedTheme,
+    setTheme(next) {
+      setPreference(next);
+      try {
+        if (next === 'system') localStorage.removeItem(key);
+        else localStorage.setItem(key, next);
+      } catch {
+        // Retain this tab's selection for the current visit.
+      }
+    },
+  }), [preference, resolvedTheme]);
+
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

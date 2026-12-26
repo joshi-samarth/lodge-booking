@@ -34,7 +34,7 @@ function BookingRow({ booking, onOpen }) {
           <span className="flex items-center gap-2 font-semibold">
             <span className="truncate">{booking.customer?.name || 'Guest'}</span>
             {booking.source === 'WALK_IN' && (
-              <span className="rounded bg-[#B77952]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#B77952] dark:text-[#D79B72]">
+              <span className="rounded bg-[#B77952]/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-accent">
                 Walk-in
               </span>
             )}
@@ -62,7 +62,7 @@ function BookingListCard({ title, Icon, query, emptyText, filterFn, onOpen }) {
       header={
         <span className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2">
-            <Icon className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> {title}
+            <Icon className="h-4 w-4 text-accent" aria-hidden="true" /> {title}
           </span>
           <span className="rounded-full bg-[#F0EBE4] px-2 py-0.5 text-xs font-bold dark:bg-[#243640]">
             {query.isLoading ? '…' : bookings.length}

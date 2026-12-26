@@ -165,7 +165,7 @@ export default function AdminRoomsPage() {
         <button
           type="button"
           onClick={() => navigate('/admin/rooms/new')}
-          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-[#B77952] dark:text-[#101A20]"
+          className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-primary dark:text-[#101A20]"
         >
           <Plus className="h-4 w-4" aria-hidden="true" /> Add room
         </button>
@@ -234,7 +234,7 @@ export default function AdminRoomsPage() {
               setTypeFilter('');
               setStatusFilter('');
             }}
-            className="min-h-11 cursor-pointer px-3 text-sm font-semibold text-[#B77952] hover:underline dark:text-[#D79B72] sm:min-h-10"
+            className="min-h-11 cursor-pointer px-3 text-sm font-semibold text-accent hover:underline dark:text-accent sm:min-h-10"
           >
             Clear filters
           </button>
@@ -345,7 +345,7 @@ export default function AdminRoomsPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#B77952] dark:text-[#D79B72]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-accent">
                       Room {room.roomNumber} · {typeName(room)}
                     </p>
                     <h2 className="mt-0.5 truncate text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">{room.name}</h2>
@@ -381,7 +381,7 @@ export default function AdminRoomsPage() {
                 <div className="grid grid-cols-2 gap-2">
                   <Link
                     to={`/admin/rooms/${room.id}/edit`}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] text-sm font-semibold text-white dark:bg-[#B77952] dark:text-[#101A20]"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] text-sm font-semibold text-white dark:bg-primary dark:text-[#101A20]"
                   >
                     <Pencil className="h-4 w-4" aria-hidden="true" /> Edit
                   </Link>

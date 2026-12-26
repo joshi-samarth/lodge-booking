@@ -164,7 +164,7 @@ export default function LoginPage() {
               <Link
                 to="/verify-email"
                 state={{ email: getValues('email') }}
-                className="font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline"
+                className="font-semibold text-accent hover:underline"
               >
                 Click here to verify your email address
               </Link>
@@ -206,7 +206,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               tabIndex={-1}
-              className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
+              className="absolute right-3 top-[34px] text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] hover:text-accent dark:hover:text-[#D79B72] transition"
             >
               {showPassword ? 'Hide' : 'Show'}
             </button>
@@ -214,7 +214,7 @@ export default function LoginPage() {
           <div className="text-right">
             <Link
               to="/forgot-password"
-              className="text-xs font-medium text-[#38444B] dark:text-[#CDD5D8] hover:text-[#B77952] dark:hover:text-[#D79B72] transition"
+              className="text-xs font-medium text-[#38444B] dark:text-[#CDD5D8] hover:text-accent dark:hover:text-[#D79B72] transition"
             >
               Forgot password?
             </Link>
@@ -245,7 +245,7 @@ export default function LoginPage() {
       <div className="relative flex flex-col items-center justify-center min-h-[44px]">
         {googleMutation.isPending && (
           <div className="absolute inset-0 bg-white/90 dark:bg-[#1B2A32]/95 z-10 flex items-center justify-center rounded-md border border-[#DCD7CF] dark:border-[#40515A]">
-            <div className="text-sm font-medium text-[#B77952] dark:text-[#D79B72] animate-pulse flex items-center gap-2">
+            <div className="text-sm font-medium text-accent animate-pulse flex items-center gap-2">
               <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <circle cx="12" cy="12" r="10" strokeWidth="4" className="opacity-25" />
                 <path d="M4 12a8 8 0 018-8" strokeWidth="4" className="opacity-75" />
@@ -273,7 +273,7 @@ export default function LoginPage() {
         <Link
           to="/register"
           state={{ from: location.state?.from }}
-          className="font-semibold text-[#1F3442] dark:text-[#D79B72] hover:underline"
+          className="font-semibold text-[#1F3442] dark:text-accent hover:underline"
         >
           Create Account
         </Link>

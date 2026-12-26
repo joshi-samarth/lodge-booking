@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef } from 'react';
+﻿import ThemeToggle from '../ui/ThemeToggle.jsx';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -126,7 +127,7 @@ export default function PublicNavbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:h-[72px] lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6 lg:h-[72px] lg:px-8">
         <Link
           to="/"
           className="flex min-w-0 items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -138,7 +139,7 @@ export default function PublicNavbar() {
           <span className="truncate text-lg font-bold tracking-tight text-foreground">{brand}</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
+        <nav className="hidden shrink-0 items-center gap-4 lg:flex xl:gap-7" aria-label="Main">
           <NavLink to="/" end className={desktopLink}>
             Home
           </NavLink>
@@ -163,6 +164,7 @@ export default function PublicNavbar() {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-3 lg:flex">
+          <ThemeToggle />
           <Link
             to="/rooms"
             className="inline-flex min-h-10 items-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
@@ -178,6 +180,7 @@ export default function PublicNavbar() {
 
         {/* Compact controls below 1024px: account stays one tap away */}
         <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+          <ThemeToggle />
           {!isInitializing && !isAuthenticated && (
             <Link
               to="/login"

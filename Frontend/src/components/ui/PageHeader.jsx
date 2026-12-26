@@ -9,7 +9,7 @@ export default function PageHeader({
     <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-5 mb-6 ${className}`}>
       <div className="space-y-1">
         {breadcrumbs && (
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72] mb-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-accent mb-1">
             {breadcrumbs}
           </div>
         )}

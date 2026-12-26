@@ -205,7 +205,7 @@ export default function AdminStayOperationsPage() {
               }}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-semibold text-xs whitespace-nowrap transition-all cursor-pointer focus:outline-none ${
                 isSelected
-                  ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] shadow-xs'
+                  ? 'bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20] shadow-xs'
                   : 'bg-white dark:bg-[#1B2A32] text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#1F3442] dark:hover:text-[#F7F5F0] border border-[#DCD7CF] dark:border-[#40515A]'
               }`}
             >
@@ -275,8 +275,8 @@ export default function AdminStayOperationsPage() {
           </div>
         ) : bookings.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="w-12 h-12 rounded-full bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-[#D79B72] flex items-center justify-center mx-auto mb-3">
-              <Hotel className="w-6 h-6 text-[#1F3442] dark:text-[#D79B72]" />
+            <div className="w-12 h-12 rounded-full bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-accent flex items-center justify-center mx-auto mb-3">
+              <Hotel className="w-6 h-6 text-[#1F3442] dark:text-accent" />
             </div>
             <h3 className="font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base mb-1">
               No {tabs.find((t) => t.id === activeTab)?.label || 'Guest Stays'} Found
@@ -305,7 +305,7 @@ export default function AdminStayOperationsPage() {
                       <button
                         type="button"
                         onClick={() => navigate(`/admin/bookings/${b.id}`)}
-                        className="hover:underline text-[#B77952] dark:text-[#D79B72]"
+                        className="hover:underline text-accent"
                       >
                         {b.bookingNumber}
                       </button>
@@ -378,7 +378,7 @@ export default function AdminStayOperationsPage() {
                             type="button"
                             variant="outline"
                             onClick={() => handleOpenNoShow(b)}
-                            className="text-[11px] py-1 px-2 border-[#DC2626]/30 text-[#DC2626] hover:bg-rose-50 dark:hover:bg-rose-950/20 inline-flex items-center gap-1"
+                            className="text-[11px] py-1 px-2 border-[#DC2626]/30 text-error-ink hover:bg-rose-50 dark:hover:bg-rose-950/20 inline-flex items-center gap-1"
                           >
                             <AlertTriangle className="w-3 h-3" /> No-Show
                           </Button>
@@ -610,7 +610,7 @@ export default function AdminStayOperationsPage() {
           <Card className="max-w-lg w-full bg-white dark:bg-[#1B2A32] p-6 space-y-4 shadow-xl border-[#DCD7CF] dark:border-[#40515A]">
             <div className="flex justify-between items-start border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
               <div>
-                <h3 className="font-bold text-base text-[#DC2626]">Mark Booking as No-Show</h3>
+                <h3 className="font-bold text-base text-error-ink">Mark Booking as No-Show</h3>
                 <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">Booking Reference: {noShowModal.bookingNumber}</p>
               </div>
               <button

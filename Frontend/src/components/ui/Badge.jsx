@@ -18,7 +18,7 @@ export default function Badge({ status, variant, children, className = '' }) {
     dotColor = 'bg-[#DC2626]';
     label = label || 'Error';
   } else if (activeKey === 'GOLD' || activeKey === 'COPPER' || activeKey === 'ACCENT' || activeKey === 'FEATURED') {
-    colorStyle = 'bg-[#B77952]/10 dark:bg-[#B77952]/20 text-[#B77952] dark:text-[#D79B72] border-[#B77952]/30 dark:border-[#D79B72]/40 font-semibold';
+    colorStyle = 'bg-[#B77952]/10 dark:bg-[#B77952]/20 text-accent border-[#B77952]/30 dark:border-[#D79B72]/40 font-semibold';
     dotColor = 'bg-[#B77952] dark:bg-[#D79B72]';
     label = label || 'Featured';
   } else if (activeKey === 'PRIMARY' || activeKey === 'NAVY') {

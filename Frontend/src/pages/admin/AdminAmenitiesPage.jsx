@@ -198,7 +198,7 @@ export default function AdminAmenitiesPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#DCD7CF] dark:border-[#40515A] pb-5">
         <div>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#B77952] dark:text-[#D79B72]">
+          <span className="text-xs font-bold uppercase tracking-widest text-accent">
             Facilities & Services
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] tracking-tight mt-1">
@@ -233,7 +233,7 @@ export default function AdminAmenitiesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCD7CF] dark:border-[#40515A] pb-3">
           <div>
             <h2 className="text-sm font-bold text-[#1F3442] dark:text-[#F7F5F0] flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#B77952]" />
+              <Sparkles className="w-4 h-4 text-accent" />
               Curated Facility Suggestions (1-Click Add)
             </h2>
             <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">
@@ -266,15 +266,15 @@ export default function AdminAmenitiesPage() {
                 }`}
               >
                 <div className="flex items-center justify-between w-full">
-                  <div className="w-7 h-7 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-[#B77952] dark:text-[#D79B72] flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-lg bg-[#FAF8F4] dark:bg-[#101A20] text-accent flex items-center justify-center">
                     <Icon className="w-4 h-4" />
                   </div>
                   {isAlreadyAdded ? (
-                    <span className="text-[10px] font-bold text-[#1EAA64] flex items-center gap-0.5">
+                    <span className="text-[10px] font-bold text-positive flex items-center gap-0.5">
                       <Check className="w-3 h-3" /> In Catalog
                     </span>
                   ) : (
-                    <span className="text-[10px] font-bold text-[#B77952] dark:text-[#D79B72]">
+                    <span className="text-[10px] font-bold text-accent">
                       + Add
                     </span>
                   )}
@@ -325,7 +325,7 @@ export default function AdminAmenitiesPage() {
         </Card>
       ) : filteredAmenities.length === 0 ? (
         <Card className="p-12 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-accent flex items-center justify-center mx-auto">
             <Sparkles className="w-6 h-6" />
           </div>
           <div>
@@ -356,7 +356,7 @@ export default function AdminAmenitiesPage() {
                 className="p-4 sm:p-5 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] flex items-center justify-between shadow-xs transition-all hover:border-[#B77952]/60 dark:hover:border-[#D79B72]/60"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] dark:text-[#D79B72] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-accent flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -368,7 +368,7 @@ export default function AdminAmenitiesPage() {
                         {amenity.icon || 'Sparkles'}
                       </span>
                       {isAssignedToLodge && (
-                        <span className="text-[10px] font-semibold text-[#B77952] dark:text-[#D79B72] flex items-center gap-0.5">
+                        <span className="text-[10px] font-semibold text-accent flex items-center gap-0.5">
                           <Building2 className="w-3 h-3" /> Lodge-Wide
                         </span>
                       )}
@@ -420,7 +420,7 @@ export default function AdminAmenitiesPage() {
               <label className="block text-xs font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                 Choose an icon *
               </label>
-              <span className="text-[11px] font-mono text-[#B77952] dark:text-[#D79B72]">
+              <span className="text-[11px] font-mono text-accent">
                 Selected: {selectedIconId}
               </span>
             </div>
@@ -440,7 +440,7 @@ export default function AdminAmenitiesPage() {
                     }}
                     className={`p-2 rounded-xl flex flex-col items-center gap-1 text-center transition-all cursor-pointer border ${
                       isSelected
-                        ? 'bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20] border-[#1F3442] dark:border-[#B77952] shadow-xs'
+                        ? 'bg-[#1F3442] text-white dark:bg-primary dark:text-[#101A20] border-[#1F3442] dark:border-[#B77952] shadow-xs'
                         : 'bg-white dark:bg-[#1B2A32] text-[#38444B] dark:text-[#CDD5D8] border-[#DCD7CF] dark:border-[#40515A] hover:border-[#B77952]'
                     }`}
                     title={opt.label}

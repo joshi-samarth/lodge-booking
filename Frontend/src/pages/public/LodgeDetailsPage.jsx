@@ -39,7 +39,7 @@ function QuickFact({ icon: Icon, label, value, href }) {
   const body = (
     <>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#B77952]/10">
-        <Icon className="w-5 h-5 text-[#B77952] dark:text-[#D79B72]" aria-hidden="true" />
+        <Icon className="w-5 h-5 text-accent" aria-hidden="true" />
       </span>
       <span className="min-w-0">
         <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#38444B] dark:text-[#CDD5D8]">{label}</span>
@@ -150,7 +150,7 @@ export default function LodgeDetailsPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon={<Hotel className="w-8 h-8 text-[#B77952]" />}
+          icon={<Hotel className="w-8 h-8 text-accent" />}
           title="Lodge Information Unavailable"
           description="Could not load lodge property profile at this time. Please try refreshing."
           actionLabel="Return Home"
@@ -185,7 +185,7 @@ export default function LodgeDetailsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-10">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+      <div className="flex items-center gap-2 text-xs font-semibold text-accent">
         <Link to="/" className="hover:underline">Home</Link>
         <span>/</span>
         <span className="text-[#38444B] dark:text-[#CDD5D8]">Property Overview</span>
@@ -244,7 +244,7 @@ export default function LodgeDetailsPage() {
             document.getElementById('overview')?.scrollIntoView({ behavior: 'smooth' });
             window.history.pushState(null, '', '#overview');
           }}
-          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
         >
           Property Overview
         </a>
@@ -255,7 +255,7 @@ export default function LodgeDetailsPage() {
             document.getElementById('facilities')?.scrollIntoView({ behavior: 'smooth' });
             window.history.pushState(null, '', '#facilities');
           }}
-          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
         >
           Facilities &amp; Amenities
         </a>
@@ -266,7 +266,7 @@ export default function LodgeDetailsPage() {
             document.getElementById('location')?.scrollIntoView({ behavior: 'smooth' });
             window.history.pushState(null, '', '#location');
           }}
-          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
         >
           Location &amp; Directions
         </a>
@@ -277,7 +277,7 @@ export default function LodgeDetailsPage() {
             document.getElementById('house-rules')?.scrollIntoView({ behavior: 'smooth' });
             window.history.pushState(null, '', '#house-rules');
           }}
-          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
+          className="px-3 py-1.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] hover:border-[#B77952] whitespace-nowrap shadow-2xs transition-colors"
         >
           House Rules &amp; Policies
         </a>
@@ -303,7 +303,7 @@ export default function LodgeDetailsPage() {
                   Government-Registered Hospitality
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-[#B77952]" />
+                  <CheckCircle2 className="w-4 h-4 text-accent" />
                   Verified Real Inventory
                 </span>
               </div>
@@ -334,7 +334,7 @@ export default function LodgeDetailsPage() {
                       key={item.id}
                       className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] text-xs font-semibold shadow-xs"
                     >
-                      <IconComp className="w-4 h-4 text-[#B77952] shrink-0" />
+                      <IconComp className="w-4 h-4 text-accent shrink-0" />
                       <span className="truncate">{item.name}</span>
                     </div>
                   );
@@ -356,7 +356,7 @@ export default function LodgeDetailsPage() {
               </div>
               <Link
                 to="/rooms"
-                className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] hover:underline inline-flex items-center gap-1"
+                className="text-xs font-bold text-accent hover:underline inline-flex items-center gap-1"
               >
                 <span>View All Rooms</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -369,7 +369,7 @@ export default function LodgeDetailsPage() {
               </div>
             ) : rooms.length === 0 ? (
               <EmptyState
-                icon={<BedDouble className="w-6 h-6 text-[#B77952]" />}
+                icon={<BedDouble className="w-6 h-6 text-accent" />}
                 title="No Physical Rooms Configured"
                 description="Physical room configurations will appear here once listed."
               />
@@ -409,10 +409,10 @@ export default function LodgeDetailsPage() {
                           </p>
                           <div className="flex items-center gap-3 pt-2 text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                             <span className="flex items-center gap-1">
-                              <Users className="w-3.5 h-3.5 text-[#B77952]" /> {room.maxGuests || 2} Guests
+                              <Users className="w-3.5 h-3.5 text-accent" /> {room.maxGuests || 2} Guests
                             </span>
                             <span className="flex items-center gap-1">
-                              <BedDouble className="w-3.5 h-3.5 text-[#B77952]" /> {room.roomType?.name || 'Standard'}
+                              <BedDouble className="w-3.5 h-3.5 text-accent" /> {room.roomType?.name || 'Standard'}
                             </span>
                           </div>
                         </div>
@@ -456,7 +456,7 @@ export default function LodgeDetailsPage() {
 
             {reviews.length === 0 ? (
               <Card className="p-8 text-center border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-2">
-                <MessageSquare className="w-8 h-8 text-[#B77952] mx-auto opacity-70" />
+                <MessageSquare className="w-8 h-8 text-accent mx-auto opacity-70" />
                 <h3 className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
                   No Verified Guest Reviews Yet
                 </h3>
@@ -470,7 +470,7 @@ export default function LodgeDetailsPage() {
                   <Card key={rev.id} className="p-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0]">{rev.user?.name || 'Verified Guest'}</span>
-                      <div className="flex items-center gap-1 text-[#F59E0B]">
+                      <div className="flex items-center gap-1 text-warning-ink">
                         <Star className="w-3.5 h-3.5 fill-current" />
                         <span className="font-bold text-xs">{rev.rating}/5</span>
                       </div>
@@ -492,7 +492,7 @@ export default function LodgeDetailsPage() {
           {/* Check-In / Check-Out Timings */}
           <Card className="p-5 space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
             <div className="flex items-center gap-2 text-[#1F3442] dark:text-[#F7F5F0] font-bold text-sm">
-              <Clock className="w-4 h-4 text-[#B77952]" />
+              <Clock className="w-4 h-4 text-accent" />
               <span>Stay Timings</span>
             </div>
             <div className="space-y-2 text-xs text-[#38444B] dark:text-[#CDD5D8] pt-1">
@@ -519,13 +519,13 @@ export default function LodgeDetailsPage() {
             <div className="space-y-2.5 text-xs text-[#38444B] dark:text-[#CDD5D8]">
               {lodge.phone && (
                 <p className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-[#B77952] shrink-0" />
+                  <Phone className="w-3.5 h-3.5 text-accent shrink-0" />
                   <a href={`tel:${lodge.phone}`} className="hover:underline">{lodge.phone}</a>
                 </p>
               )}
               {lodge.email && (
                 <p className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-[#B77952] shrink-0" />
+                  <Mail className="w-3.5 h-3.5 text-accent shrink-0" />
                   <a href={`mailto:${lodge.email}`} className="hover:underline">{lodge.email}</a>
                 </p>
               )}
@@ -534,7 +534,7 @@ export default function LodgeDetailsPage() {
                   href={mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#B77952] dark:text-[#D79B72] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-accent hover:underline"
                 >
                   <MapPin className="w-3.5 h-3.5 shrink-0" />
                   <span>Open in Google Maps</span>
@@ -548,7 +548,7 @@ export default function LodgeDetailsPage() {
           <div id="house-rules" className="scroll-mt-24">
             <Card className="p-5 space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
               <div className="flex items-center gap-2 text-[#1F3442] dark:text-[#F7F5F0] font-bold text-sm">
-                <FileText className="w-4 h-4 text-[#B77952]" />
+                <FileText className="w-4 h-4 text-accent" />
                 <span>House Rules</span>
               </div>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] leading-relaxed whitespace-pre-line">
@@ -631,7 +631,7 @@ export default function LodgeDetailsPage() {
           <div className="p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#15232D]">
             <div className="space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0]">
-                <MapPin className="w-4 h-4 text-[#B77952] shrink-0" />
+                <MapPin className="w-4 h-4 text-accent shrink-0" />
                 <span>{lodge.addressLine}</span>
               </div>
               <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] pl-5.5">
@@ -649,9 +649,9 @@ export default function LodgeDetailsPage() {
                 href={mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] transition-colors shadow-2xs"
               >
-                <Navigation className="w-3.5 h-3.5 text-[#B77952]" />
+                <Navigation className="w-3.5 h-3.5 text-accent" />
                 <span>Google Maps</span>
                 <ExternalLink className="w-3 h-3 opacity-60" />
               </a>
@@ -660,9 +660,9 @@ export default function LodgeDetailsPage() {
                 href={appleMapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-[#B77952] dark:hover:text-[#D79B72] transition-colors shadow-2xs"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] hover:text-accent dark:hover:text-[#D79B72] transition-colors shadow-2xs"
               >
-                <Compass className="w-3.5 h-3.5 text-[#B77952]" />
+                <Compass className="w-3.5 h-3.5 text-accent" />
                 <span>Apple Maps</span>
                 <ExternalLink className="w-3 h-3 opacity-60" />
               </a>

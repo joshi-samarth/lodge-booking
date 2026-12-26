@@ -72,7 +72,7 @@ export default function BookingTrendsChart({ trends, isLoading }) {
             Total Created: <strong className="text-[#1F3442] dark:text-[#F7F5F0] font-bold">{trends?.totals?.bookingsCreated?.total ?? 0}</strong>
           </span>
           <span className="inline-flex items-center gap-1 text-[#38444B] dark:text-[#CDD5D8]">
-            Confirmed: <strong className="text-[#1EAA64] font-bold">{trends?.totals?.transitions?.confirmedInPeriod ?? 0}</strong>
+            Confirmed: <strong className="text-positive font-bold">{trends?.totals?.transitions?.confirmedInPeriod ?? 0}</strong>
           </span>
         </div>
       </div>

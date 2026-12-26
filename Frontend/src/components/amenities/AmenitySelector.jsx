@@ -36,7 +36,7 @@ export default function AmenitySelector({
   return (
     <div className="space-y-3">
       {inheritedSet.size > 0 && (
-        <div className="flex items-center gap-2 text-[11px] text-[#B77952] dark:text-[#D79B72] bg-[#B77952]/10 dark:bg-[#B77952]/20 border border-[#B77952]/30 px-3 py-2 rounded-xl">
+        <div className="flex items-center gap-2 text-[11px] text-accent bg-[#B77952]/10 dark:bg-[#B77952]/20 border border-[#B77952]/30 px-3 py-2 rounded-xl">
           <Building2 className="w-3.5 h-3.5 shrink-0" />
           <span>
             <strong>{inheritedSet.size} Lodge-Wide Facilities</strong> automatically apply to this room (Read-Only). Room-specific amenities below can be configured independently.
@@ -78,7 +78,7 @@ export default function AmenitySelector({
                   isInherited
                     ? 'bg-[#B77952] border-[#B77952] text-white dark:bg-[#D79B72] dark:text-[#101A20]'
                     : isSelected
-                    ? 'bg-[#1F3442] dark:bg-[#B77952] border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
+                    ? 'bg-[#1F3442] dark:bg-primary border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
                     : 'bg-white dark:bg-[#101A20] border-[#DCD7CF] dark:border-[#40515A] text-transparent'
                 }`}
                 aria-hidden="true"
@@ -94,10 +94,10 @@ export default function AmenitySelector({
               <div
                 className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border transition-colors ${
                   isInherited
-                    ? 'bg-[#B77952]/20 dark:bg-[#B77952]/30 border-[#B77952]/40 text-[#B77952] dark:text-[#D79B72]'
+                    ? 'bg-[#B77952]/20 dark:bg-[#B77952]/30 border-[#B77952]/40 text-accent'
                     : isSelected
-                    ? 'bg-[#1F3442]/10 dark:bg-[#B77952]/20 border-[#1F3442]/20 dark:border-[#B77952]/30 text-[#1F3442] dark:text-[#D79B72]'
-                    : 'bg-[#F7F5F0] dark:bg-[#101A20] border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] dark:text-[#D79B72]'
+                    ? 'bg-[#1F3442]/10 dark:bg-[#B77952]/20 border-[#1F3442]/20 dark:border-[#B77952]/30 text-[#1F3442] dark:text-accent'
+                    : 'bg-[#F7F5F0] dark:bg-[#101A20] border-[#DCD7CF] dark:border-[#40515A] text-accent'
                 }`}
                 aria-hidden="true"
               >
@@ -110,7 +110,7 @@ export default function AmenitySelector({
                   {amenity.name}
                 </p>
                 {isInherited ? (
-                  <span className="text-[10px] font-semibold text-[#B77952] dark:text-[#D79B72] flex items-center gap-0.5 mt-0.5">
+                  <span className="text-[10px] font-semibold text-accent flex items-center gap-0.5 mt-0.5">
                     <Building2 className="w-2.5 h-2.5" /> Inherited (Lodge)
                   </span>
                 ) : isSelected ? (

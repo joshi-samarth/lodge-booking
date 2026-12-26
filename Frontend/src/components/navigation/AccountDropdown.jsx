@@ -95,17 +95,17 @@ export default function AccountDropdown({ className = '' }) {
         className="flex items-center gap-1.5 p-1 sm:p-1.5 rounded-lg border border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#101A20] hover:bg-[#F0EBE4] dark:hover:bg-[#1B2A32] transition-colors focus:outline-none focus:ring-2 focus:ring-[#B77952]/40 cursor-pointer shadow-xs"
       >
         {isAuthenticated ? (
-          <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-bold text-xs flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20] font-bold text-xs flex items-center justify-center shrink-0">
             {userInitial}
           </div>
         ) : (
-          <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-[#D79B72] flex items-center justify-center shrink-0">
+          <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full bg-[#F0EBE4] dark:bg-[#243640] text-[#1F3442] dark:text-accent flex items-center justify-center shrink-0">
             <User className="w-4 h-4" />
           </div>
         )}
         <ChevronDown
           className={`w-3.5 h-3.5 text-[#38444B] dark:text-[#CDD5D8] transition-transform duration-200 mr-0.5 ${
-            isOpen ? 'rotate-180 text-[#B77952]' : ''
+            isOpen ? 'rotate-180 text-accent' : ''
           }`}
           aria-hidden="true"
         />
@@ -131,7 +131,7 @@ export default function AccountDropdown({ className = '' }) {
                   {user?.email}
                 </p>
                 {isStaff(user) && (
-                  <span className="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#B77952]/15 text-[#B77952] dark:text-[#D79B72] uppercase tracking-wider">
+                  <span className="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#B77952]/15 text-accent uppercase tracking-wider">
                     {ROLE_LABELS[user.role]}
                   </span>
                 )}
@@ -144,9 +144,9 @@ export default function AccountDropdown({ className = '' }) {
                   role="menuitem"
                   tabIndex={0}
                   onClick={handleItemClick}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                  className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                 >
-                  <User className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                  <User className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                   <span>My Profile</span>
                 </Link>
 
@@ -156,9 +156,9 @@ export default function AccountDropdown({ className = '' }) {
                     role="menuitem"
                     tabIndex={0}
                     onClick={handleItemClick}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                   >
-                    <Calendar className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                    <Calendar className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                     <span>My Bookings</span>
                   </Link>
                 )}
@@ -169,9 +169,9 @@ export default function AccountDropdown({ className = '' }) {
                     role="menuitem"
                     tabIndex={0}
                     onClick={handleItemClick}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                   >
-                    <ConciergeBell className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                    <ConciergeBell className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                     <span>Front Desk</span>
                   </Link>
                 )}
@@ -182,9 +182,9 @@ export default function AccountDropdown({ className = '' }) {
                     role="menuitem"
                     tabIndex={0}
                     onClick={handleItemClick}
-                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                   >
-                    <Shield className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                    <Shield className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                     <span>Admin Portal</span>
                   </Link>
                 )}
@@ -214,9 +214,9 @@ export default function AccountDropdown({ className = '' }) {
                   role="menuitem"
                   tabIndex={0}
                   onClick={handleItemClick}
-                  className="flex items-center gap-2.5 px-3.5 py-2.5 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                  className="flex items-center gap-2.5 px-3.5 py-2.5 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                 >
-                  <LogIn className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                  <LogIn className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                   <span>Sign In / Login</span>
                 </Link>
 
@@ -226,9 +226,9 @@ export default function AccountDropdown({ className = '' }) {
                   role="menuitem"
                   tabIndex={0}
                   onClick={handleItemClick}
-                  className="flex items-center gap-2.5 px-3.5 py-2.5 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                  className="flex items-center gap-2.5 px-3.5 py-2.5 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-accent dark:hover:text-[#D79B72] font-medium transition-colors"
                 >
-                  <UserPlus className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                  <UserPlus className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
                   <span>Create Account</span>
                 </Link>
               </div>

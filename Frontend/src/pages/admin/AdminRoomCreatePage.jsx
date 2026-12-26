@@ -346,7 +346,7 @@ export default function AdminRoomCreatePage() {
         <Alert type="warning" message="Set up the lodge profile before adding rooms." />
         <Link
           to="/admin/lodge"
-          className="inline-flex min-h-11 items-center rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white dark:bg-[#B77952] dark:text-[#101A20]"
+          className="inline-flex min-h-11 items-center rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white dark:bg-primary dark:text-[#101A20]"
         >
           Go to lodge profile
         </Link>
@@ -399,7 +399,7 @@ export default function AdminRoomCreatePage() {
                   type="button"
                   onClick={retryPhotoUpload}
                   disabled={isSubmitting}
-                  className="min-h-10 cursor-pointer rounded-lg bg-[#1F3442] px-4 text-xs font-semibold text-white disabled:opacity-50 dark:bg-[#B77952] dark:text-[#101A20]"
+                  className="min-h-10 cursor-pointer rounded-lg bg-[#1F3442] px-4 text-xs font-semibold text-white disabled:opacity-50 dark:bg-primary dark:text-[#101A20]"
                 >
                   {isSubmitting ? 'Uploading...' : 'Retry upload'}
                 </button>
@@ -539,12 +539,12 @@ export default function AdminRoomCreatePage() {
                 className="block min-h-11 w-full cursor-not-allowed rounded-lg border border-[#DCD7CF] bg-[#F0EBE4] px-3.5 py-2.5 text-base font-bold text-[#1F3442] dark:border-[#40515A] dark:bg-[#243640] dark:text-[#F7F5F0] sm:min-h-10 sm:text-sm"
               />
               <p className="flex items-center gap-1 text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                <Info className="h-3 w-3 shrink-0 text-[#B77952]" aria-hidden="true" />
+                <Info className="h-3 w-3 shrink-0 text-accent" aria-hidden="true" />
                 Calculated: {computedAdults} adults + {computedChildren} children
               </p>
             </div>
           </div>
-          {errors.maxOccupancy && <p className="text-xs text-[#DC2626]">{errors.maxOccupancy.message}</p>}
+          {errors.maxOccupancy && <p className="text-xs text-error-ink">{errors.maxOccupancy.message}</p>}
         </FormSection>
 
         <FormSection
@@ -608,7 +608,7 @@ export default function AdminRoomCreatePage() {
                   className="sr-only"
                   disabled={selectedPhotos.length >= MAX_PHOTOS || isSubmitting}
                 />
-                <UploadCloud className="mx-auto h-7 w-7 text-[#B77952]" aria-hidden="true" />
+                <UploadCloud className="mx-auto h-7 w-7 text-accent" aria-hidden="true" />
                 <p className="mt-2 text-sm font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                   {selectedPhotos.length} of {MAX_PHOTOS} photos selected
                 </p>
@@ -664,7 +664,7 @@ export default function AdminRoomCreatePage() {
 
               {isSubmitting && selectedPhotos.length > 0 && (
                 <div className="space-y-1.5" role="status">
-                  <div className="flex justify-between text-xs font-semibold text-[#B77952]">
+                  <div className="flex justify-between text-xs font-semibold text-accent">
                     <span>Uploading photos</span>
                     <span>{uploadProgress}%</span>
                   </div>
@@ -707,7 +707,7 @@ export default function AdminRoomCreatePage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="inline-flex min-h-11 min-w-32 cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-6 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#B77952] dark:text-[#101A20]"
+            className="inline-flex min-h-11 min-w-32 cursor-pointer items-center justify-center rounded-lg bg-[#1F3442] px-6 text-sm font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-primary dark:text-[#101A20]"
           >
             {submitLabel}
           </button>

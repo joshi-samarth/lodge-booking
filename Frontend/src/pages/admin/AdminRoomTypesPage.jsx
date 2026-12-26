@@ -137,8 +137,8 @@ export default function AdminRoomTypesPage() {
         <AuthLoadingSpinner />
       ) : roomTypes.length === 0 ? (
         <Card className="p-12 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center mx-auto">
-            <Tag className="w-6 h-6 text-[#B77952] dark:text-[#D79B72]" />
+          <div className="w-12 h-12 rounded-2xl bg-[#B77952]/10 text-accent flex items-center justify-center mx-auto">
+            <Tag className="w-6 h-6 text-accent" />
           </div>
           <h3 className="font-serif font-bold text-[#1F3442] dark:text-[#F7F5F0] text-base">No room categories added yet</h3>
           <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] max-w-sm mx-auto">
@@ -165,7 +165,7 @@ export default function AdminRoomTypesPage() {
                   <tr key={rt.id} className="hover:bg-[#FAF8F4] dark:hover:bg-[#243640] transition-colors">
                     <td className="py-4 px-6 font-bold text-[#1F3442] dark:text-[#F7F5F0] text-sm">{rt.name}</td>
                     <td className="py-4 px-6">
-                      <span className="font-mono text-xs px-2 py-0.5 bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#B77952] dark:text-[#C7B6A0] rounded-md">
+                      <span className="font-mono text-xs px-2 py-0.5 bg-[#FAF8F4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-accent dark:text-[#C7B6A0] rounded-md">
                         {rt.slug}
                       </span>
                     </td>

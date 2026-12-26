@@ -45,7 +45,7 @@ const Checkbox = forwardRef(
             <div
               className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all ${
                 checked
-                  ? 'bg-[#1F3442] dark:bg-[#B77952] border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
+                  ? 'bg-[#1F3442] dark:bg-primary border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
                   : 'bg-white dark:bg-[#101A20] border-[#DCD7CF] dark:border-[#40515A] text-transparent peer-focus:ring-2 peer-focus:ring-[#B77952]/40'
               }`}
               aria-hidden="true"
@@ -92,7 +92,7 @@ const Checkbox = forwardRef(
             <div
               className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all ${
                 checked
-                  ? 'bg-[#1F3442] dark:bg-[#B77952] border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
+                  ? 'bg-[#1F3442] dark:bg-primary border-[#1F3442] dark:border-[#B77952] text-white dark:text-[#101A20]'
                   : 'bg-white dark:bg-[#101A20] border-[#DCD7CF] dark:border-[#40515A] text-transparent peer-focus:ring-2 peer-focus:ring-[#B77952]/40'
               }`}
               aria-hidden="true"

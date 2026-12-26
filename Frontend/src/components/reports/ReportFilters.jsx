@@ -76,7 +76,7 @@ export default function ReportFilters({
         {/* Date Presets */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <span className="text-xs font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1.5 mr-1">
-            <Calendar className="w-3.5 h-3.5 text-[#B77952]" />
+            <Calendar className="w-3.5 h-3.5 text-accent" />
             Period:
           </span>
           {PRESETS.map((p) => {
@@ -88,7 +88,7 @@ export default function ReportFilters({
                 onClick={() => handlePresetSelect(p.id)}
                 className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   isSelected
-                    ? 'bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] shadow-xs font-semibold'
+                    ? 'bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20] shadow-xs font-semibold'
                     : 'bg-[#FAF8F4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] border border-[#DCD7CF] dark:border-[#40515A] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
                 }`}
               >
@@ -106,7 +106,7 @@ export default function ReportFilters({
             onClick={onExportCsv}
             disabled={isExporting || Boolean(dateError)}
             aria-label="Download CSV report"
-            className="text-xs py-2 px-4 bg-[#B77952] hover:bg-[#9E6542] text-white flex items-center gap-2 shadow-xs font-semibold"
+            className="text-xs py-2 px-4 bg-accent text-accent-foreground hover:bg-accent-hover flex items-center gap-2 shadow-xs font-semibold"
           >
             {isExporting ? (
               <>
@@ -164,7 +164,7 @@ export default function ReportFilters({
           <Button
             type="submit"
             variant="primary"
-            className="text-xs py-1 px-3 bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-semibold"
+            className="text-xs py-1 px-3 bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20] font-semibold"
           >
             Apply
           </Button>
@@ -178,7 +178,7 @@ export default function ReportFilters({
         {showGranularity && (
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-[#38444B] dark:text-[#CDD5D8] flex items-center gap-1">
-              <Filter className="w-3 h-3 text-[#B77952]" />
+              <Filter className="w-3 h-3 text-accent" />
               Grouping:
             </span>
             <div className="inline-flex rounded-md shadow-2xs border border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] p-0.5" role="group">
@@ -195,7 +195,7 @@ export default function ReportFilters({
                     onClick={() => onGranularityChange(g.id)}
                     className={`px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] font-semibold shadow-xs'
+                        ? 'bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20] font-semibold shadow-xs'
                         : 'text-[#38444B] dark:text-[#CDD5D8] hover:bg-[#F0EBE4] dark:hover:bg-[#243640]'
                     }`}
                   >

@@ -192,7 +192,7 @@ export default function PublicRoomDetailsPage() {
     return (
       <div className="max-w-4xl mx-auto px-4 py-20 text-center">
         <EmptyState
-          icon={<DoorOpen className="w-8 h-8 text-[#B77952]" />}
+          icon={<DoorOpen className="w-8 h-8 text-accent" />}
           title="Physical Room Not Found"
           description="The room you are looking for is unavailable or has been unlisted."
           actionLabel="Back to Rooms Listing"
@@ -205,7 +205,7 @@ export default function PublicRoomDetailsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
       {/* Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs font-semibold text-[#B77952] dark:text-[#D79B72]">
+      <div className="flex items-center gap-2 text-xs font-semibold text-accent">
         <Link to={`/rooms${currentQueryString ? `?${currentQueryString}` : ''}`} className="hover:underline inline-flex items-center gap-1">
           <ArrowLeft className="w-3.5 h-3.5" /> View all rooms
         </Link>
@@ -244,7 +244,7 @@ export default function PublicRoomDetailsPage() {
               <span className="text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0]">{formatCurrency(pricePerNightNum)}</span>
               <span className="text-sm text-[#38444B] dark:text-[#CDD5D8]"> / night</span>
               {hasValidDates && (
-                <p className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] mt-1">
+                <p className="text-xs font-semibold text-accent mt-1">
                   Stay Total ({nights} {nights === 1 ? 'night' : 'nights'}): {formatCurrency(estimatedStaySubtotal)}
                 </p>
               )}
@@ -349,7 +349,7 @@ export default function PublicRoomDetailsPage() {
             {roomAmenities.length > 0 && (
               <Card className="space-y-3 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#B77952]" />
+                  <Sparkles className="w-4 h-4 text-accent" />
                   <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">In-Room Amenities</h3>
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Dedicated facilities located strictly inside this physical room</p>
@@ -361,7 +361,7 @@ export default function PublicRoomDetailsPage() {
                         key={amenity.id || amenity.amenityId}
                         className="flex items-center gap-2 p-2 rounded-lg bg-[#F0EBE4] dark:bg-[#101A20] text-[#1F3442] dark:text-[#F7F5F0] font-semibold border border-[#DCD7CF] dark:border-[#40515A]"
                       >
-                        <IconComp className="w-4 h-4 text-[#B77952] shrink-0" />
+                        <IconComp className="w-4 h-4 text-accent shrink-0" />
                         <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
                       </div>
                     );
@@ -374,7 +374,7 @@ export default function PublicRoomDetailsPage() {
             {effectiveLodgeAmenities && effectiveLodgeAmenities.length > 0 && (
               <Card className="space-y-3 bg-white dark:bg-[#1B2A32] border-[#DCD7CF] dark:border-[#40515A] shadow-xs">
                 <div className="flex items-center gap-2">
-                  <Building className="w-4 h-4 text-[#B77952]" />
+                  <Building className="w-4 h-4 text-accent" />
                   <h3 className="text-base font-bold text-[#1F3442] dark:text-[#F7F5F0]">Common Property Amenities</h3>
                 </div>
                 <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">Shared property-wide facilities available to all lodge guests</p>
@@ -386,7 +386,7 @@ export default function PublicRoomDetailsPage() {
                         key={amenity.id || amenity.amenityId}
                         className="flex items-center gap-2 p-2 rounded-lg bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-[#1F3442] dark:text-[#F7F5F0] font-medium"
                       >
-                        <IconComp className="w-4 h-4 text-[#1EAA64] shrink-0" />
+                        <IconComp className="w-4 h-4 text-positive shrink-0" />
                         <span>{amenity.name || amenity.amenity?.name || 'Amenity'}</span>
                       </div>
                     );
@@ -453,7 +453,7 @@ export default function PublicRoomDetailsPage() {
       {sortedCancellationRules.length > 0 && (
         <Card className="space-y-4 p-6 sm:p-8 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-[#B77952]" />
+            <ShieldCheck className="w-5 h-5 text-accent" />
             <h3 className="text-lg font-bold text-[#1F3442] dark:text-[#F7F5F0]">
               Lodge Cancellation Policy for this Room
             </h3>
@@ -467,7 +467,7 @@ export default function PublicRoomDetailsPage() {
                 key={rule.id}
                 className="p-4 rounded-xl bg-[#F0EBE4] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A] text-xs space-y-1"
               >
-                <p className="font-semibold text-[#B77952] dark:text-[#D79B72]">
+                <p className="font-semibold text-accent">
                   {formatHoursDuration(rule.minHoursBeforeCheckIn)}
                 </p>
                 <p className="text-[#1F3442] dark:text-[#F7F5F0] font-bold text-base">

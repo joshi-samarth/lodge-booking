@@ -27,7 +27,7 @@ const Textarea = forwardRef(({ label, id, error, helperText, rows = 3, className
         {...props}
       />
       {error && (
-        <FieldError id={errorId} className="text-xs text-[#DC2626] dark:text-rose-400 font-medium mt-1">
+        <FieldError id={errorId} className="text-xs text-error-ink dark:text-rose-400 font-medium mt-1">
           {error}
         </FieldError>
       )}

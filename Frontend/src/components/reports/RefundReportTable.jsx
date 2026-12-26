@@ -31,7 +31,7 @@ export default function RefundReportTable({ report, isLoading }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white dark:bg-[#1B2A32] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-[#38444B] dark:text-[#CDD5D8]">Completed in Period</p>
-          <p className="text-xl font-bold text-[#1EAA64] mt-1">{completedSummary.count ?? 0}</p>
+          <p className="text-xl font-bold text-positive mt-1">{completedSummary.count ?? 0}</p>
           <p className="text-xs text-[#38444B] dark:text-[#CDD5D8] mt-0.5">{formatCurrencyINR(completedSummary.amount, true)} total</p>
         </div>
         <div className="bg-white dark:bg-[#1B2A32] p-4 rounded-xl border border-[#DCD7CF] dark:border-[#40515A] shadow-2xs">
@@ -80,8 +80,8 @@ export default function RefundReportTable({ report, isLoading }) {
                 rows.map((row, idx) => (
                   <tr key={row.period || idx} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
                     <td className="py-3 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">{row.label || row.period}</td>
-                    <td className="py-3 px-4 text-right font-medium text-[#1EAA64]">{row.completedRefundsCount}</td>
-                    <td className="py-3 px-4 text-right font-semibold text-[#1EAA64]">
+                    <td className="py-3 px-4 text-right font-medium text-positive">{row.completedRefundsCount}</td>
+                    <td className="py-3 px-4 text-right font-semibold text-positive">
                       {formatCurrencyINR(row.completedRefundsAmount, true)}
                     </td>
                   </tr>
@@ -92,8 +92,8 @@ export default function RefundReportTable({ report, isLoading }) {
               <tfoot>
                 <tr className="border-t-2 border-[#DCD7CF] dark:border-[#40515A] bg-[#FAF8F4] dark:bg-[#101A20] font-bold text-[#1F3442] dark:text-[#F7F5F0]">
                   <th scope="row" className="py-3.5 px-4 font-bold text-[#1F3442] dark:text-[#F7F5F0]">Total Completed</th>
-                  <td className="py-3.5 px-4 text-right text-[#1EAA64]">{completedSummary.count ?? 0}</td>
-                  <td className="py-3.5 px-4 text-right text-[#1EAA64]">{formatCurrencyINR(completedSummary.amount, true)}</td>
+                  <td className="py-3.5 px-4 text-right text-positive">{completedSummary.count ?? 0}</td>
+                  <td className="py-3.5 px-4 text-right text-positive">{formatCurrencyINR(completedSummary.amount, true)}</td>
                 </tr>
               </tfoot>
             )}
@@ -121,7 +121,7 @@ export default function RefundReportTable({ report, isLoading }) {
                   <tr key={idx} className="hover:bg-[#FAF8F4]/80 dark:hover:bg-[#243640]/50 transition-colors">
                     <td className="py-2.5 px-4 font-medium text-[#1F3442] dark:text-[#F7F5F0]">{r.reason}</td>
                     <td className="py-2.5 px-4 text-right font-semibold text-[#1F3442] dark:text-[#F7F5F0]">{r.count}</td>
-                    <td className="py-2.5 px-4 text-right font-medium text-[#1EAA64]">
+                    <td className="py-2.5 px-4 text-right font-medium text-positive">
                       {formatCurrencyINR(r.totalAmount, true)}
                     </td>
                   </tr>

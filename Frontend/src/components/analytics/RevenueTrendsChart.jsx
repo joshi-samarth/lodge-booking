@@ -72,7 +72,7 @@ export default function RevenueTrendsChart({ trends, isLoading }) {
         </div>
         <div className="flex items-center gap-2 text-xs">
           <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">Net Total:</span>
-          <span className="font-bold text-[#B77952] dark:text-[#D79B72] px-2.5 py-1 rounded-md bg-[#B77952]/10 border border-[#B77952]/20">
+          <span className="font-bold text-accent px-2.5 py-1 rounded-md bg-[#B77952]/10 border border-[#B77952]/20">
             {formatCurrencyINR(trends?.totals?.netCollectedAmount)}
           </span>
         </div>

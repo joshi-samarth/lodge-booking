@@ -110,9 +110,9 @@ export default function BookingConfirmationPage() {
         <EmptyState
           icon={
             is404 ? (
-              <Search className="w-8 h-8 text-[#B77952]" />
+              <Search className="w-8 h-8 text-accent" />
             ) : is401 ? (
-              <Lock className="w-8 h-8 text-[#B77952]" />
+              <Lock className="w-8 h-8 text-accent" />
             ) : (
               <AlertTriangle className="w-8 h-8 text-amber-600" />
             )
@@ -131,7 +131,7 @@ export default function BookingConfirmationPage() {
           type="button"
           onClick={() => refetch()}
           disabled={isFetching}
-          className="text-xs text-[#B77952] hover:underline font-medium cursor-pointer"
+          className="text-xs text-accent hover:underline font-medium cursor-pointer"
         >
           {isFetching ? 'Refreshing...' : '↺ Retry loading booking'}
         </button>
@@ -185,7 +185,7 @@ export default function BookingConfirmationPage() {
             <CheckCircle2 className="w-9 h-9 text-white" />
           </div>
           <div>
-            <span className="text-xs font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-wider block">
+            <span className="text-xs font-bold text-accent uppercase tracking-wider block">
               Reservation Confirmed
             </span>
             <h1 className="text-2xl sm:text-3xl font-bold text-[#1F3442] dark:text-[#F7F5F0] mt-1">
@@ -201,7 +201,7 @@ export default function BookingConfirmationPage() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold bg-accent text-accent-foreground hover:bg-accent-hover transition-all cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isDownloadingPdf ? (
                 <>
@@ -343,7 +343,7 @@ export default function BookingConfirmationPage() {
       <Card className="p-6 sm:p-8 space-y-6 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-md">
         <div className="flex flex-wrap items-center justify-between border-b border-[#DCD7CF] dark:border-[#40515A] pb-4 gap-3">
           <div>
-            <span className="text-[10px] font-bold text-[#B77952] dark:text-[#D79B72] uppercase tracking-widest flex items-center gap-1.5">
+            <span className="text-[10px] font-bold text-accent uppercase tracking-widest flex items-center gap-1.5">
               <Sparkles className="w-3 h-3" />
               Verified Reservation Record
             </span>
@@ -372,7 +372,7 @@ export default function BookingConfirmationPage() {
             onClick={handleCopyRef}
             className="flex items-center gap-1 px-2.5 py-1 rounded bg-white dark:bg-[#243640] border border-[#DCD7CF] dark:border-[#40515A] text-[11px] font-bold text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F7F5F0] cursor-pointer"
           >
-            {copiedRef ? <Check className="w-3.5 h-3.5 text-[#1EAA64]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copiedRef ? <Check className="w-3.5 h-3.5 text-positive" /> : <Copy className="w-3.5 h-3.5" />}
             {copiedRef ? 'Copied' : 'Copy'}
           </button>
         </div>
@@ -381,7 +381,7 @@ export default function BookingConfirmationPage() {
         {roomsList.length > 0 && (
           <div className="space-y-3">
             <h3 className="text-xs font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase tracking-wider flex items-center gap-1.5">
-              <BedDouble className="w-4 h-4 text-[#B77952]" />
+              <BedDouble className="w-4 h-4 text-accent" />
               Reserved Rooms ({roomsList.length})
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -468,7 +468,7 @@ export default function BookingConfirmationPage() {
           <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-3 text-xs">
             <div className="flex items-center justify-between border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-2">
               <span className="font-bold text-[#1F3442] dark:text-[#F7F5F0] uppercase text-[11px] tracking-wider flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-[#1EAA64]" />
+                <ShieldCheck className="w-4 h-4 text-positive" />
                 Cancellation &amp; Refund Terms Snapshot
               </span>
               <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8]">
@@ -500,7 +500,7 @@ export default function BookingConfirmationPage() {
       <Card className="p-6 sm:p-8 space-y-5 bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A] shadow-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#DCD7CF] dark:border-[#40515A] gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#B77952]/10 dark:bg-[#B77952]/20 text-[#B77952] dark:text-[#D79B72] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#B77952]/10 dark:bg-[#B77952]/20 text-accent flex items-center justify-center shrink-0">
               <FileDown className="w-5 h-5" />
             </div>
             <div>
@@ -518,7 +518,7 @@ export default function BookingConfirmationPage() {
               type="button"
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B77952] hover:bg-[#a66a45] text-white transition-all cursor-pointer shadow-xs disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-accent text-accent-foreground hover:bg-accent-hover transition-all cursor-pointer shadow-xs disabled:opacity-60"
             >
               {isDownloadingPdf ? (
                 <>
@@ -541,7 +541,7 @@ export default function BookingConfirmationPage() {
 
         {/* Customer Status Message */}
         <div className="p-4 bg-[#F7F5F0] dark:bg-[#101A20] rounded-xl border border-[#DCD7CF] dark:border-[#40515A] space-y-2 text-xs">
-          <div className="flex items-center gap-2 text-[#1EAA64] font-bold">
+          <div className="flex items-center gap-2 text-positive font-bold">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               {notificationsList.some((n) => n.eventType === 'BOOKING_CONFIRMED' && n.status === 'SENT')
@@ -580,7 +580,7 @@ export default function BookingConfirmationPage() {
         <button
           type="button"
           onClick={handleGoToBookings}
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#1F3442] dark:bg-[#B77952] text-white dark:text-[#101A20] hover:bg-[#15232d] dark:hover:bg-[#a66a45] transition-all cursor-pointer shadow-xs"
+          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold bg-[#1F3442] dark:bg-primary text-white dark:text-[#101A20] hover:bg-[#15232d] dark:hover:bg-action-hover transition-all cursor-pointer shadow-xs"
         >
           My Bookings →
         </button>

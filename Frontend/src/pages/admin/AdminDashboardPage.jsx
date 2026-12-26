@@ -171,7 +171,7 @@ export default function AdminDashboardPage() {
         <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Quick actions">
           <Link
             to="/admin/rooms/new"
-            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-[#B77952] dark:text-[#101A20] sm:col-span-1"
+            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1F3442] px-5 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] focus-visible:ring-offset-2 dark:bg-primary dark:text-[#101A20] sm:col-span-1"
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> Add room
           </Link>
@@ -185,7 +185,7 @@ export default function AdminDashboardPage() {
               to={to}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-[#DCD7CF] bg-white px-4 text-sm font-semibold text-[#1F3442] hover:bg-[#F0EBE4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B77952] dark:border-[#40515A] dark:bg-[#1B2A32] dark:text-[#F7F5F0] dark:hover:bg-[#243640]"
             >
-              <Icon className="h-4 w-4 text-[#B77952]" aria-hidden="true" /> {label}
+              <Icon className="h-4 w-4 text-accent" aria-hidden="true" /> {label}
             </Link>
           ))}
         </div>
@@ -227,7 +227,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             to="/admin/rooms"
-            className="text-[11px] font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline flex items-center gap-1"
+            className="text-[11px] font-semibold text-accent hover:underline flex items-center gap-1"
           >
             Manage rooms &rarr;
           </Link>
@@ -239,11 +239,11 @@ export default function AdminDashboardPage() {
             <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
               Available Today
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[#1EAA64]/10 text-[#1EAA64] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#1EAA64]/10 text-positive flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-[#1EAA64]">
+          <div className="text-2xl sm:text-3xl font-bold text-positive">
             {isLoading ? <Skeleton className="h-8 w-12" /> : availableRoomsToday}
           </div>
           <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
@@ -278,7 +278,7 @@ export default function AdminDashboardPage() {
             <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
               Under Maintenance
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 text-warning-ink flex items-center justify-center">
               <Wrench className="w-4 h-4" />
             </div>
           </div>
@@ -287,7 +287,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             to="/admin/maintenance"
-            className="text-[11px] text-[#B77952] dark:text-[#D79B72] hover:underline"
+            className="text-[11px] text-accent hover:underline"
           >
             View maintenance schedules &rarr;
           </Link>
@@ -302,7 +302,7 @@ export default function AdminDashboardPage() {
             <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
               Today's Arrivals
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[#B77952]/10 text-[#B77952] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#B77952]/10 text-accent flex items-center justify-center">
               <LogIn className="w-4 h-4" />
             </div>
           </div>
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             to="/admin/stays?tab=todayArrivals"
-            className="text-[11px] text-[#B77952] dark:text-[#D79B72] hover:underline"
+            className="text-[11px] text-accent hover:underline"
           >
             Manage check-in desk &rarr;
           </Link>
@@ -323,7 +323,7 @@ export default function AdminDashboardPage() {
             <span className="text-[11px] font-semibold text-[#38444B] dark:text-[#CDD5D8] uppercase tracking-wider">
               Today's Departures
             </span>
-            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-[#F59E0B]/10 text-warning-ink flex items-center justify-center">
               <LogOut className="w-4 h-4" />
             </div>
           </div>
@@ -353,7 +353,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             to="/admin/bookings"
-            className="text-[11px] text-[#B77952] dark:text-[#D79B72] hover:underline"
+            className="text-[11px] text-accent hover:underline"
           >
             View confirmed pipeline &rarr;
           </Link>
@@ -396,7 +396,7 @@ export default function AdminDashboardPage() {
             </div>
             <Link
               to="/admin/stays?tab=todayArrivals"
-              className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
             >
               Stays Desk <ArrowRight className="w-3 h-3" />
             </Link>
@@ -463,7 +463,7 @@ export default function AdminDashboardPage() {
             </div>
             <Link
               to="/admin/stays?tab=currentlyCheckedIn"
-              className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline flex items-center gap-1"
+              className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
             >
               All In-House <ArrowRight className="w-3 h-3" />
             </Link>
@@ -492,7 +492,7 @@ export default function AdminDashboardPage() {
                     className="flex items-center justify-between p-3 rounded-xl bg-[#F7F5F0] dark:bg-[#101A20] border border-[#DCD7CF] dark:border-[#40515A]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-full bg-[#B77952] text-white flex items-center justify-center font-bold text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-accent text-accent-foreground hover:bg-accent-hover flex items-center justify-center font-bold text-xs shrink-0">
                         {guestName.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0">
@@ -530,7 +530,7 @@ export default function AdminDashboardPage() {
           </div>
           <Link
             to="/admin/bookings"
-            className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline flex items-center gap-1"
+            className="text-xs font-semibold text-accent hover:underline flex items-center gap-1"
           >
             All Bookings <ArrowRight className="w-3 h-3" />
           </Link>
@@ -588,7 +588,7 @@ export default function AdminDashboardPage() {
                       <td className="py-3 px-3 text-right">
                         <Link
                           to={`/admin/bookings/${b.id}`}
-                          className="text-xs font-semibold text-[#B77952] dark:text-[#D79B72] hover:underline inline-flex items-center gap-1"
+                          className="text-xs font-semibold text-accent hover:underline inline-flex items-center gap-1"
                         >
                           View Details <ExternalLink className="w-3 h-3" />
                         </Link>

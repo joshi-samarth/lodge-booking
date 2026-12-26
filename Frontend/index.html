@@ -13,17 +13,19 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&display=swap"
       rel="stylesheet"
     />
+    <meta name="color-scheme" content="light dark" />
     <script>
-      (function() {
-        // Light mode only
-        var root = document.documentElement;
-        root.classList.remove('dark');
-        root.setAttribute('data-theme', 'light');
-        root.style.colorScheme = 'light';
-        try { localStorage.removeItem('lodge_theme'); } catch (_) {}
+      // Apply the preference before first paint, including on a direct checkout link.
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('lodge_theme'); } catch { /* Private browsing */ }
+        const dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        const root = document.documentElement;
+        root.classList.toggle('dark', dark);
+        root.dataset.theme = dark ? 'dark' : 'light';
+        root.style.colorScheme = root.dataset.theme;
       })();
     </script>
-      <meta name="color-scheme" content="light" />
   </head>
   <body>
     <div id="root"></div>
