@@ -103,12 +103,14 @@ export class PaymentController {
   async processRefund(req, res, next) {
     try {
       const { bookingId } = req.params;
-      const { amount, reason } = req.body;
+      const { amount, reason, discretionary, payoutReference } = req.body || {};
 
       const result = await paymentService.processAdminRefund({
         adminId: req.user.id,
         bookingId,
         refundAmount: amount,
+        discretionary,
+        payoutReference,
         reason,
       });
 
@@ -131,6 +133,7 @@ export class PaymentController {
       const result = await paymentService.reconcilePayments({
         adminId: req.user.id,
         bookingId,
+        lookupOnly: req.body?.lookupOnly === true,
       });
 
       return res.status(200).json({

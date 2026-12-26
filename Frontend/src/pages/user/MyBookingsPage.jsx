@@ -1,3 +1,4 @@
+import { refundLabel } from '../../utils/refundStatus.js';
 import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -349,11 +350,7 @@ export default function MyBookingsPage() {
                               : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                           }`}
                         >
-                          {booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
-                            ? `Refunded ${booking.refundAmount ? formatCurrency(booking.refundAmount) : ''}`
-                            : booking.refundStatus === 'FAILED'
-                            ? 'Refund Deferred / Support Required'
-                            : 'Refund Processing'}
+                          {refundLabel(booking.refundStatus)}
                         </span>
                       )}
                     </div>
@@ -416,13 +413,7 @@ export default function MyBookingsPage() {
                         <span className="text-[#38444B] dark:text-[#CDD5D8]">
                           Refund Entitlement Status:{' '}
                           <strong className="text-[#1F3442] dark:text-[#F7F5F0]">
-                            {booking.refundStatus === 'SUCCESS' || booking.refundStatus === 'COMPLETED'
-                              ? `Completed (${formatCurrency(booking.refundAmount || 0)})`
-                              : booking.refundStatus === 'FAILED'
-                              ? 'Failed / Support Required'
-                              : booking.refundAmount
-                              ? `Processing (${formatCurrency(booking.refundAmount)})`
-                              : 'Non-refundable Cancellation'}
+                            {refundLabel(booking.refundStatus)}{booking.refundAmount ? ' (' + formatCurrency(booking.refundAmount) + ')' : ''}
                           </strong>
                         </span>
                       </div>

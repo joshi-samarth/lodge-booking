@@ -117,20 +117,20 @@ export default function PublicRoomDetailsPage() {
   // Searched by dates only (same as the rooms list): passing the party size would make the backend drop every
   // room smaller than the whole party, and this page would then wrongly say the room is "booked or blocked"
   // for guests who plan to book several rooms. Capacity is checked across the selection at checkout.
-  const { data: availabilityData, isLoading: isCheckingAvailability } = useQuery({
-    queryKey: ['public-room-availability', lodgeId, checkInParam, checkOutParam],
+  const { data: availabilityData, isFetching: isCheckingAvailability, isError: availabilityError, refetch: retryAvailability } = useQuery({
+    queryKey: ['public-room-availability', roomId, lodgeId, checkInParam, checkOutParam],
     queryFn: () =>
       availabilityApi.getAvailability({
         lodgeId,
         checkIn: checkInParam,
         checkOut: checkOutParam,
-        limit: 100,
+        roomIds: roomId,
       }),
     enabled: Boolean(hasValidDates && lodgeId),
   });
 
   const availableRoomsList = availabilityData?.data?.rooms || [];
-  const isRoomAvailableForDates = hasValidDates
+  const isRoomAvailableForDates = hasValidDates && availabilityData && !availabilityError && !isCheckingAvailability
     ? availableRoomsList.some((r) => r.id === roomId)
     : null;
 
@@ -159,7 +159,7 @@ export default function PublicRoomDetailsPage() {
       if (searchEl) searchEl.scrollIntoView({ behavior: 'smooth' });
       return;
     }
-    if (isRoomAvailableForDates === false) return;
+    if (hasValidDates && !isRoomAvailableForDates) return;
 
     if (!isSelected) {
       toggleRoomSelection({
@@ -254,7 +254,7 @@ export default function PublicRoomDetailsPage() {
               <Button
                 type="button"
                 variant={isSelected ? 'secondary' : 'outline'}
-                disabled={hasValidDates && isRoomAvailableForDates === false}
+                disabled={hasValidDates && !isRoomAvailableForDates}
                 onClick={() =>
                   toggleRoomSelection({
                     ...room,
@@ -274,11 +274,11 @@ export default function PublicRoomDetailsPage() {
               <Button
                 type="button"
                 variant="primary"
-                disabled={hasValidDates && isRoomAvailableForDates === false}
+                disabled={hasValidDates && !isRoomAvailableForDates}
                 onClick={handleReserveRoom}
                 className="py-3 px-4 text-sm font-bold shadow-xs"
               >
-                {hasValidDates && isRoomAvailableForDates === false
+                {hasValidDates && isCheckingAvailability ? 'Checking availability…' : availabilityError ? 'Availability unknown' : hasValidDates && isRoomAvailableForDates === false
                   ? 'Unavailable'
                   : 'Reserve Room'}
               </Button>
@@ -300,8 +300,13 @@ export default function PublicRoomDetailsPage() {
             />
           </div>
 
-          {/* Real-time Date Availability Indicator Banner */}
-          {hasValidDates && (
+          {/* A failed lookup says nothing about whether this room is occupied. */}
+          {hasValidDates && availabilityError && (
+            <div role="alert" className="p-4 rounded-xl border border-amber-300 text-sm">
+              Could not check availability. <button type="button" className="underline" onClick={() => retryAvailability()}>Try again</button>
+            </div>
+          )}
+          {hasValidDates && !availabilityError && (
             <div
               className={`p-4 rounded-xl border text-xs font-semibold flex items-center justify-between gap-4 shadow-xs ${
                 isCheckingAvailability

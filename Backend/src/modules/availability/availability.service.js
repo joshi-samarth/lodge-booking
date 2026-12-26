@@ -21,6 +21,7 @@ export class AvailabilityService {
       checkOut,
       adults,
       children,
+      roomIds,
       roomTypeId,
       lodgeId,
       page = 1,
@@ -41,6 +42,7 @@ export class AvailabilityService {
     const where = {
       // 1. Status rule: strictly ACTIVE for public booking
       status: "ACTIVE",
+      ...(roomIds ? { id: { in: roomIds.split(",") } } : {}),
 
       // 2. Lodge filter if provided
       ...(lodgeId ? { lodgeId } : {}),

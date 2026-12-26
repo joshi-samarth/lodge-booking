@@ -98,7 +98,7 @@ export default function PublicRoomsPage() {
   const availability = useQuery({
     queryKey: ['public-availability', lodge?.id, checkIn, checkOut],
     queryFn: () =>
-      availabilityApi.getAvailability({
+      availabilityApi.getAllAvailableRooms({
         lodgeId: lodge.id,
         checkIn,
         checkOut,
@@ -126,7 +126,7 @@ export default function PublicRoomsPage() {
     () => new Map((hasValidDates ? availability.data?.data?.rooms || [] : []).map((r) => [r.id, r])),
     [hasValidDates, availability.data]
   );
-  const availabilityKnown = hasValidDates && Boolean(availability.data) && !availability.isFetching;
+  const availabilityKnown = hasValidDates && availability.isSuccess && !availability.isFetching;
   const unavailableSelected = availabilityKnown ? selectedRooms.filter((r) => !liveRooms.has(r.id)) : [];
 
   // Rooms that someone else now holds are dropped from the selection automatically, so the guest never has to

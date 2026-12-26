@@ -1,3 +1,4 @@
+import { refundLabel } from '../../utils/refundStatus.js';
 import { useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -35,6 +36,9 @@ export default function AdminBookingDetailsPage() {
   const [cancelReason, setCancelReason] = useState('');
 
   // Refund Form state
+  const [payoutReference, setPayoutReference] = useState('');
+  const [extraRefund, setExtraRefund] = useState(false);
+  const [extraAmount, setExtraAmount] = useState('');
   const [showRefundModal, setShowRefundModal] = useState(false);
   const [selectedReasonPreset, setSelectedReasonPreset] = useState('Lodge maintenance issue');
   const [customReasonInput, setCustomReasonInput] = useState('');
@@ -50,8 +54,8 @@ export default function AdminBookingDetailsPage() {
   const checkInMutation = useMutation({
     mutationFn: (data) => bookingApi.checkInBooking(bookingId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       queryClient.invalidateQueries(['admin-stays']);
       setStayFeedback({ type: 'success', message: 'Guest checked in successfully.' });
     },
@@ -63,8 +67,8 @@ export default function AdminBookingDetailsPage() {
   const checkOutMutation = useMutation({
     mutationFn: (data) => bookingApi.checkOutBooking(bookingId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       queryClient.invalidateQueries(['admin-stays']);
       setStayFeedback({ type: 'success', message: 'Guest checked out successfully.' });
     },
@@ -76,8 +80,8 @@ export default function AdminBookingDetailsPage() {
   const noShowMutation = useMutation({
     mutationFn: (data) => bookingApi.noShowBooking(bookingId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       queryClient.invalidateQueries(['admin-stays']);
       setStayFeedback({ type: 'success', message: 'Booking marked as No-Show.' });
     },
@@ -117,8 +121,8 @@ export default function AdminBookingDetailsPage() {
   const cancelMutation = useMutation({
     mutationFn: (data) => bookingApi.cancelBooking(bookingId, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       queryClient.invalidateQueries(['admin-bookings-overview']);
       setShowCancelModal(false);
       setCancelReason('');
@@ -129,8 +133,8 @@ export default function AdminBookingDetailsPage() {
   const refundMutation = useMutation({
     mutationFn: (data) => paymentApi.processAdminRefund(bookingId, data),
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       setRefundFeedback({
         type: 'success',
         message:
@@ -153,9 +157,9 @@ export default function AdminBookingDetailsPage() {
 
   // Payment Reconciliation Mutation
   const reconcileMutation = useMutation({
-    mutationFn: () => paymentApi.reconcilePayments({ bookingId }),
+    mutationFn: () => paymentApi.reconcilePayments({ bookingId, lookupOnly: true }),
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
       setReconcileFeedback({
         type: 'success',
         message: res?.message || 'Payment status reconciled with Razorpay successfully.',
@@ -172,8 +176,8 @@ export default function AdminBookingDetailsPage() {
   const deskPaymentMutation = useMutation({
     mutationFn: (data) => frontDeskApi.recordDeskPayment(bookingId, data),
     onSuccess: (res) => {
-      queryClient.invalidateQueries(['admin-booking-details', bookingId]);
-      queryClient.invalidateQueries(['admin-bookings-list']);
+      queryClient.invalidateQueries({ queryKey: ['admin-booking-details', bookingId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-bookings-list'] });
       queryClient.invalidateQueries(['front-desk']);
       setShowPaymentModal(false);
       setDeskPayment({ method: 'CASH', reference: '' });
@@ -224,17 +228,14 @@ export default function AdminBookingDetailsPage() {
   const completedRefundsTotal = existingRefunds
     .filter((r) => r.status === 'PROCESSED' || r.status === 'SUCCESS')
     .reduce((sum, r) => sum + Number(r.amount), 0);
-  const inFlightPendingTotal = existingRefunds
-    .filter((r) => r.status === 'PENDING' && r.providerRefundId)
-    .reduce((sum, r) => sum + Number(r.amount), 0);
   const unfulfilledPendingRefund = existingRefunds.find(
     (r) => r.status === 'PENDING' && !r.providerRefundId
   );
-
-  const maxRefundable = unfulfilledPendingRefund
-    ? Number(unfulfilledPendingRefund.amount)
-    : Math.max(0, capturedAmount - completedRefundsTotal - inFlightPendingTotal);
-
+  const needsApproval = booking.refundStatus === 'AWAITING_APPROVAL';
+  const retryDispatch = successfulPayment?.method === 'RAZORPAY' && unfulfilledPendingRefund && !needsApproval;
+  const maxRefundable = extraRefund && showRefundModal
+    ? Number(extraAmount || 0)
+    : Number(booking.refundableAmount || 0);
   const totalRefunded = completedRefundsTotal;
   const isWalkIn = booking.source === 'WALK_IN';
   const isOfflinePayment = Boolean(successfulPayment && successfulPayment.method !== 'RAZORPAY');
@@ -247,9 +248,12 @@ export default function AdminBookingDetailsPage() {
   };
 
   // Handle Refund submission
-  const handleOpenRefundModal = () => {
+  const handleOpenRefundModal = (additional = false) => {
+    setExtraRefund(additional === true);
+    setExtraAmount('');
+    setPayoutReference('');
     setRefundFeedback(null);
-    setSelectedReasonPreset('Lodge maintenance issue');
+    setSelectedReasonPreset('Other');
     setCustomReasonInput('');
     setShowRefundModal(true);
   };
@@ -266,10 +270,18 @@ export default function AdminBookingDetailsPage() {
 
     const finalReason =
       selectedReasonPreset === 'Other'
-        ? (customReasonInput.trim() || 'Admin initiated full refund')
+        ? (customReasonInput.trim() || 'Admin refund')
         : selectedReasonPreset;
 
+    if ((isOfflinePayment && !payoutReference.trim()) || (extraRefund && !customReasonInput.trim())) {
+      setRefundFeedback({ type: 'danger', message: 'Enter the transaction reference and any required reason.' });
+      return;
+    }
+    if (extraRefund && maxRefundable > booking.additionalRefundLimit) return;
     refundMutation.mutate({
+      amount: maxRefundable,
+      ...(isOfflinePayment && { payoutReference: payoutReference.trim() }),
+      ...(extraRefund && { discretionary: true }),
       reason: finalReason,
     });
   };
@@ -596,7 +608,7 @@ export default function AdminBookingDetailsPage() {
                 className="text-xs py-1.5 px-3 border-[#DCD7CF] dark:border-[#40515A] inline-flex items-center gap-1.5"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                {reconcileMutation.isPending ? 'Verifying...' : 'Check / Reconcile Status'}
+                {reconcileMutation.isPending ? 'Verifying...' : 'Check payment status'}
               </Button>
             )}
           </div>
@@ -736,13 +748,9 @@ export default function AdminBookingDetailsPage() {
                       </span>
                     </div>
                     <div className="p-2.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A]">
-                      <span className="text-[10px] uppercase font-bold text-[#38444B] dark:text-[#CDD5D8] block">Automatic Initiation</span>
+                      <span className="text-[10px] uppercase font-bold text-[#38444B] dark:text-[#CDD5D8] block">Refund status</span>
                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        {existingRefunds.length === 0
-                          ? 'No Refund Applicable'
-                          : existingRefunds[0].status === 'SUCCESS'
-                          ? isOfflinePayment ? 'Paid Back to Guest' : 'Processed Automatically'
-                          : isOfflinePayment ? 'Awaiting Admin Settlement' : 'Initiated Automatically'}
+                        {refundLabel(booking.refundStatus)}
                       </span>
                     </div>
                   </div>
@@ -761,7 +769,7 @@ export default function AdminBookingDetailsPage() {
                     <div className="p-2.5 rounded-lg bg-white dark:bg-[#1B2A32] border border-[#DCD7CF] dark:border-[#40515A]">
                       <span className="text-[10px] uppercase font-bold text-[#38444B] dark:text-[#CDD5D8] block">Admin Action Status</span>
                       <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                        {maxRefundable > 0 ? 'Awaiting Explicit Initiation' : 'Full Refund Initiated'}
+                        {refundLabel(booking.refundStatus)}
                       </span>
                     </div>
                   </div>
@@ -783,7 +791,10 @@ export default function AdminBookingDetailsPage() {
         );
       })()}
 
-      {/* Section 5: Admin Refund Execution & Refund History */}
+      {!canManageMoney && booking.refundStatus === 'AWAITING_PAYOUT' && (
+        <Alert variant="warning">Awaiting manual payout. Ask an administrator to repay the guest and record the receipt.</Alert>
+      )}
+            {/* Section 5: Admin Refund Execution & Refund History */}
       <Card className="p-6 space-y-6 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-4">
           <div>
@@ -793,7 +804,7 @@ export default function AdminBookingDetailsPage() {
                 ? 'Refunds are handled by an administrator. This record is read-only for front desk staff.'
                 : isOfflinePayment
                 ? `This booking was paid by ${(PAYMENT_METHOD_LABELS[successfulPayment.method] || '').toLowerCase()} at the desk. Hand the money back to the guest, then mark the refund as paid here.`
-                : 'Execute authorized provider refunds via Razorpay Test Mode gateway ledger.'}
+                : 'Submit approved refunds to the original Razorpay payment method.'}
             </p>
           </div>
           {(() => {
@@ -809,18 +820,18 @@ export default function AdminBookingDetailsPage() {
                 <Button
                   type="button"
                   variant="primary"
-                  onClick={handleOpenRefundModal}
+                  onClick={() => handleOpenRefundModal()}
                   disabled={maxRefundable <= 0 || refundMutation.isPending}
                   className="text-xs py-2 px-4 bg-[#1F3442] hover:bg-[#16252F] text-white dark:bg-[#B77952] dark:hover:bg-[#A36843] dark:text-[#101A20] inline-flex items-center gap-1.5 font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <DollarSign className="w-3.5 h-3.5" /> {isOfflinePayment ? 'Mark Refund as Paid' : 'Initiate Full Refund'}
+                  <DollarSign className="w-3.5 h-3.5" /> {isOfflinePayment ? 'Record manual payout' : needsApproval ? 'Approve and submit refund' : retryDispatch ? 'Retry existing refund' : 'Submit refund'}
                 </Button>
               );
             }
             if (canRefund && !canManageMoney) {
               return (
                 <span className="text-xs text-amber-800 dark:text-amber-300 italic bg-amber-50 dark:bg-amber-950/40 px-3 py-1.5 rounded-lg border border-amber-200 dark:border-amber-800">
-                  Refund pending — an administrator will settle it.
+                  {refundLabel(booking.refundStatus)}
                 </span>
               );
             }
@@ -831,13 +842,18 @@ export default function AdminBookingDetailsPage() {
                   ? 'Ordinary cancellation refund is unavailable for checked-in stays.'
                   : isCompleted
                   ? 'Stay completed. Ordinary cancellation refund unavailable.'
-                  : 'No pending refund action required.'}
+                  : refundLabel(booking.refundStatus)}
               </span>
             );
           })()}
         </div>
 
         {/* Feedback Alert if present */}
+        {canManageMoney && !showRefundModal && booking.additionalRefundLimit > 0 && booking.stayStatus !== 'CHECKED_IN' && booking.stayStatus !== 'CHECKED_OUT' && (
+          <button type="button" className="text-sm underline" onClick={() => handleOpenRefundModal(true)}>
+            Issue an additional discretionary refund
+          </button>
+        )}
         {refundFeedback && (
           <Alert variant={refundFeedback.type}>
             {refundFeedback.message}
@@ -845,7 +861,7 @@ export default function AdminBookingDetailsPage() {
         )}
 
         {/* Unfulfilled pending refund alert if present */}
-        {unfulfilledPendingRefund && canManageMoney && (
+        {unfulfilledPendingRefund && !retryDispatch && canManageMoney && !showRefundModal && (
           <div className="p-3.5 bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 rounded-xl flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
             <div className="flex items-center gap-2">
               <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -856,10 +872,10 @@ export default function AdminBookingDetailsPage() {
             <Button
               type="button"
               variant="primary"
-              onClick={handleOpenRefundModal}
+              onClick={() => handleOpenRefundModal()}
               className="text-xs py-1 px-3 shrink-0 bg-[#1F3442] text-white dark:bg-[#B77952] dark:text-[#101A20]"
             >
-              Initiate Now
+              {isOfflinePayment ? 'Record payout' : 'Review refund'}
             </Button>
           </div>
         )}
@@ -924,7 +940,7 @@ export default function AdminBookingDetailsPage() {
                           </span>
                           {rf.status === 'PENDING' && !rf.providerRefundId && (
                             <span className="text-[9px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-800 inline-flex items-center gap-1">
-                              <AlertCircle className="w-2.5 h-2.5" /> Pending Dispatch
+                              <AlertCircle className="w-2.5 h-2.5" /> {isOfflinePayment ? 'Awaiting manual payout' : rf.approvedAt ? 'Approved' : booking.refundStatus === 'AWAITING_APPROVAL' ? 'Awaiting approval' : 'Processing'}
                             </span>
                           )}
                         </div>
@@ -933,7 +949,7 @@ export default function AdminBookingDetailsPage() {
                         ₹{Number(rf.amount).toLocaleString('en-IN')}
                       </td>
                       <td className="py-2.5 px-3 text-[#38444B] dark:text-[#CDD5D8] max-w-[200px] truncate">
-                        {rf.reason || 'N/A'}
+                        {rf.reason || 'N/A'}{rf.payoutReference && <div className="whitespace-normal break-words">Receipt: {rf.payoutReference}<br />{rf.processedByName} · {formatDateTime(rf.completedAt)}</div>}
                       </td>
                       <td className="py-2.5 px-3 text-right text-[#38444B] dark:text-[#CDD5D8]">
                         {formatDate(rf.createdAt)}
@@ -1132,10 +1148,10 @@ export default function AdminBookingDetailsPage() {
             {/* Modal Heading & Description with full contrast */}
             <div className="space-y-1.5 border-b border-[#DCD7CF]/60 dark:border-[#40515A]/60 pb-3">
               <h3 id="refund-dialog-title" className="font-serif font-bold text-lg text-[#1F3442] dark:text-[#F7F5F0]">
-                {isOfflinePayment ? 'Record Refund Paid to Guest' : 'Process Admin Refund'}
+                {extraRefund ? 'Additional discretionary refund' : isOfflinePayment ? 'Record refund paid to guest' : 'Process admin refund'}
               </h3>
               <p className="text-xs text-[#38444B] dark:text-[#CDD5D8]">
-                Process refund for this booking. Refund amounts follow the established cancellation policy.
+                {extraRefund ? 'This payment exceeds the policy entitlement. Record the reason for this exception.' : 'Verify the outstanding amount before confirming.'}
               </p>
             </div>
 
@@ -1172,18 +1188,33 @@ export default function AdminBookingDetailsPage() {
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-[#38444B] dark:text-[#CDD5D8]">Refund Status:</span>
                 <span className="font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
-                  {unfulfilledPendingRefund ? 'Awaiting Initiation' : maxRefundable > 0 ? 'Ready to Initiate' : 'Fully Settled'}
+                  {maxRefundable > 0 ? 'Ready to submit' : refundLabel(booking.refundStatus)}
                 </span>
               </div>
             </div>
 
             <form onSubmit={handleConfirmRefund} className="space-y-4 text-xs">
+              {retryDispatch && <p role="status">This retries the same refund reference after an uncertain gateway response. Check Razorpay first.</p>}
+              {refundFeedback && <Alert variant={refundFeedback.type}>{refundFeedback.message}</Alert>}
+              {isOfflinePayment && (
+                <label className="block">Payout receipt or transaction reference
+                  <input required maxLength={150} value={payoutReference} onChange={e => setPayoutReference(e.target.value)}
+                    className="block w-full border rounded-lg p-2 mt-1" />
+                </label>
+              )}
+              {extraRefund && (
+                <label className="block">Additional amount (up to ₹{booking.additionalRefundLimit})
+                  <input required type="number" min="0.01" step="0.01" max={booking.additionalRefundLimit}
+                    value={extraAmount} onChange={e => setExtraAmount(e.target.value)} className="block w-full border rounded-lg p-2 mt-1" />
+                </label>
+              )}
               {/* Refund Reason Selection (Phase D4) */}
               <div className="space-y-1.5">
                 <label htmlFor="refund-reason-preset" className="block font-semibold text-[#1F3442] dark:text-[#F7F5F0]">
                   Refund Reason (Audit &amp; Provider Metadata)
                 </label>
                 <select
+                  disabled={extraRefund}
                   id="refund-reason-preset"
                   value={selectedReasonPreset}
                   onChange={(e) => setSelectedReasonPreset(e.target.value)}
@@ -1215,7 +1246,7 @@ export default function AdminBookingDetailsPage() {
               )}
 
               <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8] italic">
-                Note: The refund amount is calculated based on the cancellation policy. Changing the refund note does not alter the processed amount.
+                {extraRefund ? 'This additional amount will be logged with your reason.' : 'The server checks the outstanding amount before submitting.'}
               </p>
 
               <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#DCD7CF]/60 dark:border-[#40515A]/60">
@@ -1237,7 +1268,7 @@ export default function AdminBookingDetailsPage() {
                     ? 'Saving...'
                     : isOfflinePayment
                     ? `I have paid back ₹${maxRefundable.toLocaleString('en-IN')}`
-                    : 'Initiate Full Refund'}
+                    : 'Submit refund'}
                 </Button>
               </div>
             </form>

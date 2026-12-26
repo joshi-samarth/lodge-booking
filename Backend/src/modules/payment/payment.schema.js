@@ -26,6 +26,8 @@ export const adminRefundSchema = z.object({
   }),
   body: z
     .object({
+      discretionary: z.boolean().optional(),
+      payoutReference: z.string().trim().min(1).max(150).optional(),
       amount: z.coerce.number().positive("Refund amount must be positive").optional(),
       reason: z.string().trim().max(500, "Reason cannot exceed 500 characters").optional().nullable(),
     })
@@ -36,6 +38,7 @@ export const reconcileSchema = z.object({
   body: z
     .object({
       bookingId: z.string().trim().optional(),
+      lookupOnly: z.boolean().optional(),
     })
     .optional(),
 });

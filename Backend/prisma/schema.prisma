@@ -511,6 +511,9 @@ model Refund {
   status RefundStatus @default(PENDING)
 
   providerRefundId String? @unique
+  requiresApproval Boolean @default(false)
+  approvedAt DateTime?
+  payoutReference String?
   reason           String? @db.Text
 
   // Staff member who settled an offline (cash/UPI/card/bank) refund by hand

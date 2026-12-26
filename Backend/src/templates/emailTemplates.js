@@ -189,6 +189,11 @@ export const emailTemplates = {
     } = payload;
 
     const refund = Number(refundAmount) || 0;
+    const nextStep = payload.refundStage === "AWAITING_PAYOUT"
+      ? "Contact the front desk to arrange repayment. Ask for a receipt when you receive it."
+      : payload.refundStage === "AWAITING_APPROVAL"
+      ? "The lodge administrator must approve your refund before it can be submitted."
+      : "Your refund will go back to the original payment method. We will email you when it is complete.";
     const body = `
       <p style="margin:0 0 18px;">${pill("Cancelled", "red")}</p>
       ${paragraph(`Dear <strong style="color:${BRAND.ink};">${escapeHtml(customerName)}</strong>, your booking <strong style="color:${BRAND.ink};">${escapeHtml(bookingNumber)}</strong> at ${escapeHtml(lodgeName)} has been cancelled and the rooms have been released.`)}
@@ -202,7 +207,7 @@ export const emailTemplates = {
       ])}
       ${
         refund > 0
-          ? notice("Your refund will go back to the original payment method. We will e-mail you again when it is completed.", "blue")
+          ? notice(nextStep, "blue")
           : ""
       }
       ${policyMessage ? paragraph(escapeHtml(policyMessage), { muted: true, size: 13 }) : ""}
@@ -230,6 +235,7 @@ export const emailTemplates = {
       cancellationDate ? `Cancelled on: ${formatEmailDate(cancellationDate)}` : null,
       cancellationReason ? `Reason: ${cancellationReason}` : null,
       `Refund: ${refund > 0 ? `${formatAmount(refund)} (${refundPercentage}%)` : "No refund due"}`,
+      refund > 0 ? nextStep : null,
       policyMessage ? `\n${policyMessage}` : null,
       "",
       [lodgeAddress, lodgePhone, lodgeEmail].filter(Boolean).join(" | "),
@@ -291,7 +297,9 @@ export const emailTemplates = {
         providerRefundId ? ["Refund reference", `<span style="font-family:'Courier New',Courier,monospace;">${escapeHtml(providerRefundId)}</span>`] : null,
         ["Amount refunded", `<span style="color:${BRAND.green};font-size:17px;">${formatAmount(refundAmount)}</span>`, { strong: true }],
       ])}
-      ${paragraph("Depending on your bank, the money usually shows in your account within 5–7 working days. Keep the refund reference in case your bank asks for it.", { muted: true, size: 13 })}
+      ${paragraph(payload.manualPayout
+        ? "The lodge recorded your manual payout. Contact the desk if you have not received it."
+        : "Your bank may need additional time to credit the refund. Keep the refund reference.", { muted: true, size: 13 })}
     `;
 
     const html = renderLayout({
@@ -311,7 +319,7 @@ export const emailTemplates = {
       "",
       `Your refund of ${formatAmount(refundAmount)} for booking ${bookingNumber} has been processed.`,
       providerRefundId ? `Refund reference: ${providerRefundId}` : null,
-      "Funds usually reach your account within 5-7 working days.",
+      payload.manualPayout ? "Contact the desk if you have not received the recorded payment." : "Your bank may need additional time to credit the refund.",
     ]);
 
     return { subject: `Refund completed for ${bookingNumber} — ${lodgeName}`, html, text };

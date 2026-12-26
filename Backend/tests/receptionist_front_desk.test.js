@@ -283,12 +283,22 @@ describe("Receptionist role & front-desk (walk-in) bookings", () => {
   });
 
   test("admin settles the offline (cash) refund by hand, without Razorpay", async () => {
-    const res = await request.post(`/admin/bookings/${paidWalkIn.id}/refund`).set(auth(adminToken)).send({ reason: "Cash returned at desk" });
+    const queue = () => request.get('/bookings/admin').query({ filter: 'manualPayouts' }).set(auth(adminToken));
+    const before = await request.get('/bookings/' + paidWalkIn.id).set(auth(adminToken));
+    assert.equal(before.body.data.refundStatus, 'AWAITING_PAYOUT');
+    assert.equal(before.body.data.refundableAmount, 4000);
+    assert.ok((await queue()).body.data.some(row => row.id === paidWalkIn.id));
+    const missing = await request.post('/admin/bookings/' + paidWalkIn.id + '/refund').set(auth(adminToken)).send({ reason: 'Cash' });
+    assert.equal(missing.status, 400);
+    const res = await request.post('/admin/bookings/' + paidWalkIn.id + '/refund').set(auth(adminToken))
+      .send({ reason: 'Cash returned at desk', payoutReference: 'Receipt 121' });
     assert.equal(res.status, 200, JSON.stringify(res.body));
     assert.equal(res.body.data.settlement, "MANUAL");
     assert.equal(res.body.data.status, "SUCCESS");
     const refund = await prisma.refund.findUnique({ where: { id: res.body.data.refundId } });
     assert.equal(refund.processedById, admin.id);
+    assert.equal(refund.payoutReference, 'Receipt 121');
+    assert.ok(!(await queue()).body.data.some(row => row.id === paidWalkIn.id));
     assert.ok(refund.completedAt);
   });
 

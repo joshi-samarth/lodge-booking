@@ -1,3 +1,4 @@
+import { refundLimits } from "./refundSummary.js";
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
@@ -366,7 +367,7 @@ export class PaymentService {
    *   capToAvailable: true reserves min(amount, available) (policy refunds); false rejects anything above available.
    * @returns {Promise<{ refund: Object|null, available: number, capturedAmount: number }>}
    */
-  async reserveRefund(tx, { paymentId, amount, reason, refundPercentage, capToAvailable = false }) {
+  async reserveRefund(tx, { paymentId, amount, reason, refundPercentage, requiresApproval = false, capToAvailable = false }) {
     await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${paymentId}::uuid FOR UPDATE`;
     const payment = await tx.payment.findUnique({
       where: { id: paymentId },
@@ -408,6 +409,7 @@ export class PaymentService {
         amount: new Prisma.Decimal((reservePaise / 100).toFixed(2)),
         refundPercentage: new Prisma.Decimal(Number(percentage).toFixed(2)),
         status: "PENDING",
+        requiresApproval,
         reason,
       },
     });
@@ -441,6 +443,9 @@ export class PaymentService {
     }
     if (refund.status !== "PENDING" || refund.providerRefundId) {
       return { refund, outcome: "ALREADY_DISPATCHED" };
+    }
+    if (refund.requiresApproval && !refund.approvedAt) {
+      return { refund, outcome: "AWAITING_APPROVAL" };
     }
     // Cash / UPI / card / bank payments taken at the front desk never went through Razorpay, so there is nothing to
     // send. The refund stays PENDING until an admin settles it by hand (processAdminRefund).
@@ -1105,14 +1110,14 @@ export class PaymentService {
     const noteRefundId = refundEntity?.notes?.refundId;
     if (noteRefundId && isUuid(noteRefundId)) {
       candidate = await prisma.refund.findFirst({
-        where: { id: noteRefundId, status: "PENDING", providerRefundId: null },
+        where: { id: noteRefundId, status: "PENDING", providerRefundId: null, OR: [{ requiresApproval: false }, { approvedAt: { not: null } }] },
         include: { payment: { include: { booking: true } } },
       });
     }
 
     if (!candidate && refundEntity?.payment_id && Number.isFinite(Number(refundEntity.amount))) {
       const unlinked = await prisma.refund.findMany({
-        where: { status: "PENDING", providerRefundId: null, payment: { providerPaymentId: refundEntity.payment_id } },
+        where: { status: "PENDING", providerRefundId: null, OR: [{ requiresApproval: false }, { approvedAt: { not: null } }], payment: { providerPaymentId: refundEntity.payment_id } },
         include: { payment: { include: { booking: true } } },
       });
       const sameAmount = unlinked.filter((r) => toPaise(r.amount) === Number(refundEntity.amount));
@@ -1356,7 +1361,7 @@ export class PaymentService {
    *  3. A definitive rejection marks the reservation FAILED (amount released) and returns the error; an ambiguous
    *     failure (timeout/5xx) keeps it PENDING for a retry or reconcile and returns 502.
    */
-  async processAdminRefund({ adminId, bookingId, refundAmount, reason }) {
+  async processAdminRefund({ adminId, bookingId, refundAmount, reason, discretionary = false, payoutReference }) {
     const booking = await prisma.booking.findUnique({
       where: { id: bookingId },
       include: {
@@ -1378,6 +1383,12 @@ export class PaymentService {
       throw new AppError("Refund amount must be greater than zero", 400);
     }
 
+    if (discretionary && (!reason?.trim() || !refundAmount)) {
+      throw new AppError("An additional refund needs an explicit amount and reason", 400);
+    }
+    if (payment.method !== "RAZORPAY" && !payoutReference?.trim()) {
+      throw new AppError("Record a payout reference or receipt before settling", 400);
+    }
     const refundReasonText = reason ? reason.trim() : "Admin initiated refund";
     const totalCaptured = Number(payment.amount);
 
@@ -1385,49 +1396,53 @@ export class PaymentService {
     const reservation = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT id FROM "Payment" WHERE id = ${payment.id}::uuid FOR UPDATE`;
 
-      const unsent = await tx.refund.findFirst({
-        where: { paymentId: payment.id, status: "PENDING", providerRefundId: null },
-        orderBy: { createdAt: "asc" },
+      const current = await tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
+      if (current.status !== booking.status) {
+        throw new AppError("Booking status changed. Refresh before issuing a refund.", 409);
+      }
+      const refunds = await tx.refund.findMany({
+        where: { paymentId: payment.id }, orderBy: { createdAt: "asc" },
       });
+      const limits = refundLimits(current, { ...payment, refunds });
+      if (discretionary && (!limits.additionalRefundLimit || toPaise(refundAmount) > toPaise(limits.additionalRefundLimit))) {
+        throw new AppError("Additional refund exceeds the available balance", 400);
+      }
+      const unsent = refunds.find(r => r.status === "PENDING" && !r.providerRefundId);
 
       if (unsent) {
         // Fulfil an existing obligation (admin cancellation, or a send that failed ambiguously). Not editable.
-        if (refundAmount !== undefined && refundAmount !== null && Math.abs(Number(refundAmount) - Number(unsent.amount)) > 0.01) {
+        if (refundAmount !== undefined && refundAmount !== null && toPaise(refundAmount) !== toPaise(unsent.amount)) {
           throw new AppError("Refund amounts are non-editable and strictly calculated by backend", 400);
         }
-        if (reason) {
-          await tx.refund.update({ where: { id: unsent.id }, data: { reason: refundReasonText } });
-        }
+        await tx.refund.update({
+          where: { id: unsent.id },
+          data: { approvedAt: unsent.approvedAt || new Date(), processedById: adminId,
+            ...(reason ? { reason: refundReasonText } : {}) },
+        });
         return { refundId: unsent.id, amount: Number(unsent.amount), reusedExisting: true };
       }
 
       // Ordinary pre-stay refund restriction
       if (
-        booking.status === "COMPLETED" ||
-        booking.stayStatus === "CHECKED_IN" ||
-        booking.stayStatus === "CHECKED_OUT"
+        current.status === "COMPLETED" ||
+        current.stayStatus === "CHECKED_IN" ||
+        current.stayStatus === "CHECKED_OUT"
       ) {
         throw new AppError("Cannot initiate ordinary cancellation refund for checked-in or completed stays", 400);
       }
 
-      // Default amount = everything still available (computed under the lock)
-      let amount = refundAmount;
-      if (amount === undefined || amount === null) {
-        const reserved = await tx.refund.aggregate({
-          where: { paymentId: payment.id, status: { in: RESERVING_REFUND_STATUSES } },
-          _sum: { amount: true },
-        });
-        amount = Math.max(0, (toPaise(totalCaptured) - toPaise(reserved._sum.amount || 0)) / 100);
-        if (amount <= 0) {
-          throw new AppError("Payment for this booking has already been fully refunded", 400);
-        }
+      const amount = refundAmount ?? limits.refundableAmount;
+      if (current.status === "CANCELLED" && !discretionary && toPaise(amount) !== toPaise(limits.refundableAmount)) {
+        throw new AppError("Refund must match the outstanding cancellation entitlement", 400);
       }
+      if (amount <= 0) throw new AppError("Payment for this booking has already been fully refunded", 400);
 
       const { refund } = await this.reserveRefund(tx, {
         paymentId: payment.id,
         amount: Number(amount),
         reason: refundReasonText,
       });
+      await tx.refund.update({ where: { id: refund.id }, data: { approvedAt: new Date(), processedById: adminId } });
       return { refundId: refund.id, amount: Number(refund.amount), reusedExisting: false };
     });
 
@@ -1437,10 +1452,11 @@ export class PaymentService {
     if (payment.method === "RAZORPAY") {
       ({ refund: refundRecord } = await this.dispatchRefund(reservation.refundId));
     } else {
-      await prisma.refund.updateMany({
+      const settled = await prisma.refund.updateMany({
         where: { id: reservation.refundId, status: "PENDING" },
-        data: { status: "SUCCESS", completedAt: new Date(), processedById: adminId || null },
+        data: { status: "SUCCESS", completedAt: new Date(), processedById: adminId || null, payoutReference: payoutReference.trim() },
       });
+      if (!settled.count) throw new AppError("This payout has already been recorded. Refresh the booking.", 409);
       refundRecord = await prisma.refund.findUnique({ where: { id: reservation.refundId } });
       logger.info(
         { event: "refund.offline_settled", refundId: refundRecord.id, method: payment.method, adminId },
@@ -1451,21 +1467,23 @@ export class PaymentService {
     const targetRefundAmount = reservation.amount;
     const refundPercentage = Number(((targetRefundAmount / totalCaptured) * 100).toFixed(2));
 
-    await notificationOutboxService.enqueueEvent({
-      eventType: "REFUND_INITIATED",
-      aggregateType: "REFUND",
-      aggregateId: refundRecord.id,
-      recipientEmail: booking.contactEmail,
-      payload: {
-        bookingId,
-        bookingNumber: booking.bookingNumber,
-        refundId: refundRecord.id,
-        refundAmount: targetRefundAmount,
-        status: "INITIATED",
-        providerRefundId: refundRecord.providerRefundId,
-      },
-      deduplicationKey: `REFUND_INITIATED:${refundRecord.id}`,
-    });
+    if (payment.method === "RAZORPAY") {
+      await notificationOutboxService.enqueueEvent({
+        eventType: "REFUND_INITIATED",
+        aggregateType: "REFUND",
+        aggregateId: refundRecord.id,
+        recipientEmail: booking.contactEmail,
+        payload: {
+          bookingId,
+          bookingNumber: booking.bookingNumber,
+          refundId: refundRecord.id,
+          refundAmount: targetRefundAmount,
+          status: "INITIATED",
+          providerRefundId: refundRecord.providerRefundId,
+        },
+        deduplicationKey: `REFUND_INITIATED:${refundRecord.id}`,
+      });
+    }
 
     if (refundRecord.status === "SUCCESS") {
       await notificationOutboxService.enqueueEvent({
@@ -1478,6 +1496,7 @@ export class PaymentService {
           bookingNumber: booking.bookingNumber,
           refundId: refundRecord.id,
           refundAmount: targetRefundAmount,
+          manualPayout: payment.method !== "RAZORPAY",
           providerRefundId: refundRecord.providerRefundId,
         },
         deduplicationKey: `REFUND_COMPLETED:${refundRecord.id}`,
@@ -1527,7 +1546,7 @@ export class PaymentService {
   /**
    * Reconcile pending payments and pending refunds (ADMIN only)
    */
-  async reconcilePayments({ _adminId, bookingId } = {}) {
+  async reconcilePayments({ _adminId, bookingId, lookupOnly = false } = {}) {
     const where = { status: { in: ["CREATED", "PENDING"] } };
     if (bookingId) where.bookingId = bookingId;
 
@@ -1557,6 +1576,8 @@ export class PaymentService {
     const pendingRefunds = await prisma.refund.findMany({
       where: {
         status: "PENDING",
+        OR: [{ requiresApproval: false }, { approvedAt: { not: null } }],
+        ...(lookupOnly ? { providerRefundId: { not: null } } : {}),
         payment: { method: "RAZORPAY", ...(bookingId ? { bookingId } : {}) },
       },
       include: {

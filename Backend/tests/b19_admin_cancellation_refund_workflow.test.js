@@ -247,6 +247,19 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
     assert.equal(refund.providerRefundId, null);
     assert.equal(Number(refund.amount), 5000);
 
+    assert.equal(refund.requiresApproval, true);
+    for (const lookupOnly of [true, false]) {
+      const check = await request.post("/admin/payments/reconcile")
+        .set("Authorization", `Bearer ${adminToken}`).send({ bookingId: booking.id, lookupOnly });
+      assert.equal(check.status, 200);
+      const held = await prisma.refund.findUnique({ where: { id: refund.id } });
+      assert.equal(held.providerRefundId, null);
+      assert.equal(held.approvedAt, null);
+      assert.equal(held.status, "PENDING");
+    }
+    const detail = await request.get(`/bookings/${booking.id}`).set("Authorization", `Bearer ${customer1Token}`);
+    assert.equal(detail.body.data.refundStatus, "AWAITING_APPROVAL");
+
     // Now Admin explicitly initiates the full refund via POST /admin/bookings/:bookingId/refund
     const refundRes = await request
       .post(`/admin/bookings/${booking.id}/refund`)
@@ -331,6 +344,30 @@ describe("B19 Admin Cancellation & Refund Workflow Verification", () => {
       where: { payment: { bookingId: booking.id } },
     });
     assert.equal(refunds.length, 0);
+    const denied = await request.post('/admin/bookings/' + booking.id + '/refund')
+      .set('Authorization', 'Bearer ' + adminToken).send({ reason: 'Ordinary refund' });
+    assert.equal(denied.status, 400);
+  });
+
+  test("Policy retry pays only the failed half and never automatically refunds the balance", async () => {
+    const booking = await createConfirmedPaidBooking('2031-06-01', '2031-06-03', room2);
+    const payment = await prisma.payment.findFirstOrThrow({ where: { bookingId: booking.id, status: 'SUCCESS' } });
+    await prisma.booking.update({ where: { id: booking.id }, data: {
+      status: 'CANCELLED', cancelledAt: new Date(),
+      cancellationPolicySnapshot: { cancellationActor: 'CUSTOMER', refundAmount: 2500, reservedBeforeCancellation: 0 },
+    } });
+    await prisma.refund.create({ data: { paymentId: payment.id, amount: 2500, refundPercentage: 50, status: 'FAILED' } });
+    const submit = body => request.post('/admin/bookings/' + booking.id + '/refund')
+      .set('Authorization', 'Bearer ' + adminToken).send(body);
+    assert.equal((await submit({ amount: 5000 })).status, 400);
+    const retry = await submit({ reason: 'Retry failed cancellation' });
+    assert.equal(retry.status, 200);
+    assert.equal(Number(retry.body.data.refund.amount), 2500);
+    assert.equal((await submit({})).status, 400);
+    assert.equal((await submit({ discretionary: true, amount: 2500 })).status, 400);
+    const extra = await submit({ discretionary: true, amount: 300, reason: 'Service issue' });
+    assert.equal(extra.status, 200);
+    assert.equal(Number(extra.body.data.refund.amount), 300);
   });
 
   // ── 6. Booking Ownership Verification ───────────────────────────────────────

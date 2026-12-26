@@ -167,6 +167,18 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
     });
   });
 
+  test("Checkout rejects stale terms before reserving a room", async () => {
+    const res = await request.post("/bookings")
+      .set("Authorization", "Bearer " + customer1Token)
+      .send({
+        checkIn: futureDate("2026-11-10"), checkOut: futureDate("2026-11-12"),
+        roomIds: [room101.id], guestCount: 2,
+        acceptedPolicy: { lodgeId: lodge.id, checkInTime: "14:00", rules: [{ minHoursBeforeCheckIn: 24, refundPercentage: 100 }] },
+      });
+    assert.equal(res.status, 409);
+    assert.match(res.body.message, /policy changed/i);
+  });
+
   test("1. Successful single-room hold creation", async () => {
     const res = await request
       .post("/bookings")
@@ -175,6 +187,7 @@ describe("B2 Module Integration & Concurrency Tests — Atomic Booking Holds", (
         checkIn: futureDate("2026-11-10"),
         checkOut: futureDate("2026-11-12"),
         roomIds: [room101.id],
+        acceptedPolicy: { lodgeId: lodge.id, checkInTime: "14:00", rules: [] },
         guestCount: 2,
       });
 

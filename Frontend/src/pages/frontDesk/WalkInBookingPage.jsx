@@ -75,7 +75,7 @@ export default function WalkInBookingPage() {
 
   const availabilityQuery = useQuery({
     queryKey: ['front-desk-availability', search?.checkIn, search?.checkOut],
-    queryFn: () => availabilityApi.getAvailability({ checkIn: search.checkIn, checkOut: search.checkOut, limit: 100 }),
+    queryFn: () => availabilityApi.getAllAvailableRooms({ checkIn: search.checkIn, checkOut: search.checkOut, limit: 100 }),
     enabled: Boolean(search),
     staleTime: 0,
   });

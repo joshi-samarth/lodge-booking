@@ -1,3 +1,4 @@
+import { refundLabel } from '../../utils/refundStatus.js';
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, Link } from 'react-router-dom';
@@ -143,6 +144,8 @@ function RefundStatusSection({ booking }) {
   if (!rs || rs === 'NOT_APPLICABLE') return null;
 
   const statusConfig = {
+    AWAITING_APPROVAL: { color: 'bg-amber-50 border-amber-200 text-amber-900', Icon: Clock },
+    AWAITING_PAYOUT: { color: 'bg-amber-50 border-amber-200 text-amber-900', Icon: Clock },
     SUCCESS:    { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
     COMPLETED:  { label: 'Refund Completed',    color: 'bg-emerald-50 border-emerald-200 text-emerald-900', Icon: CheckCircle2 },
     PENDING:    { label: 'Refund Processing',   color: 'bg-[#F0EBE4] border-[#DCD7CF] text-[#1F3442]',  Icon: Clock },
@@ -154,10 +157,10 @@ function RefundStatusSection({ booking }) {
   const cfg = statusConfig[rs] || { label: rs, color: 'bg-[#F7F5F0] border-[#DCD7CF] text-[#1F3442]', Icon: DollarSign };
 
   return (
-    <div className={`p-4 rounded-2xl border ${cfg.color} space-y-2 text-xs`} role="status" aria-label={`Refund status: ${cfg.label}`}>
+    <div className={`p-4 rounded-2xl border ${cfg.color} space-y-2 text-xs`} role="status" aria-label={`Refund status: ${refundLabel(rs)}`}>
       <div className="flex items-center gap-2">
         <cfg.Icon className="w-4 h-4 flex-shrink-0" />
-        <span className="font-bold text-sm">{cfg.label}</span>
+        <span className="font-bold text-sm">{refundLabel(rs)}</span>
       </div>
 
       {booking.refundAmount != null && (
@@ -181,9 +184,11 @@ function RefundStatusSection({ booking }) {
         </div>
       )}
 
+      {rs === 'AWAITING_PAYOUT' && <p>Contact the front desk to arrange repayment. Ask for a receipt when you receive it.</p>}
+      {rs === 'AWAITING_APPROVAL' && <p>The lodge administrator must approve this refund before it can be sent.</p>}
       {(rs === 'PROCESSING' || rs === 'PENDING') && (
         <p className="text-[11px] opacity-75 italic">
-          Refunds typically appear in your account within 5–7 business days depending on your bank.
+          Check this page for confirmation or contact the lodge with your booking reference.
         </p>
       )}
 
@@ -658,21 +663,7 @@ export default function BookingDetailsPage() {
     cancellationSnapshot.cancellationActor === 'ADMIN' ||
     (booking.cancellationReason && booking.cancellationReason.toLowerCase().includes('admin'));
 
-  const allRefunds = (booking.payments || []).flatMap((p) => p.refunds || []);
-  const refundRecord = allRefunds[0] || (booking.refundAmount ? { amount: booking.refundAmount, status: booking.refundStatus } : null);
-
-  let refundStage = 'Awaiting initiation';
-  if (refundRecord) {
-    if (refundRecord.status === 'SUCCESS' || refundRecord.status === 'PROCESSED' || booking.refundStatus === 'COMPLETED') {
-      refundStage = 'Refund completed';
-    } else if (refundRecord.status === 'FAILED') {
-      refundStage = 'Refund failed / support required';
-    } else if (refundRecord.providerRefundId || refundRecord.status === 'PROCESSING') {
-      refundStage = 'Refund processing';
-    } else {
-      refundStage = 'Awaiting initiation';
-    }
-  }
+  const refundStage = refundLabel(booking.refundStatus);
 
   // Backend preview.isCancellable is source of truth; fall back to status
   const isCancellable = cancellationPreview?.isCancellable ?? (isPending || isConfirmed);
@@ -992,7 +983,7 @@ export default function BookingDetailsPage() {
                 {isAdminCancellation ? (
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                      Your booking was cancelled by property management. A full refund of eligible captured payment is entitled.
+                      The lodge cancelled this reservation. You are entitled to a full refund of eligible payments.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
                       Cancelled at: {formatDateTime(booking.cancelledAt || booking.updatedAt)}.
@@ -1001,7 +992,7 @@ export default function BookingDetailsPage() {
                 ) : (
                   <div className="space-y-1">
                     <p className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                      This reservation was cancelled by the guest on{' '}
+                      This reservation was cancelled {cancellationSnapshot.cancellationActor === 'RECEPTIONIST' ? 'at the front desk' : 'by the guest'} on{' '}
                       {formatDateTime(booking.cancelledAt || booking.updatedAt)}.
                     </p>
                     <p className="text-[11px] text-[#38444B] dark:text-[#CDD5D8]">
@@ -1025,9 +1016,9 @@ export default function BookingDetailsPage() {
                     </span>
                     <span
                       className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        refundStage === 'Refund completed'
+                        booking.refundStatus === 'COMPLETED'
                           ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                          : refundStage === 'Refund failed / support required'
+                          : booking.refundStatus === 'FAILED'
                           ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
                           : 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300'
                       }`}
@@ -1038,22 +1029,22 @@ export default function BookingDetailsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Calculated Refundable</span>
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Refund amount</span>
                       <span className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                        {formatCurrency(Number(refundRecord?.amount || booking.refundAmount || 0))}
+                        {formatCurrency(Number(booking.refundAmount || 0))}
                       </span>
                     </div>
 
                     <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A]">
-                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Provider Status</span>
+                      <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Refund status</span>
                       <span className="font-bold text-sm text-[#1F3442] dark:text-[#F7F5F0]">
-                        {refundRecord?.status || (booking.refundAmount ? 'PROCESSING' : 'NON_REFUNDABLE')}
+                        {refundStage}
                       </span>
                     </div>
 
                     {booking.refundReference && (
                       <div className="p-2.5 bg-[#F7F5F0] dark:bg-[#101A20] rounded-lg border border-[#DCD7CF] dark:border-[#40515A] sm:col-span-2">
-                        <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Provider Refund Reference</span>
+                        <span className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] block font-bold uppercase">Refund reference</span>
                         <span className="font-mono font-bold text-xs text-[#1F3442] dark:text-[#F7F5F0]">
                           {booking.refundReference}
                         </span>
@@ -1062,7 +1053,7 @@ export default function BookingDetailsPage() {
                   </div>
 
                   <p className="text-[10px] text-[#38444B] dark:text-[#CDD5D8] italic border-t border-[#DCD7CF]/50 dark:border-[#40515A]/50 pt-2">
-                    Note: Refund processing strictly honors banking reconciliation cycles. Never marked as completed until verified by payment gateway response.
+                    {booking.paymentMethod === 'RAZORPAY' ? 'Your bank may take additional time to credit a processed refund.' : 'The lodge records repayment after returning the money to you.'}
                   </p>
                 </div>
               </div>

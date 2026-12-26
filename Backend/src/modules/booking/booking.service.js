@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+import { refundLimits, refundStage } from "../payment/refundSummary.js";
 import crypto from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../../config/prisma.js";
@@ -356,7 +358,7 @@ export class BookingService {
     }
 
     const requestHash = idempotencyKey
-      ? this.hashPayload({ checkIn, checkOut, roomIds, guestCount })
+      ? this.hashPayload({ checkIn, checkOut, roomIds, guestCount, acceptedPolicy: input.acceptedPolicy })
       : null;
 
     if (idempotencyKey) {
@@ -503,6 +505,12 @@ export class BookingService {
                 holdRoomIds.every((id, idx) => id === sortedRoomIds[idx]);
 
               if (isExactSameRooms) {
+                const previous = existingUserHold.cancellationPolicySnapshot;
+                if (input.acceptedPolicy && (!previous || input.acceptedPolicy.lodgeId !== previous.lodgeId ||
+                    input.acceptedPolicy.checkInTime !== previous.checkInTime ||
+                    !isDeepStrictEqual(input.acceptedPolicy.rules, previous.rules))) {
+                  throw new AppError("An active hold uses different cancellation terms. Resume it or wait for it to expire.", 409);
+                }
                 logger.info(
                   { event: "booking.hold.reused", bookingId: existingUserHold.id, userId },
                   `Reusing existing active booking hold ${existingUserHold.bookingNumber} for user`
@@ -654,6 +662,16 @@ export class BookingService {
                   })),
                 }
               : null;
+
+            if (input.acceptedPolicy) {
+              const accepted = input.acceptedPolicy;
+              if (!policySnapshot || accepted.lodgeId !== primaryLodgeId ||
+                  accepted.checkInTime !== policySnapshot.checkInTime ||
+                  !isDeepStrictEqual(accepted.rules, policySnapshot.rules)) {
+                throw new AppError("The cancellation policy changed. Review the updated terms before booking.", 409);
+              }
+              policySnapshot.acceptedAt = now.toISOString();
+            }
 
             const createdBooking = await tx.booking.create({
               data: {
@@ -856,16 +874,10 @@ export class BookingService {
       const outDate = new Date(b.checkOutDate);
       const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
 
-      const allRefunds = (b.payments || []).flatMap((p) => p.refunds || []);
+      const allRefunds = (b.payments || []).flatMap(p => p.refunds.map(r => ({ ...r, payment: { method: p.method } })))
+        .sort((a, b) => b.createdAt - a.createdAt);
       const latestRefund = allRefunds[0] || null;
-      let refundStatus = null;
-      if (latestRefund) {
-        refundStatus = latestRefund.status === "SUCCESS"
-          ? "COMPLETED"
-          : latestRefund.status === "PENDING"
-          ? "PROCESSING"
-          : latestRefund.status;
-      }
+      const refundStatus = refundStage(latestRefund);
       const refundAmount = latestRefund ? Number(latestRefund.amount) : null;
 
       return {
@@ -924,7 +936,9 @@ export class BookingService {
       where.stayStatus = stayStatus;
     }
 
-    if (filter) {
+    if (filter === "manualPayouts") {
+      where.payments = { some: { method: { not: "RAZORPAY" }, refunds: { some: { status: "PENDING" } } } };
+    } else if (filter) {
       const todayStr = getTodayDateString("Asia/Kolkata");
       const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
       const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
@@ -1101,19 +1115,13 @@ export class BookingService {
     const outDate = new Date(booking.checkOutDate);
     const nights = Math.round((outDate.getTime() - inDate.getTime()) / (1000 * 60 * 60 * 24));
 
-    const successfulPayment = booking.payments.find((p) => p.status === "SUCCESS") || null;
+    const successfulPayment = booking.payments.filter(p => p.status === "SUCCESS")
+      .sort((a, b) => a.capturedAt - b.capturedAt)[0] || null;
 
-    const allRefunds = booking.payments.flatMap((p) => p.refunds || []);
+    const allRefunds = booking.payments.flatMap(p => p.refunds.map(r => ({ ...r, payment: { method: p.method } })))
+      .sort((a, b) => b.createdAt - a.createdAt);
     const latestRefund = allRefunds[0] || null;
-
-    let refundStatus = null;
-    if (latestRefund) {
-      refundStatus = latestRefund.status === "SUCCESS"
-        ? "COMPLETED"
-        : latestRefund.status === "PENDING"
-        ? "PROCESSING"
-        : latestRefund.status;
-    }
+    const refundStatus = refundStage(latestRefund);
 
     const lodgeId = booking.bookingRooms[0]?.room?.roomType?.lodgeId || booking.bookingRooms[0]?.room?.lodgeId;
     const lodge = lodgeId
@@ -1192,9 +1200,10 @@ export class BookingService {
       paymentMethod: successfulPayment ? successfulPayment.method : null,
       razorpayPaymentId: successfulPayment ? (successfulPayment.providerPaymentId || null) : null,
       refundStatus,
+      ...(user.role === ROLES.ADMIN && successfulPayment ? refundLimits(booking, successfulPayment) : {}),
       rawRefundStatus: latestRefund ? latestRefund.status : null,
       refundAmount: latestRefund ? Number(latestRefund.amount) : null,
-      refundReference: latestRefund ? (latestRefund.providerRefundId || latestRefund.id) : null,
+      refundReference: latestRefund?.providerRefundId || latestRefund?.id || null,
       refundUpdatedAt: latestRefund ? latestRefund.updatedAt.toISOString() : null,
       refunds: allRefunds.map((r) => ({
         id: r.id,
@@ -1227,6 +1236,8 @@ export class BookingService {
           status: r.status,
           providerRefundId: r.providerRefundId,
           reason: r.reason,
+          payoutReference: isStaff(user) ? r.payoutReference : undefined,
+          approvedAt: isStaff(user) ? r.approvedAt : undefined,
           processedByName: isStaff(user) ? staffName(r.processedById) : undefined,
           completedAt: r.completedAt ? r.completedAt.toISOString() : null,
           createdAt: r.createdAt.toISOString(),
@@ -1654,6 +1665,7 @@ export class BookingService {
             amount: policyEval.estimatedRefundAmount,
             refundPercentage: policyEval.refundPercentage,
             reason: cancellationReasonText,
+            requiresApproval: isAdmin || isFrontDesk,
             capToAvailable: true,
           });
           createdRefund = reservation.refund;
@@ -1666,8 +1678,19 @@ export class BookingService {
             ? txBooking.cancellationPolicySnapshot
             : {};
 
+        const previousReservations = createdRefund
+          ? await tx.refund.aggregate({
+              where: {
+                paymentId: payment.id,
+                status: { in: ["SUCCESS", "PENDING"] },
+                id: { not: createdRefund.id },
+              },
+              _sum: { amount: true },
+            })
+          : null;
         const updatedSnapshot = {
           ...existingSnapshot,
+          reservedBeforeCancellation: Number(previousReservations?._sum.amount || 0),
           cancellationActor,
           cancellationType,
           cancelledByUserId: user.id,
@@ -1706,6 +1729,7 @@ export class BookingService {
               cancellationDate: now,
               refundAmount: reservedRefundAmount,
               refundPercentage: policyEval.refundPercentage,
+              refundStage: createdRefund ? refundStage({ ...createdRefund, payment }) : null,
               cancellationActor,
             },
             deduplicationKey: `BOOKING_CANCELLED:${bookingId}`,
@@ -1714,8 +1738,8 @@ export class BookingService {
         );
 
         // Step 4: the refund reserved above (none when the amount is 0) is announced in the same transaction
-        if (createdRefund) {
-          // Enqueue REFUND_INITIATED outbox event
+        if (createdRefund && !createdRefund.requiresApproval && payment.method === "RAZORPAY") {
+          // Staff reservations are announced only after submission.
           await notificationOutboxService.enqueueEvent(
             {
               eventType: "REFUND_INITIATED",

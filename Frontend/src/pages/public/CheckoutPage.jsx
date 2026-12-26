@@ -208,7 +208,7 @@ export default function CheckoutPage() {
       specialRequest: draft.specialRequest ?? '',
     };
   });
-  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [acceptedVersion, setAcceptedVersion] = useState(null);
   const [editingGuest, setEditingGuest] = useState(false);
   const [savePhone, setSavePhone] = useState(true);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -278,20 +278,45 @@ export default function CheckoutPage() {
     if (errorKey) setFieldErrors((prev) => (prev[errorKey] ? { ...prev, [errorKey]: undefined } : prev));
   };
 
-  const { data: lodge } = useQuery({
-    queryKey: ['public-lodge'],
-    queryFn: async () => (await lodgeApi.getAllLodges())?.data?.[0] || null,
+  const selectedLodgeId = selectedRooms[0]?.lodgeId;
+  const lodgeQuery = useQuery({
+    queryKey: ['checkout-lodge', selectedLodgeId],
+    queryFn: async () => {
+      const lodges = (await lodgeApi.getAllLodges())?.data || [];
+      const property = selectedLodgeId ? lodges.find(item => item.id === selectedLodgeId) : lodges[0];
+      if (!property) throw new Error('Lodge details unavailable');
+      return property;
+    },
+    enabled: selectedRooms.length > 0 && !hold,
   });
 
-  const { data: cancellationData } = useQuery({
+  const lodge = lodgeQuery.data;
+  const rulesQuery = useQuery({
     queryKey: ['public-cancellation-rules', lodge?.id],
-    queryFn: () => cancellationRuleApi.getCancellationRules(lodge.id),
+    queryFn: async () => {
+      const result = await cancellationRuleApi.getCancellationRules(lodge.id);
+      if (!Array.isArray(result?.data)) throw new Error('Invalid cancellation policy');
+      return result;
+    },
     enabled: Boolean(lodge?.id),
   });
+  const cancellationData = rulesQuery.data;
   const cancellationRules = useMemo(
     () => [...(cancellationData?.data || [])].sort((a, b) => b.minHoursBeforeCheckIn - a.minHoursBeforeCheckIn),
     [cancellationData?.data]
   );
+
+  const policyReady = lodgeQuery.isSuccess && rulesQuery.isSuccess && !rulesQuery.isFetching && !lodgeQuery.isFetching;
+  const acceptedPolicy = {
+    lodgeId: lodge?.id,
+    checkInTime: lodge?.checkInTime || '14:00',
+    rules: cancellationRules.map(rule => ({
+      minHoursBeforeCheckIn: Number(rule.minHoursBeforeCheckIn),
+      refundPercentage: Number(rule.refundPercentage),
+    })),
+  };
+  const policyVersion = JSON.stringify(acceptedPolicy);
+  const termsAccepted = policyReady && acceptedVersion === policyVersion;
 
   const selectionRef = useRef({ roomIds: [], names: [], checkIn, checkOut });
   useEffect(() => {
@@ -342,7 +367,7 @@ export default function CheckoutPage() {
   // Re-check that the chosen rooms are still offered for these dates (only before a hold exists)
   const revalidate = useQuery({
     queryKey: ['checkout-availability', lodge?.id, checkIn, checkOut, selectedRooms.map((r) => r.id).join(',')],
-    queryFn: () => availabilityApi.getAvailability({ lodgeId: lodge.id, checkIn, checkOut, limit: 100 }),
+    queryFn: () => availabilityApi.getAvailability({ lodgeId: lodge.id, checkIn, checkOut, roomIds: selectedRooms.map(room => room.id).join(','), limit: 15 }),
     enabled: Boolean(lodge?.id && selectedRooms.length > 0 && !hold && phase === 'REVIEW'),
     staleTime: 0,
     refetchOnMount: 'always',
@@ -351,7 +376,7 @@ export default function CheckoutPage() {
     () => new Map((revalidate.data?.data?.rooms || []).map((r) => [r.id, r])),
     [revalidate.data]
   );
-  const revalidated = Boolean(revalidate.data) && !revalidate.isFetching;
+  const revalidated = revalidate.isSuccess && Array.isArray(revalidate.data?.data?.rooms) && !revalidate.isFetching;
   const unavailable = revalidated ? selectedRooms.filter((r) => !liveRooms.has(r.id)) : [];
   const freshRooms = selectedRooms.map((r) => (liveRooms.has(r.id) ? { ...r, ...liveRooms.get(r.id) } : r));
 
@@ -463,6 +488,7 @@ export default function CheckoutPage() {
       document.getElementById('guest-details')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
+    if (!policyReady || !revalidated) return;
     if (!termsAccepted) {
       setTermsError('Please confirm that you have read the cancellation policy.');
       // The error is mid-page while the button is pinned to the bottom: bring it into view
@@ -510,6 +536,7 @@ export default function CheckoutPage() {
           checkIn,
           checkOut,
           roomIds: selectedRooms.map((r) => r.id),
+          acceptedPolicy,
           guestCount: adults + children,
           contactName: values.contactName.trim(),
           contactPhone: combinedPhone,
@@ -528,6 +555,11 @@ export default function CheckoutPage() {
       reportError(
         err?.response?.data?.message || err.message || 'We could not hold these rooms. Please try again.'
       );
+      if (err?.response?.status === 409) {
+        setAcceptedVersion(null);
+        lodgeQuery.refetch();
+        rulesQuery.refetch();
+      }
       // A new key lets the guest retry after fixing the cause (e.g. choosing other rooms)
       idempotencyKeyRef.current = newIdempotencyKey();
       setPhase('REVIEW');
@@ -690,7 +722,7 @@ export default function CheckoutPage() {
   );
 
   const reviewBlocked =
-    phase === 'CREATING_HOLD' || unavailable.length > 0 || capacity.shortBy > 0 || revalidate.isFetching;
+    phase === 'CREATING_HOLD' || unavailable.length > 0 || capacity.shortBy > 0 || !revalidated || !policyReady;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:pb-10">
@@ -911,7 +943,14 @@ export default function CheckoutPage() {
                 <h2 id="policy-heading" className="flex items-center gap-2 text-lg font-bold text-foreground">
                   <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" /> Cancellation policy
                 </h2>
-                {cancellationRules.length > 0 ? (
+                {lodgeQuery.isError || rulesQuery.isError ? (
+                  <p role="alert" className="mt-3 text-sm">
+                    Could not load the cancellation policy.{' '}
+                    <button type="button" className="underline" onClick={() => lodgeQuery.isError ? lodgeQuery.refetch() : rulesQuery.refetch()}>Try again</button>
+                  </p>
+                ) : !policyReady ? (
+                  <p role="status">Loading cancellation policy…</p>
+                ) : cancellationRules.length > 0 ? (
                   <ul className="mt-3 divide-y divide-border rounded-lg border border-border">
                     {cancellationRules.map((rule) => (
                       <li key={rule.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -936,9 +975,10 @@ export default function CheckoutPage() {
                   <input
                     id="terms-checkbox"
                     type="checkbox"
+                    disabled={!policyReady}
                     checked={termsAccepted}
                     onChange={(e) => {
-                      setTermsAccepted(e.target.checked);
+                      setAcceptedVersion(e.target.checked ? policyVersion : null);
                       if (e.target.checked) setTermsError('');
                     }}
                     aria-describedby={termsError ? 'terms-error' : undefined}
@@ -946,6 +986,12 @@ export default function CheckoutPage() {
                   />
                   <span>I have read the cancellation policy and agree to it.</span>
                 </label>
+                {revalidate.isError && (
+                  <p role="alert" className="mt-2 text-sm">
+                    Could not verify availability. Your room selection is saved.{' '}
+                    <button type="button" className="underline" onClick={() => revalidate.refetch()}>Try again</button>
+                  </p>
+                )}
                 {termsError && (
                   <p id="terms-error" role="alert" className="mt-1 text-xs text-destructive">
                     {termsError}

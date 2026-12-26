@@ -59,6 +59,10 @@ export const getAvailabilitySchema = z.object({
         (val) => (val === "" || val === undefined ? undefined : Number(val)),
         z.number().int("Children must be an integer").min(0, "Children cannot be negative").optional()
       ),
+      roomIds: z.string().refine(value => {
+        const ids = value.split(",");
+        return ids.length <= 15 && ids.every(id => z.string().uuid().safeParse(id).success);
+      }, "Select up to 15 valid room IDs").optional(),
       roomTypeId: z.string().trim().min(1, "Invalid roomTypeId").optional().nullable(),
       lodgeId: z.string().trim().min(1, "Invalid lodgeId").optional().nullable(),
       page: z.preprocess(

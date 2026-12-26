@@ -1,3 +1,5 @@
+import { useAuth } from '../../hooks/useAuth.js';
+import { isAdmin } from '../../utils/roles.js';
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -13,6 +15,8 @@ export default function AdminBookingsPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  const { user } = useAuth();
+  const [manualPayouts, setManualPayouts] = useState(searchParams.get('filter') === 'manualPayouts');
   const initialPage = parseInt(searchParams.get('page') || '1', 10);
   const initialStatus = searchParams.get('status') || 'ALL';
   const initialSearch = searchParams.get('search') || '';
@@ -35,17 +39,19 @@ export default function AdminBookingsPage() {
   // Sync state to URL search parameters
   useEffect(() => {
     const params = {};
+    if (manualPayouts) params.filter = 'manualPayouts';
     if (page > 1) params.page = page.toString();
     if (statusFilter !== 'ALL') params.status = statusFilter;
     if (debouncedSearch.trim()) params.search = debouncedSearch.trim();
 
     setSearchParams(params, { replace: true });
-  }, [page, statusFilter, debouncedSearch, setSearchParams]);
+  }, [page, statusFilter, debouncedSearch, setSearchParams, manualPayouts]);
 
   // Query parameters for API request
   const queryParams = {
     page,
     limit: 10,
+    ...(manualPayouts && { filter: 'manualPayouts' }),
     ...(statusFilter !== 'ALL' && { status: statusFilter }),
     ...(debouncedSearch.trim() && { search: debouncedSearch.trim() }),
   };
@@ -89,6 +95,13 @@ export default function AdminBookingsPage() {
       {/* Filter and Search Bar */}
       <Card className="p-4 border-[#DCD7CF] dark:border-[#40515A] bg-white dark:bg-[#1B2A32] shadow-xs">
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
+          {isAdmin(user) && (
+            <button type="button" aria-pressed={manualPayouts}
+              className="rounded-lg border px-3 py-2 text-sm aria-pressed:bg-amber-100 aria-pressed:text-amber-950"
+              onClick={() => { setManualPayouts(!manualPayouts); setStatusFilter('ALL'); setPage(1); }}>
+              Awaiting manual payout
+            </button>
+          )}
           {/* Search Input */}
           <div className="relative flex-1">
             <svg

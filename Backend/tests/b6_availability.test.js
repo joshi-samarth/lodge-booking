@@ -278,6 +278,16 @@ describe("B1 Availability Module Integration Tests", () => {
     assert.ok(roomIds.includes(room201.id));
   });
 
+  test("Selected room lookup filters before pagination and still respects inventory", async () => {
+    const res = await request.get("/availability").query({
+      checkIn: futureDate("2026-11-11"), checkOut: futureDate("2026-11-13"),
+      roomIds: [room101.id, room201.id].join(","), limit: 1,
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body.data.rooms.map(room => room.id), [room201.id]);
+    assert.equal(res.body.data.pagination.totalItems, 1);
+  });
+
   test("2. Overlapping booking excludes occupied room", async () => {
     // Room 101 has CONFIRMED booking Nov 10 to Nov 12. Search Nov 11 to Nov 13.
     const res = await request

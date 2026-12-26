@@ -19,6 +19,14 @@ export const createBookingSchema = z.object({
         .refine((val) => isValidCalendarDate(val), {
           message: "Invalid checkOut date format or impossible calendar date (YYYY-MM-DD required)",
         }),
+      acceptedPolicy: z.object({
+        lodgeId: z.string().uuid(),
+        checkInTime: z.string(),
+        rules: z.array(z.object({
+          minHoursBeforeCheckIn: z.number().int(),
+          refundPercentage: z.number(),
+        })),
+      }).optional(),
       roomIds: z
         .array(z.string().trim().min(1, "Room ID cannot be empty"), {
           required_error: "roomIds array is required",
@@ -125,7 +133,7 @@ export const getAdminBookingsSchema = z.object({
       })
       .optional(),
     filter: z
-      .enum(["todayArrivals", "todayDepartures", "currentlyCheckedIn", "noShows"], {
+      .enum(["todayArrivals", "todayDepartures", "currentlyCheckedIn", "noShows", "manualPayouts"], {
         errorMap: () => ({ message: "Invalid operational filter" }),
       })
       .optional(),
