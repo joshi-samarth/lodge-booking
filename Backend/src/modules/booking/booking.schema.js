@@ -130,6 +130,11 @@ export const getAdminBookingsSchema = z.object({
       })
       .optional(),
     search: z.string().trim().optional(),
+    source: z
+      .enum(["ONLINE", "WALK_IN"], {
+        errorMap: () => ({ message: "Invalid booking source filter" }),
+      })
+      .optional(),
   }),
 });
 

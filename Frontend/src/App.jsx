@@ -49,14 +49,22 @@ const AdminAmenitiesPage = lazy(() => import('./pages/admin/AdminAmenitiesPage.j
 const AdminMaintenancePage = lazy(() => import('./pages/admin/AdminMaintenancePage.jsx'));
 const AdminCancellationRulesPage = lazy(() => import('./pages/admin/AdminCancellationRulesPage.jsx'));
 const AdminProfilePage = lazy(() => import('./pages/admin/AdminProfilePage.jsx'));
+const AdminStaffPage = lazy(() => import('./pages/admin/AdminStaffPage.jsx'));
+
+// Front Desk (Receptionist + Admin) Pages
+const FrontDeskPage = lazy(() => import('./pages/frontDesk/FrontDeskPage.jsx'));
+const WalkInBookingPage = lazy(() => import('./pages/frontDesk/WalkInBookingPage.jsx'));
 
 import ProtectedRoute from './components/routes/ProtectedRoute.jsx';
-import AdminRoute from './components/routes/AdminRoute.jsx';
+import RoleRoute from './components/routes/RoleRoute.jsx';
 import GuestRoute from './components/routes/GuestRoute.jsx';
 
 import { BookingProvider } from './context/BookingContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import { ROLES, STAFF_ROLES } from './utils/roles.js';
+
+const ADMIN_ONLY = [ROLES.ADMIN];
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -117,29 +125,37 @@ export default function App() {
                         </Route>
                       </Route>
 
-                      {/* Admin-Only Routes wrapped in AdminLayout */}
-                      <Route element={<AdminRoute />}>
+                      {/* Back-office routes (AdminLayout). Staff = ADMIN + RECEPTIONIST; nested guard narrows to ADMIN. */}
+                      <Route element={<RoleRoute roles={STAFF_ROLES} />}>
                         <Route element={<AdminLayout />}>
-                          <Route path="/admin" element={<AdminDashboardPage />} />
-                          <Route path="/admin/analytics" element={<AdminAnalyticsDashboardPage />} />
-                          <Route path="/admin/reports" element={<AdminReportsPage />} />
+                          {/* Front desk: receptionists and admins */}
+                          <Route path="/admin/front-desk" element={<FrontDeskPage />} />
+                          <Route path="/admin/walk-in" element={<WalkInBookingPage />} />
                           <Route path="/admin/stays" element={<AdminStayOperationsPage />} />
                           <Route path="/admin/bookings" element={<AdminBookingsPage />} />
                           <Route path="/admin/bookings/:bookingId" element={<AdminBookingDetailsPage />} />
-                          <Route path="/admin/lodges" element={<AdminLodgesOverviewPage />} />
-                          <Route path="/admin/lodges/new" element={<AdminLodgeCreatePage />} />
-                          <Route path="/admin/lodge" element={<AdminLodgePage />} />
-                          <Route path="/admin/lodge/images" element={<AdminLodgeImagesPage />} />
-                          <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
-                          <Route path="/admin/rooms" element={<AdminRoomsPage />} />
-                          <Route path="/admin/rooms/new" element={<AdminRoomCreatePage />} />
-                          <Route path="/admin/rooms/:roomId/edit" element={<AdminRoomCreatePage />} />
-                          <Route path="/admin/rooms/:roomId/images" element={<AdminRoomImagesPage />} />
-                          <Route path="/admin/rooms/:roomId/maintenance" element={<AdminRoomMaintenancePage />} />
-                          <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />
-                          <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
-                          <Route path="/admin/cancellation-rules" element={<AdminCancellationRulesPage />} />
                           <Route path="/admin/profile" element={<AdminProfilePage />} />
+
+                          {/* Admin only: configuration, money and insights */}
+                          <Route element={<RoleRoute roles={ADMIN_ONLY} />}>
+                            <Route path="/admin" element={<AdminDashboardPage />} />
+                            <Route path="/admin/analytics" element={<AdminAnalyticsDashboardPage />} />
+                            <Route path="/admin/reports" element={<AdminReportsPage />} />
+                            <Route path="/admin/staff" element={<AdminStaffPage />} />
+                            <Route path="/admin/lodges" element={<AdminLodgesOverviewPage />} />
+                            <Route path="/admin/lodges/new" element={<AdminLodgeCreatePage />} />
+                            <Route path="/admin/lodge" element={<AdminLodgePage />} />
+                            <Route path="/admin/lodge/images" element={<AdminLodgeImagesPage />} />
+                            <Route path="/admin/room-types" element={<AdminRoomTypesPage />} />
+                            <Route path="/admin/rooms" element={<AdminRoomsPage />} />
+                            <Route path="/admin/rooms/new" element={<AdminRoomCreatePage />} />
+                            <Route path="/admin/rooms/:roomId/edit" element={<AdminRoomCreatePage />} />
+                            <Route path="/admin/rooms/:roomId/images" element={<AdminRoomImagesPage />} />
+                            <Route path="/admin/rooms/:roomId/maintenance" element={<AdminRoomMaintenancePage />} />
+                            <Route path="/admin/amenities" element={<AdminAmenitiesPage />} />
+                            <Route path="/admin/maintenance" element={<AdminMaintenancePage />} />
+                            <Route path="/admin/cancellation-rules" element={<AdminCancellationRulesPage />} />
+                          </Route>
                         </Route>
                       </Route>
                     </Routes>

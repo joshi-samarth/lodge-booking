@@ -18,6 +18,13 @@ datasource db {
 enum UserRole {
   CUSTOMER
   ADMIN
+  RECEPTIONIST
+}
+
+// ONLINE = booked by the guest on the website; WALK_IN = booked at the front desk (walk-in or phone)
+enum BookingSource {
+  ONLINE
+  WALK_IN
 }
 
 enum AuthProvider {
@@ -54,6 +61,8 @@ enum PaymentMethod {
   RAZORPAY
   CASH
   UPI
+  CARD
+  BANK_TRANSFER
 }
 
 enum PaymentStatus {
@@ -100,6 +109,8 @@ model User {
   role          UserRole     @default(CUSTOMER)
   emailVerified Boolean      @default(false)
   profileImage  String?
+  // Inactive accounts cannot log in or refresh a session (used to deactivate staff accounts)
+  isActive      Boolean      @default(true)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -351,6 +362,10 @@ model Booking {
   status     BookingStatus @default(PENDING)
   stayStatus StayStatus    @default(NOT_CHECKED_IN)
 
+  source      BookingSource @default(ONLINE)
+  // Staff member (ADMIN / RECEPTIONIST) who created a front-desk booking
+  createdById String?       @db.Uuid
+
   subtotal       Decimal @db.Decimal(10, 2)
   discountAmount Decimal @default(0) @db.Decimal(10, 2)
   totalAmount    Decimal @db.Decimal(10, 2)
@@ -393,6 +408,7 @@ model Booking {
   @@index([confirmedAt])
   @@index([createdAt])
   @@index([cancelledAt])
+  @@index([source, createdAt])
 }
 
 // ======================================================
@@ -443,6 +459,10 @@ model Payment {
   providerOrderId   String? @unique
   providerPaymentId String? @unique
 
+  // Front-desk (offline) payments: UPI transaction id / card slip / bank reference, and the staff member who collected it
+  referenceNumber String?
+  collectedById   String? @db.Uuid
+
   capturedAt DateTime?
 
   createdAt DateTime @default(now())
@@ -492,6 +512,9 @@ model Refund {
 
   providerRefundId String? @unique
   reason           String? @db.Text
+
+  // Staff member who settled an offline (cash/UPI/card/bank) refund by hand
+  processedById String? @db.Uuid
 
   completedAt DateTime?
 

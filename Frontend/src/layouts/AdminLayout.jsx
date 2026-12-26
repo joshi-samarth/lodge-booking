@@ -1,7 +1,8 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useLayoutEffect, Suspense } from 'react';
 import { Link, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import SessionExpiredBanner from '../components/navigation/SessionExpiredBanner.jsx';
+import RouteLoadingFallback from '../components/ui/RouteLoadingFallback.jsx';
 import {
   LayoutDashboard,
   BarChart3,
@@ -22,11 +23,19 @@ import {
   Hotel,
   UserCog,
   ExternalLink,
+  ConciergeBell,
+  UserPlus,
+  Users,
 } from 'lucide-react';
+import { ROLES, ROLE_LABELS } from '../utils/roles.js';
+
+const ADMIN = [ROLES.ADMIN];
+const STAFF = [ROLES.ADMIN, ROLES.RECEPTIONIST];
 
 /**
  * Each entry maps to one real page. `match` decides when the entry is highlighted, so
  * nested pages (for example a single room's photos) keep their section active.
+ * `roles` lists who sees the entry (default: admin only). The backend enforces the same split.
  */
 const NAV_GROUPS = [
   {
@@ -34,7 +43,16 @@ const NAV_GROUPS = [
     items: [{ label: 'Overview', to: '/admin', Icon: LayoutDashboard, match: (p) => p === '/admin' }],
   },
   {
+    label: 'Front desk',
+    roles: STAFF,
+    items: [
+      { label: 'Today at the desk', to: '/admin/front-desk', Icon: ConciergeBell, match: (p) => p.startsWith('/admin/front-desk') },
+      { label: 'New walk-in booking', to: '/admin/walk-in', Icon: UserPlus, match: (p) => p.startsWith('/admin/walk-in') },
+    ],
+  },
+  {
     label: 'Bookings',
+    roles: STAFF,
     items: [
       { label: 'Reservations', to: '/admin/bookings', Icon: CalendarCheck, match: (p) => p.startsWith('/admin/bookings') },
       { label: 'Guest stays', to: '/admin/stays', Icon: Key, match: (p) => p.startsWith('/admin/stays') },
@@ -79,17 +97,61 @@ const NAV_GROUPS = [
       { label: 'Reports', to: '/admin/reports', Icon: FileSpreadsheet, match: (p) => p.startsWith('/admin/reports') },
     ],
   },
+  {
+    label: 'Team',
+    items: [{ label: 'Staff accounts', to: '/admin/staff', Icon: Users, match: (p) => p.startsWith('/admin/staff') }],
+  },
 ];
 
-const ALL_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+function navGroupsForRole(role) {
+  return NAV_GROUPS.filter((g) => (g.roles || ADMIN).includes(role));
+}
 
-function NavList({ pathname, onNavigate }) {
+// Sidebar scroll position, kept outside React so it survives the sidebar being re-created
+// (the mobile drawer is rebuilt each time it opens).
+const savedNavScroll = { desktop: 0, drawer: 0 };
+
+function NavList({ pathname, onNavigate, role, scrollKey = 'desktop' }) {
+  const navRef = useRef(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  // Restore the remembered position before paint, then make sure the selected item is visible.
+  // Only the menu itself is scrolled (never the page), and only when the item is actually out of view.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    nav.scrollTop = savedNavScroll[scrollKey] || 0;
+    const active = nav.querySelector('[aria-current="page"]');
+    if (active) {
+      const navBox = nav.getBoundingClientRect();
+      const itemBox = active.getBoundingClientRect();
+      const margin = 12;
+      if (itemBox.top < navBox.top) {
+        nav.scrollTop -= navBox.top - itemBox.top + margin;
+      } else if (itemBox.bottom > navBox.bottom) {
+        nav.scrollTop += itemBox.bottom - navBox.bottom + margin;
+      }
+    }
+    savedNavScroll[scrollKey] = nav.scrollTop;
+    setScrolled(nav.scrollTop > 0);
+  }, [pathname, scrollKey]);
+
   return (
-    <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Admin">
-      {NAV_GROUPS.map((group, gi) => (
+    <nav
+      ref={navRef}
+      onScroll={(e) => {
+        savedNavScroll[scrollKey] = e.currentTarget.scrollTop;
+        setScrolled(e.currentTarget.scrollTop > 0);
+      }}
+      className={`sidebar-scroll min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-3 py-3 transition-shadow ${
+        scrolled ? 'shadow-[inset_0_10px_8px_-8px_rgba(0,0,0,0.45)]' : ''
+      }`}
+      aria-label="Back office"
+    >
+      {navGroupsForRole(role).map((group, gi) => (
         <div key={group.label || gi}>
           {group.label && (
-            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#C7B6A0]/80">
+            <p className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#C7B6A0]/80">
               {group.label}
             </p>
           )}
@@ -102,7 +164,7 @@ function NavList({ pathname, onNavigate }) {
                     to={to}
                     onClick={onNavigate}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors md:min-h-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72] ${
+                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors md:min-h-9 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72] ${
                       active
                         ? 'bg-[#2B3D47] font-semibold text-white'
                         : 'font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white'
@@ -134,7 +196,11 @@ export default function AdminLayout() {
   const pathname = location.pathname;
   const drawerOpen = drawerOpenAt === pathname;
   const closeDrawer = () => setDrawerOpenAt(null);
-  const currentTitle = ALL_ITEMS.find((i) => i.match(pathname))?.label || 'Admin';
+  const role = user?.role;
+  const isFrontDeskOnly = role === ROLES.RECEPTIONIST;
+  const currentTitle =
+    navGroupsForRole(role).flatMap((g) => g.items).find((i) => i.match(pathname))?.label ||
+    (isFrontDeskOnly ? 'Front desk' : 'Admin');
 
   useEffect(() => {
     mainContentRef.current?.scrollTo({ top: 0, left: 0, behavior: 'instant' });
@@ -171,29 +237,29 @@ export default function AdminLayout() {
   };
 
   const renderAccountBlock = (onNavigate) => (
-    <div className="shrink-0 space-y-1 border-t border-[#2B3D47] p-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
+    <div className="shrink-0 space-y-0.5 border-t border-[#2B3D47] p-2.5" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
       <Link
         to="/"
         onClick={onNavigate}
-        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] md:min-h-9 hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
       >
         <ExternalLink className="h-4 w-4 text-[#C7B6A0]" aria-hidden="true" /> View website
       </Link>
       <Link
         to="/admin/profile"
         onClick={onNavigate}
-        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+        className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] md:min-h-9 hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
       >
         <UserCog className="h-4 w-4 text-[#C7B6A0]" aria-hidden="true" />
         <span className="min-w-0">
-          <span className="block truncate">{user?.name || 'Administrator'}</span>
+          <span className="block truncate">{user?.name || ROLE_LABELS[role] || 'Staff'}</span>
           <span className="block truncate text-[11px] font-normal text-[#CDD5D8]/70">Account and password</span>
         </span>
       </Link>
       <button
         type="button"
         onClick={handleLogout}
-        className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
+        className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-medium md:min-h-9 text-[#CDD5D8] hover:bg-[#2B3D47]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D79B72]"
       >
         <LogOut className="h-4 w-4 text-[#D79B72]" aria-hidden="true" /> Sign out
       </button>
@@ -207,7 +273,9 @@ export default function AdminLayout() {
       </span>
       <span>
         <span className="block text-base font-bold leading-tight text-white">City Lodge</span>
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#D79B72]">Admin</span>
+        <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#D79B72]">
+          {isFrontDeskOnly ? 'Front Desk' : 'Admin'}
+        </span>
       </span>
     </div>
   );
@@ -234,10 +302,10 @@ export default function AdminLayout() {
 
       {/* Desktop sidebar */}
       <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-[#2B3D47] bg-[#1F3442] text-[#CDD5D8] dark:border-[#40515A] dark:bg-[#101A20] md:flex">
-        <div className="flex h-[72px] shrink-0 items-center border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
+        <div className="flex h-16 shrink-0 items-center border-b border-[#2B3D47] px-5 dark:border-[#40515A]">
           {renderBrand()}
         </div>
-        <NavList pathname={pathname} />
+        <NavList pathname={pathname} role={role} />
         {renderAccountBlock()}
       </aside>
 
@@ -273,7 +341,7 @@ export default function AdminLayout() {
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
-            <NavList pathname={pathname} onNavigate={closeDrawer} />
+            <NavList pathname={pathname} onNavigate={closeDrawer} role={role} scrollKey="drawer" />
             {renderAccountBlock(closeDrawer)}
           </div>
         </div>
@@ -296,7 +364,11 @@ export default function AdminLayout() {
         </header>
 
         <div className="flex-1 p-4 pb-24 sm:p-6 lg:p-8">
-          <Outlet />
+          {/* Own loading boundary: while a page's code loads only this area shows a spinner, so the
+              sidebar stays mounted and keeps its scroll position */}
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
     </div>

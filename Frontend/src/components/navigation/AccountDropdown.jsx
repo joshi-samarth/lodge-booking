@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth.js';
-import { User, Calendar, LogOut, LogIn, UserPlus, Shield, ChevronDown } from 'lucide-react';
+import { User, Calendar, LogOut, LogIn, UserPlus, Shield, ChevronDown, ConciergeBell } from 'lucide-react';
+import { ROLE_LABELS, isReceptionist, isStaff } from '../../utils/roles.js';
 
 export default function AccountDropdown({ className = '' }) {
   const { user, isAuthenticated, logout } = useAuth();
@@ -129,9 +130,9 @@ export default function AccountDropdown({ className = '' }) {
                 <p className="text-[11px] text-[#38444B]/80 dark:text-[#CDD5D8]/80 truncate max-w-[200px]" title={user?.email}>
                   {user?.email}
                 </p>
-                {user?.role === 'ADMIN' && (
+                {isStaff(user) && (
                   <span className="inline-block mt-1 px-1.5 py-0.5 text-[10px] font-bold rounded bg-[#B77952]/15 text-[#B77952] dark:text-[#D79B72] uppercase tracking-wider">
-                    Administrator
+                    {ROLE_LABELS[user.role]}
                   </span>
                 )}
               </div>
@@ -149,16 +150,31 @@ export default function AccountDropdown({ className = '' }) {
                   <span>My Profile</span>
                 </Link>
 
-                <Link
-                  to="/my-bookings"
-                  role="menuitem"
-                  tabIndex={0}
-                  onClick={handleItemClick}
-                  className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
-                >
-                  <Calendar className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
-                  <span>My Bookings</span>
-                </Link>
+                {!isReceptionist(user) && (
+                  <Link
+                    to="/my-bookings"
+                    role="menuitem"
+                    tabIndex={0}
+                    onClick={handleItemClick}
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                  >
+                    <Calendar className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                    <span>My Bookings</span>
+                  </Link>
+                )}
+
+                {isReceptionist(user) && (
+                  <Link
+                    to="/admin/front-desk"
+                    role="menuitem"
+                    tabIndex={0}
+                    onClick={handleItemClick}
+                    className="flex items-center gap-2.5 px-3.5 py-2 text-[#1F3442] dark:text-[#F7F5F0] hover:bg-[#F0EBE4] dark:hover:bg-[#243640] hover:text-[#B77952] dark:hover:text-[#D79B72] font-medium transition-colors"
+                  >
+                    <ConciergeBell className="w-4 h-4 text-[#B77952] shrink-0" aria-hidden="true" />
+                    <span>Front Desk</span>
+                  </Link>
+                )}
 
                 {user?.role === 'ADMIN' && (
                   <Link

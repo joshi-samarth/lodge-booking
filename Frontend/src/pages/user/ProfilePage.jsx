@@ -254,7 +254,7 @@ export default function ProfilePage() {
                 {currentUser?.email}
               </p>
               <div className="mt-2.5 flex items-center justify-center gap-2">
-                <Badge variant={currentUser?.role === 'ADMIN' ? 'danger' : 'neutral'}>
+                <Badge variant={currentUser?.role === 'ADMIN' || currentUser?.role === 'RECEPTIONIST' ? 'danger' : 'neutral'}>
                   {currentUser?.role || 'CUSTOMER'}
                 </Badge>
                 {currentUser?.emailVerified ? (

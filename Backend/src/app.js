@@ -18,6 +18,8 @@ import { paymentRouter, webhookRouter, adminPaymentRouter } from "./modules/paym
 import { notificationAdminRouter } from "./modules/notification/notification.routes.js";
 import reviewRoutes, { adminReviewRouter } from "./modules/review/review.routes.js";
 import analyticsRouter from "./modules/analytics/analytics.routes.js";
+import frontDeskRoutes from "./modules/frontDesk/frontDesk.routes.js";
+import { adminStaffRouter } from "./modules/staff/staff.routes.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 import helmet from "helmet";
@@ -131,7 +133,9 @@ app.use("/admin", adminPaymentRouter);
 app.use("/admin", adminBookingRouter);
 app.use("/admin", notificationAdminRouter);
 app.use("/admin", adminReviewRouter);
+app.use("/admin", adminStaffRouter);
 app.use("/admin/analytics", analyticsRouter);
+app.use("/front-desk", frontDeskRoutes);
 app.use("/reviews", reviewRoutes);
 
 app.use(notFoundHandler);

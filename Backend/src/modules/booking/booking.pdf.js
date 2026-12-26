@@ -1,7 +1,9 @@
 import PDFDocument from "pdfkit";
+import stream from "stream";
 
 /**
- * Format INR currency string safely for PDF (WinAnsiEncoding compatible)
+ * Format INR currency string safely for PDF.
+ * The built-in PDF fonts (WinAnsi) have no rupee glyph, so the ISO code is used.
  * @param {number|string} amount
  * @returns {string}
  */
@@ -33,10 +35,57 @@ export function formatDate(dateVal) {
   }
 }
 
+/** Splits a stay date into parts for the large date blocks ("TUE", "01", "Dec 2026"). */
+function dateParts(dateVal) {
+  const d = new Date(typeof dateVal === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dateVal) ? `${dateVal}T00:00:00.000Z` : dateVal);
+  if (isNaN(d.getTime())) return { weekday: "", day: "--", monthYear: String(dateVal || "") };
+  return {
+    weekday: d.toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" }),
+    day: d.toLocaleDateString("en-IN", { day: "2-digit", timeZone: "UTC" }),
+    monthYear: d.toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }),
+  };
+}
+
+/** "14:00" -> "2:00 PM" */
+function formatClock(hhmm, fallback) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || fallback || ""));
+  if (!m) return String(hhmm || fallback || "");
+  const h = Number(m[1]);
+  return `${((h + 11) % 12) + 1}:${m[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+
+const PAYMENT_METHOD_LABELS = {
+  RAZORPAY: "Online payment (Razorpay)",
+  CASH: "Cash at front desk",
+  UPI: "UPI",
+  CARD: "Card",
+  BANK_TRANSFER: "Bank transfer",
+};
+
+// Brand palette (matches the website)
+const C = {
+  navy: "#1F3442",
+  navyDeep: "#16252F",
+  copper: "#B77952",
+  copperLight: "#D79B72",
+  sand: "#F7F5F0",
+  sandMid: "#F0EBE4",
+  border: "#DCD7CF",
+  ink: "#1F3442",
+  slate: "#38444B",
+  muted: "#6A7B83",
+  green: "#15803D",
+  greenBg: "#E7F5EC",
+  amber: "#92400E",
+  amberBg: "#FDF3E1",
+  white: "#FFFFFF",
+};
+
 /**
- * Generates an Urban Boutique styled booking confirmation PDF.
+ * Generates the booking confirmation PDF.
+ * One design is used everywhere: the guest's download, the staff download and the e-mail attachment.
  *
- * @param {Object} data Authoritative booking and lodge data
+ * @param {Object} data Authoritative booking and lodge data (bookingService.getBookingConfirmationPdfData)
  * @param {import("stream").Writable} outputStream Stream or response object to pipe to
  * @returns {Promise<void>} Resolves when PDF writing completes
  */
@@ -45,7 +94,6 @@ export function generateBookingConfirmationPdf(data, outputStream) {
     try {
       const {
         bookingNumber = "N/A",
-        status = "CONFIRMED",
         confirmedAt,
         checkInDate,
         checkOutDate,
@@ -59,403 +107,350 @@ export function generateBookingConfirmationPdf(data, outputStream) {
         discountAmount = 0,
         totalAmount = 0,
         paymentReference = "",
+        paymentState = "PAID",
+        paymentMethod = null,
+        source = "ONLINE",
         rooms = [],
         lodge = {},
         cancellationPolicy = null,
       } = data;
 
+      const isPaid = paymentState === "PAID";
+      const lodgeName = lodge.name || "Our Lodge";
+
       const doc = new PDFDocument({
         size: "A4",
-        margins: { top: 40, bottom: 40, left: 45, right: 45 },
+        margins: { top: 40, bottom: 40, left: 40, right: 40 },
+        bufferPages: true, // footers ("Page 1 of 2") are drawn once every page exists
         info: {
-          Title: `Booking Confirmation - ${bookingNumber}`,
-          Author: lodge.name || "Lodge Booking",
-          Subject: "Official Booking Confirmation",
-          Keywords: "booking, reservation, confirmation, lodge",
+          Title: `Booking Confirmation ${bookingNumber}`,
+          Author: lodgeName,
+          Subject: "Booking Confirmation",
+          Keywords: "booking, reservation, confirmation",
         },
       });
 
       doc.on("error", (err) => reject(err));
       outputStream.on("finish", () => resolve());
       outputStream.on("error", (err) => reject(err));
-
       doc.pipe(outputStream);
 
-      // ── Palette (Urban Boutique) ───────────────────────────────────────────
-      const navy = "#1F3442";
-      const copper = "#B77952";
-      const sandLight = "#F7F5F0";
-      const sandBorder = "#DCD7CF";
-      const slate = "#38444B";
-      const slateLight = "#6A7B83";
-      const forest = "#1EAA64";
+      const PAGE_W = doc.page.width;
+      const PAGE_H = doc.page.height;
+      const L = 40;
+      const W = PAGE_W - 80;
+      const R = L + W;
+      const FOOTER_H = 46;
+      const BOTTOM = PAGE_H - FOOTER_H - 16;
+      let y = 0;
 
-      const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-      const leftMargin = doc.page.margins.left;
-      let y = doc.page.margins.top;
+      // ── helpers ──────────────────────────────────────────────────────────────
+      const label = (text, x, yy, opts = {}) =>
+        doc
+          .font("Helvetica-Bold")
+          .fontSize(7)
+          .fillColor(opts.color || C.muted)
+          .text(text.toUpperCase(), x, yy, { characterSpacing: 0.9, width: opts.width, align: opts.align || "left" });
 
-      // ── Top Header Banner (Urban Boutique) ─────────────────────────────────
-      // Decorative top accent bar
-      doc.rect(leftMargin, y, pageWidth, 4).fill(copper);
-      y += 14;
+      const sectionTitle = (text) => {
+        ensureSpace(30);
+        doc.font("Helvetica-Bold").fontSize(10.5).fillColor(C.navy).text(text, L, y);
+        doc.rect(L, y + 16, 26, 2).fill(C.copper);
+        y += 26;
+      };
 
-      // Header row: Lodge branding on left, Confirmation title on right
-      const headerStartY = y;
+      const continuationHeader = () => {
+        doc.rect(0, 0, PAGE_W, 34).fill(C.navy);
+        doc.font("Helvetica-Bold").fontSize(9).fillColor(C.white).text(lodgeName, L, 12, { width: W / 2 });
+        doc
+          .font("Helvetica")
+          .fontSize(8.5)
+          .fillColor(C.copperLight)
+          .text(`Booking ${bookingNumber} (continued)`, L + W / 2, 13, { width: W / 2, align: "right" });
+        y = 54;
+      };
 
-      // Left: Lodge Name & Contact Details
+      function ensureSpace(height) {
+        if (y + height > BOTTOM) {
+          doc.addPage();
+          continuationHeader();
+        }
+      }
+
+      const pill = (text, x, yy, fg, bg) => {
+        doc.font("Helvetica-Bold").fontSize(7.5);
+        const w = doc.widthOfString(text, { characterSpacing: 0.6 }) + 18;
+        doc.roundedRect(x, yy, w, 17, 8.5).fill(bg);
+        doc.fillColor(fg).text(text, x + 9, yy + 5, { characterSpacing: 0.6, lineBreak: false });
+        return w;
+      };
+
+      // ── 1. Header band ──────────────────────────────────────────────────────
+      const HEADER_H = 112;
+      doc.rect(0, 0, PAGE_W, HEADER_H).fill(C.navy);
+      doc.rect(0, HEADER_H, PAGE_W, 4).fill(C.copper);
+
+      // Monogram
+      const initial = (lodgeName.trim()[0] || "L").toUpperCase();
+      doc.roundedRect(L, 30, 40, 40, 8).fill(C.copper);
+      doc.font("Helvetica-Bold").fontSize(20).fillColor(C.white).text(initial, L, 41, { width: 40, align: "center" });
+
+      doc.font("Helvetica-Bold").fontSize(18).fillColor(C.white).text(lodgeName, L + 52, 30, { width: 270, lineBreak: false, ellipsis: true });
+      const addressLine = [lodge.addressLine, lodge.city, lodge.state, lodge.pincode].filter(Boolean).join(", ");
+      doc.font("Helvetica").fontSize(8).fillColor("#CDD5D8");
+      if (addressLine) doc.text(addressLine, L + 52, 54, { width: 270, lineBreak: false, ellipsis: true });
+      doc.text([lodge.phone, lodge.email].filter(Boolean).join("   |   "), L + 52, 66, { width: 270, lineBreak: false, ellipsis: true });
+
+      label("Booking confirmation", R - 220, 30, { color: C.copperLight, width: 220, align: "right" });
+      doc.font("Helvetica-Bold").fontSize(17).fillColor(C.white).text(bookingNumber, R - 220, 43, { width: 220, align: "right" });
       doc
-        .font("Helvetica-Bold")
-        .fontSize(18)
-        .fillColor(navy)
-        .text(lodge.name || "Lodge Booking", leftMargin, y, { width: 310 });
+        .font("Helvetica")
+        .fontSize(8)
+        .fillColor("#CDD5D8")
+        .text(`Issued ${formatDate(confirmedAt || new Date())}`, R - 220, 66, { width: 220, align: "right" });
 
-      y = doc.y + 4;
-      doc.font("Helvetica").fontSize(8.5).fillColor(slate);
+      y = HEADER_H + 22;
 
-      if (lodge.addressLine || lodge.city) {
-        const address = [lodge.addressLine, lodge.city, lodge.state, lodge.pincode]
-          .filter(Boolean)
-          .join(", ");
-        doc.text(address, leftMargin, y, { width: 310, lineGap: 1.5 });
-        y = doc.y + 2;
-      }
-      if (lodge.phone) {
-        doc.text(`Phone: ${lodge.phone}`, leftMargin, y, { width: 310 });
-        y = doc.y + 1.5;
-      }
-      if (lodge.email) {
-        doc.text(`Email: ${lodge.email}`, leftMargin, y, { width: 310 });
-        y = doc.y + 2;
-      }
+      // ── 2. Status pills ─────────────────────────────────────────────────────
+      let px = L;
+      px += pill("CONFIRMED", px, y, C.green, C.greenBg) + 6;
+      px += (isPaid ? pill("PAID", px, y, C.green, C.greenBg) : pill("PAYMENT DUE AT DESK", px, y, C.amber, C.amberBg)) + 6;
+      pill(source === "WALK_IN" ? "BOOKED AT FRONT DESK" : "BOOKED ONLINE", px, y, C.navy, C.sandMid);
 
-      const leftColBottom = y;
+      doc
+        .font("Helvetica")
+        .fontSize(9)
+        .fillColor(C.slate)
+        .text(`Dear ${contactName}, your stay is confirmed. Please keep this document for check-in.`, L, y + 28, { width: W });
+      y += 52;
 
-      // Right: Booking Reference, Status & Date
-      const rightX = leftMargin + 325;
-      const rightWidth = pageWidth - 325;
-      let rightY = headerStartY;
+      // ── 3. Stay card: check-in -> check-out ────────────────────────────────
+      const STAY_H = 96;
+      doc.roundedRect(L, y, W, STAY_H, 10).fillAndStroke(C.sand, C.border);
 
+      const colW = W / 3;
+      const drawDate = (x, title, dateVal, timeText) => {
+        const p = dateParts(dateVal);
+        label(title, x + 18, y + 14, { color: C.copper });
+        doc.font("Helvetica-Bold").fontSize(30).fillColor(C.navy).text(p.day, x + 18, y + 27, { lineBreak: false });
+        const dayW = doc.widthOfString(p.day);
+        doc.font("Helvetica-Bold").fontSize(9.5).fillColor(C.navy).text(p.monthYear, x + 24 + dayW, y + 32, { lineBreak: false });
+        doc.font("Helvetica").fontSize(8.5).fillColor(C.slate).text(p.weekday, x + 24 + dayW, y + 45, { lineBreak: false });
+        doc.font("Helvetica").fontSize(8).fillColor(C.muted).text(timeText, x + 18, y + 70, { width: colW - 30 });
+      };
+      drawDate(L, "Check-in", checkInDate, `From ${formatClock(lodge.checkInTime, "14:00")}`);
+      drawDate(L + colW, "Check-out", checkOutDate, `By ${formatClock(lodge.checkOutTime, "11:00")}`);
+
+      // Divider + summary column
+      doc.rect(L + colW - 0.5, y + 16, 1, STAY_H - 32).fill(C.border);
+      doc.rect(L + 2 * colW - 0.5, y + 16, 1, STAY_H - 32).fill(C.border);
+      const sx = L + 2 * colW + 18;
+      label("Length of stay", sx, y + 14, { color: C.copper });
+      doc.font("Helvetica-Bold").fontSize(14).fillColor(C.navy).text(`${nights} ${nights === 1 ? "night" : "nights"}`, sx, y + 28);
+      label("Guests", sx, y + 52, { color: C.copper });
       doc
         .font("Helvetica-Bold")
         .fontSize(11)
-        .fillColor(copper)
-        .text("BOOKING CONFIRMATION", rightX, rightY, { width: rightWidth, align: "right" });
+        .fillColor(C.navy)
+        .text(`${guestCount} ${guestCount === 1 ? "guest" : "guests"}, ${rooms.length} ${rooms.length === 1 ? "room" : "rooms"}`, sx, y + 65, { width: colW - 30 });
+      y += STAY_H + 20;
 
-      rightY += 16;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(13)
-        .fillColor(navy)
-        .text(`#${bookingNumber}`, rightX, rightY, { width: rightWidth, align: "right" });
+      // ── 4. Guest details ───────────────────────────────────────────────────
+      sectionTitle("Guest details");
+      const third = W / 3;
+      [
+        ["Primary guest", contactName || "Guest"],
+        ["Mobile", contactPhone || "Not provided"],
+        ["Email", contactEmail || "Not provided"],
+      ].forEach(([k, v], i) => {
+        label(k, L + i * third, y);
+        doc.font("Helvetica-Bold").fontSize(9.5).fillColor(C.ink).text(v, L + i * third, y + 11, { width: third - 12, lineBreak: false, ellipsis: true });
+      });
+      y += 40;
 
-      rightY += 17;
+      // ── 5. Rooms table ─────────────────────────────────────────────────────
+      sectionTitle("Room charges");
+      const cols = [
+        { key: "room", title: "Room", w: W * 0.42, align: "left" },
+        { key: "nights", title: "Nights", w: W * 0.12, align: "center" },
+        { key: "rate", title: "Rate / night", w: W * 0.22, align: "right" },
+        { key: "amount", title: "Amount", w: W * 0.24, align: "right" },
+      ];
+      const drawTableHeader = () => {
+        doc.rect(L, y, W, 22).fill(C.sandMid);
+        let cx = L;
+        cols.forEach((c) => {
+          label(c.title, cx + 10, y + 8, { color: C.slate, width: c.w - 20, align: c.align });
+          cx += c.w;
+        });
+        y += 22;
+      };
+      ensureSpace(22 + 34);
+      drawTableHeader();
 
-      // Status pill / text
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(9)
-        .fillColor(forest)
-        .text(`STATUS: ${status}`, rightX, rightY, { width: rightWidth, align: "right" });
-
-      rightY += 13;
-      doc
-        .font("Helvetica")
-        .fontSize(8)
-        .fillColor(slateLight)
-        .text(
-          `Confirmed on: ${formatDate(confirmedAt || new Date())}`,
-          rightX,
-          rightY,
-          { width: rightWidth, align: "right" }
-        );
-
-      y = Math.max(leftColBottom, rightY + 14) + 8;
-
-      // Divider line
-      doc.rect(leftMargin, y, pageWidth, 0.75).fill(sandBorder);
-      y += 12;
-
-      // ── Section: Stay & Guest Overview ─────────────────────────────────────
-      const boxHeight = 72;
-      const boxWidth = (pageWidth - 12) / 2;
-
-      // Card 1: Guest Information
-      doc.rect(leftMargin, y, boxWidth, boxHeight).fillAndStroke(sandLight, sandBorder);
-
-      let card1Y = y + 8;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(8)
-        .fillColor(copper)
-        .text("PRIMARY GUEST DETAILS", leftMargin + 10, card1Y);
-
-      card1Y += 13;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(10)
-        .fillColor(navy)
-        .text(contactName, leftMargin + 10, card1Y, { width: boxWidth - 20, ellipsis: true });
-
-      card1Y += 14;
-      doc.font("Helvetica").fontSize(8).fillColor(slate);
-      doc.text(`Email: ${contactEmail || "N/A"}`, leftMargin + 10, card1Y, { width: boxWidth - 20, ellipsis: true });
-      card1Y += 11;
-      doc.text(`Phone: ${contactPhone || "N/A"}  •  Party: ${guestCount} Guest(s)`, leftMargin + 10, card1Y);
-
-      // Card 2: Stay Schedule
-      const card2X = leftMargin + boxWidth + 12;
-      doc.rect(card2X, y, boxWidth, boxHeight).fillAndStroke(sandLight, sandBorder);
-
-      let card2Y = y + 8;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(8)
-        .fillColor(copper)
-        .text("STAY SCHEDULE", card2X + 10, card2Y);
-
-      card2Y += 13;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .fillColor(navy)
-        .text(
-          `Check-In:   ${formatDate(checkInDate)}  (${lodge.checkInTime || "14:00"})`,
-          card2X + 10,
-          card2Y
-        );
-
-      card2Y += 14;
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(9.5)
-        .fillColor(navy)
-        .text(
-          `Check-Out: ${formatDate(checkOutDate)}  (${lodge.checkOutTime || "11:00"})`,
-          card2X + 10,
-          card2Y
-        );
-
-      card2Y += 13;
-      doc
-        .font("Helvetica")
-        .fontSize(8)
-        .fillColor(slate)
-        .text(`Duration: ${nights} ${nights === 1 ? "Night" : "Nights"}`, card2X + 10, card2Y);
-
-      y += boxHeight + 14;
-
-      // ── Section: Reserved Accommodations Table ─────────────────────────────
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(9)
-        .fillColor(navy)
-        .text(`RESERVED ROOMS (${rooms.length})`, leftMargin, y);
-
-      y += 13;
-
-      // Table Header
-      const col1W = 230; // Room & Type
-      const col2W = 75;  // Nights
-      const col3W = 100; // Rate / Night
-      const col4W = pageWidth - col1W - col2W - col3W; // Total
-
-      doc.rect(leftMargin, y, pageWidth, 18).fill(navy);
-      doc.font("Helvetica-Bold").fontSize(8).fillColor("#FFFFFF");
-      doc.text("Room & Type", leftMargin + 8, y + 5, { width: col1W - 8 });
-      doc.text("Nights", leftMargin + col1W, y + 5, { width: col2W, align: "center" });
-      doc.text("Rate / Night", leftMargin + col1W + col2W, y + 5, { width: col3W - 5, align: "right" });
-      doc.text("Amount", leftMargin + col1W + col2W + col3W, y + 5, { width: col4W - 8, align: "right" });
-
-      y += 18;
-
-      // Table Rows
       rooms.forEach((room, idx) => {
-        const rowBg = idx % 2 === 0 ? "#FFFFFF" : sandLight;
-        const rowH = 24;
-
-        doc.rect(leftMargin, y, pageWidth, rowH).fillAndStroke(rowBg, sandBorder);
-
-        const roomNum = room.roomNumber || `Room ${idx + 1}`;
-        const roomName = room.name || room.roomType?.name || "Standard Room";
-        const typeName = room.roomType?.name ? `(${room.roomType.name})` : "";
+        const ROW_H = 34;
+        if (y + ROW_H > BOTTOM) {
+          doc.addPage();
+          continuationHeader();
+          drawTableHeader();
+        }
         const rate = Number(room.pricePerNightSnapshot || room.pricePerNight || 0);
-        const lineTotal = rate * nights;
+        const roomTitle = `Room ${room.roomNumber || idx + 1}  -  ${room.name || "Room"}`;
+        const typeName = room.roomType?.name || "";
 
-        doc
-          .font("Helvetica-Bold")
-          .fontSize(8.5)
-          .fillColor(navy)
-          .text(`Room ${roomNum} - ${roomName} ${typeName}`.trim(), leftMargin + 8, y + 7, {
-            width: col1W - 12,
-            ellipsis: true,
-          });
+        let cx = L;
+        doc.font("Helvetica-Bold").fontSize(9).fillColor(C.ink).text(roomTitle, cx + 10, y + 7, { width: cols[0].w - 20, lineBreak: false, ellipsis: true });
+        if (typeName) doc.font("Helvetica").fontSize(7.5).fillColor(C.muted).text(typeName, cx + 10, y + 19, { width: cols[0].w - 20, lineBreak: false, ellipsis: true });
+        cx += cols[0].w;
+        doc.font("Helvetica").fontSize(9).fillColor(C.slate).text(String(nights), cx + 10, y + 12, { width: cols[1].w - 20, align: "center" });
+        cx += cols[1].w;
+        doc.text(formatInr(rate), cx + 10, y + 12, { width: cols[2].w - 20, align: "right" });
+        cx += cols[2].w;
+        doc.font("Helvetica-Bold").fillColor(C.ink).text(formatInr(rate * nights), cx + 10, y + 12, { width: cols[3].w - 20, align: "right" });
 
-        doc
-          .font("Helvetica")
-          .fontSize(8.5)
-          .fillColor(slate)
-          .text(String(nights), leftMargin + col1W, y + 7, { width: col2W, align: "center" });
-
-        doc
-          .font("Helvetica")
-          .fontSize(8.5)
-          .fillColor(slate)
-          .text(formatInr(rate), leftMargin + col1W + col2W, y + 7, {
-            width: col3W - 5,
-            align: "right",
-          });
-
-        doc
-          .font("Helvetica-Bold")
-          .fontSize(8.5)
-          .fillColor(navy)
-          .text(formatInr(lineTotal), leftMargin + col1W + col2W + col3W, y + 7, {
-            width: col4W - 8,
-            align: "right",
-          });
-
-        y += rowH;
+        doc.rect(L, y + ROW_H - 0.75, W, 0.75).fill(C.border);
+        y += ROW_H;
       });
 
-      // ── Payment Summary Block ──────────────────────────────────────────────
-      y += 8;
-      const summaryW = 240;
-      const summaryX = leftMargin + pageWidth - summaryW;
+      // ── 6. Totals + payment ────────────────────────────────────────────────
+      y += 14;
+      const totalsLines = discountAmount > 0 ? 2 : 1;
+      const TOTAL_BOX_H = 22 + totalsLines * 16 + 30;
+      ensureSpace(TOTAL_BOX_H + 10);
 
-      if (discountAmount > 0) {
-        doc.font("Helvetica").fontSize(8).fillColor(slate);
-        doc.text("Subtotal:", summaryX, y, { width: 120, align: "left" });
-        doc.text(formatInr(subtotal), summaryX + 120, y, { width: summaryW - 120, align: "right" });
-        y += 12;
-
-        doc.text("Discount:", summaryX, y, { width: 120, align: "left" });
-        doc.text(`- ${formatInr(discountAmount)}`, summaryX + 120, y, { width: summaryW - 120, align: "right" });
-        y += 12;
-      }
-
-      // Total Paid Row
-      doc.rect(summaryX - 8, y - 2, summaryW + 8, 26).fillAndStroke(sandLight, copper);
+      // Payment details (left)
+      const payW = W * 0.48;
+      label("Payment", L, y);
       doc
         .font("Helvetica-Bold")
         .fontSize(10)
-        .fillColor(navy)
-        .text("Total Amount Paid:", summaryX, y + 6, { width: 120, align: "left" });
+        .fillColor(isPaid ? C.green : C.amber)
+        .text(isPaid ? "Paid in full" : "Payment due at the front desk", L, y + 12, { width: payW });
+      doc.font("Helvetica").fontSize(8.5).fillColor(C.slate);
+      let py = y + 28;
+      if (isPaid && paymentMethod) {
+        doc.text(`Method: ${PAYMENT_METHOD_LABELS[paymentMethod] || paymentMethod}`, L, py, { width: payW });
+        py += 12;
+      }
+      if (isPaid && paymentReference) {
+        doc.text(`Reference: ${paymentReference}`, L, py, { width: payW });
+        py += 12;
+      }
+      if (!isPaid) {
+        doc.text("Please settle the balance before check-out. Cash, UPI, card and bank transfer are accepted.", L, py, { width: payW });
+        py = doc.y + 2;
+      }
+      doc.font("Helvetica").fontSize(7.5).fillColor(C.muted).text("All taxes and fees are included in the total.", L, py + 2, { width: payW });
 
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(12)
-        .fillColor(copper)
-        .text(formatInr(totalAmount), summaryX + 120, y + 5, { width: summaryW - 124, align: "right" });
+      // Totals box (right)
+      const tW = W * 0.44;
+      const tX = R - tW;
+      doc.roundedRect(tX, y - 4, tW, TOTAL_BOX_H, 8).fillAndStroke(C.sand, C.border);
+      let ty = y + 8;
+      const totalsRow = (k, v, bold = false) => {
+        doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(9).fillColor(C.slate).text(k, tX + 14, ty, { width: tW / 2 });
+        doc.text(v, tX + tW / 2, ty, { width: tW / 2 - 14, align: "right" });
+        ty += 16;
+      };
+      totalsRow("Subtotal", formatInr(subtotal || totalAmount));
+      if (discountAmount > 0) totalsRow("Discount", `- ${formatInr(discountAmount)}`);
+      doc.rect(tX + 14, ty + 2, tW - 28, 0.75).fill(C.border);
+      ty += 10;
+      doc.font("Helvetica-Bold").fontSize(10).fillColor(C.navy).text(isPaid ? "Total paid" : "Total due", tX + 14, ty + 3, { width: tW / 2 });
+      doc.font("Helvetica-Bold").fontSize(14).fillColor(C.copper).text(formatInr(totalAmount), tX + tW / 2 - 20, ty, { width: tW / 2 + 6, align: "right" });
 
-      y += 32;
+      y = Math.max(py + 18, y - 4 + TOTAL_BOX_H) + 18;
 
-      // Payment metadata line
-      doc.font("Helvetica").fontSize(7.5).fillColor(slateLight);
-      const payMeta = [
-        `Payment Status: PAID`,
-        paymentReference ? `Transaction ID: ${paymentReference}` : null,
-        `Taxes & Fees: Included in total amount`,
-      ]
-        .filter(Boolean)
-        .join("   •   ");
-      doc.text(payMeta, leftMargin, y, { width: pageWidth });
-
-      y += 16;
-
-      // Special Requests if present
+      // ── 7. Special request ─────────────────────────────────────────────────
       if (specialRequest) {
-        doc.rect(leftMargin, y, pageWidth, 28).fillAndStroke(sandLight, sandBorder);
+        doc.font("Helvetica").fontSize(8.5);
+        const reqH = doc.heightOfString(specialRequest, { width: W - 28 }) + 30;
+        ensureSpace(reqH + 10);
+        doc.roundedRect(L, y, W, reqH, 8).fillAndStroke(C.amberBg, "#F2D9AE");
+        label("Special request", L + 14, y + 10, { color: C.amber });
+        doc.font("Helvetica").fontSize(8.5).fillColor(C.slate).text(specialRequest, L + 14, y + 22, { width: W - 28 });
+        y += reqH + 18;
+      }
+
+      // ── 8. Good to know + cancellation policy (two columns) ────────────────
+      const policyLines =
+        cancellationPolicy?.rules && cancellationPolicy.rules.length > 0
+          ? [...cancellationPolicy.rules]
+              .sort((a, b) => Number(b.minHoursBeforeCheckIn) - Number(a.minHoursBeforeCheckIn))
+              .slice(0, 4)
+              .map((r) => {
+                const hours = Number(r.minHoursBeforeCheckIn);
+                if (Number(r.refundPercentage) > 0) {
+                  return hours > 0
+                    ? `Cancel ${hours}+ hours before check-in: ${r.refundPercentage}% refund`
+                    : `Cancel any time before check-in: ${r.refundPercentage}% refund`;
+                }
+                return hours > 0
+                  ? `Cancel less than ${hours} hours before check-in: no refund`
+                  : "Later cancellations and no-shows: no refund";
+              })
+          : ["This reservation is non-refundable once confirmed, unless the lodge approves an exception."];
+      const infoLines = [
+        "Carry a valid government photo ID for every adult guest.",
+        `Check-in from ${formatClock(lodge.checkInTime, "14:00")}, check-out by ${formatClock(lodge.checkOutTime, "11:00")}.`,
+        "Show this confirmation (printed or on your phone) at the front desk.",
+        source === "WALK_IN"
+          ? "To change or cancel this stay, please contact the lodge."
+          : "To view or cancel, sign in on our website and open My Bookings.",
+      ];
+
+      const colGap = 18;
+      const halfW = (W - colGap) / 2;
+      doc.font("Helvetica").fontSize(8.2);
+      const listHeight = (lines) => lines.reduce((h, t) => h + doc.heightOfString(t, { width: halfW - 30 }) + 5, 0);
+      const boxH = Math.max(listHeight(infoLines), listHeight(policyLines)) + 38;
+      ensureSpace(boxH + 10);
+
+      const drawList = (x, title, lines) => {
+        doc.roundedRect(x, y, halfW, boxH, 8).stroke(C.border);
+        label(title, x + 14, y + 12, { color: C.copper });
+        let ly = y + 28;
+        lines.forEach((t) => {
+          doc.circle(x + 17, ly + 4, 1.6).fill(C.copper);
+          doc.font("Helvetica").fontSize(8.2).fillColor(C.slate).text(t, x + 25, ly, { width: halfW - 39 });
+          ly = doc.y + 5;
+        });
+      };
+      drawList(L, "Good to know", infoLines);
+      drawList(L + halfW + colGap, "Cancellation policy", policyLines);
+      y += boxH + 14;
+
+      // ── 9. Footer on every page ────────────────────────────────────────────
+      const range = doc.bufferedPageRange();
+      for (let i = range.start; i < range.start + range.count; i++) {
+        doc.switchToPage(i);
+        // The footer sits inside the bottom margin; without this PDFKit would start a new page for it
+        doc.page.margins.bottom = 0;
+        const fy = PAGE_H - FOOTER_H;
+        doc.rect(0, fy, PAGE_W, FOOTER_H).fill(C.sand);
+        doc.rect(0, fy, PAGE_W, 1).fill(C.border);
         doc
           .font("Helvetica-Bold")
           .fontSize(7.5)
-          .fillColor(copper)
-          .text("SPECIAL REQUESTS OR GUEST NOTES", leftMargin + 8, y + 5);
+          .fillColor(C.navy)
+          .text(`${lodgeName}  |  Booking confirmation, not a tax invoice`, L, fy + 12, { width: W * 0.7, lineBreak: false, ellipsis: true });
         doc
           .font("Helvetica")
-          .fontSize(8)
-          .fillColor(slate)
-          .text(specialRequest, leftMargin + 8, y + 15, { width: pageWidth - 16, ellipsis: true });
-        y += 34;
-      }
-
-      // ── Section: Cancellation Policy Snapshot ──────────────────────────────
-      const policyY = y;
-      const policyHeight = 78;
-
-      doc.rect(leftMargin, policyY, pageWidth, policyHeight).fillAndStroke(sandLight, sandBorder);
-
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(8)
-        .fillColor(copper)
-        .text("CANCELLATION & REFUND POLICY SNAPSHOT", leftMargin + 10, policyY + 7);
-
-      let ruleY = policyY + 20;
-      doc.font("Helvetica").fontSize(7.5).fillColor(slate);
-
-      if (cancellationPolicy?.rules && cancellationPolicy.rules.length > 0) {
-        cancellationPolicy.rules.slice(0, 3).forEach((rule) => {
-          doc.text(
-            `• Cancel at least ${rule.minHoursBeforeCheckIn} hours prior to check-in (${lodge.checkInTime || "14:00"}): ${rule.refundPercentage}% refund.`,
-            leftMargin + 12,
-            ruleY,
-            { width: pageWidth - 24 }
+          .fontSize(7)
+          .fillColor(C.muted)
+          .text(
+            `Questions? ${[lodge.phone, lodge.email].filter(Boolean).join("  |  ") || "Contact the front desk"}`,
+            L,
+            fy + 24,
+            { width: W * 0.7, lineBreak: false, ellipsis: true }
           );
-          ruleY += 10.5;
-        });
-      } else {
-        doc.text(
-          "• Reservations are non-refundable once confirmed unless an authorized exception is approved.",
-          leftMargin + 12,
-          ruleY,
-          { width: pageWidth - 24 }
-        );
-        ruleY += 10.5;
+        doc
+          .font("Helvetica")
+          .fontSize(7)
+          .fillColor(C.muted)
+          .text(`Page ${i - range.start + 1} of ${range.count}`, R - 120, fy + 18, { width: 120, align: "right", lineBreak: false });
       }
-
-      doc
-        .font("Helvetica-Oblique")
-        .fontSize(7)
-        .fillColor(slateLight)
-        .text(
-          "Check-in timeline is calculated in lodge local timezone (Asia/Kolkata). To manage or request cancellation for this reservation, log into your account at our website and visit My Bookings.",
-          leftMargin + 12,
-          ruleY + 1,
-          { width: pageWidth - 24 }
-        );
-
-      // ── Footer ─────────────────────────────────────────────────────────────
-      const footerY = doc.page.height - doc.page.margins.bottom - 42;
-      doc.rect(leftMargin, footerY, pageWidth, 0.75).fill(sandBorder);
-
-      doc
-        .font("Helvetica-Bold")
-        .fontSize(7.5)
-        .fillColor(navy)
-        .text(
-          "Official Booking Confirmation • Not a Tax Invoice",
-          leftMargin,
-          footerY + 7,
-          { width: pageWidth, align: "center" }
-        );
-
-      doc
-        .font("Helvetica")
-        .fontSize(7)
-        .fillColor(slateLight)
-        .text(
-          `For assistance, contact ${lodge.name || "Lodge Reception"} at ${lodge.phone || "front desk"} or ${lodge.email || "support"}.`,
-          leftMargin,
-          footerY + 18,
-          { width: pageWidth, align: "center" }
-        );
-
-      doc.text(
-        `Generated on ${new Date().toISOString()} • Thank you for choosing ${lodge.name || "our lodge"}. We look forward to hosting you!`,
-        leftMargin,
-        footerY + 27,
-        { width: pageWidth, align: "center" }
-      );
 
       doc.end();
     } catch (err) {
@@ -465,8 +460,7 @@ export function generateBookingConfirmationPdf(data, outputStream) {
 }
 
 /**
- * Generates an Urban Boutique confirmation PDF and returns it as a Buffer.
- * Useful for email attachments.
+ * Generates the confirmation PDF and returns it as a Buffer (used for e-mail attachments).
  *
  * @param {Object} data
  * @returns {Promise<Buffer>}
@@ -475,22 +469,13 @@ export function generateBookingConfirmationPdfBuffer(data) {
   return new Promise((resolve, reject) => {
     try {
       const chunks = [];
-      const { PassThrough } = awaitImportStream();
-      const stream = new PassThrough();
-
-      stream.on("data", (chunk) => chunks.push(chunk));
-      stream.on("end", () => resolve(Buffer.concat(chunks)));
-      stream.on("error", (err) => reject(err));
-
-      generateBookingConfirmationPdf(data, stream).catch(reject);
+      const out = new stream.PassThrough();
+      out.on("data", (chunk) => chunks.push(chunk));
+      out.on("end", () => resolve(Buffer.concat(chunks)));
+      out.on("error", (err) => reject(err));
+      generateBookingConfirmationPdf(data, out).catch(reject);
     } catch (err) {
       reject(err);
     }
   });
-}
-
-// Synchronous stream import helper for node
-import stream from "stream";
-function awaitImportStream() {
-  return stream;
 }

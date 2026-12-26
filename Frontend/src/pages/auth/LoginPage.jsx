@@ -9,6 +9,7 @@ import { authApi } from '../../api/auth.api.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { getErrorMessage } from '../../utils/error.js';
 import { toSafeInternalPath } from '../../utils/safeRedirect.js';
+import { homePathForRole } from '../../utils/roles.js';
 import Input from '../../components/ui/Input.jsx';
 import Button from '../../components/ui/Button.jsx';
 import Alert from '../../components/ui/Alert.jsx';
@@ -77,7 +78,7 @@ export default function LoginPage() {
       toSafeInternalPath(stateFrom) || toSafeInternalPath(queryFrom) || toSafeInternalPath(sessionFrom);
 
     if (!targetPath || targetPath === '/' || targetPath === '/login' || targetPath === '/register') {
-      targetPath = userRole === 'ADMIN' ? '/admin' : '/';
+      targetPath = homePathForRole(userRole);
     }
 
     // Persist to session storage so GuestRoute immediately picks this up on re-render

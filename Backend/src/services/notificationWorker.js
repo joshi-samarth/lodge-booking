@@ -16,6 +16,99 @@ const BACKOFF_DELAYS_MS = [
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+/** Short sentence describing the cancellation rules frozen on the booking, e.g. "100% refund 72+ hours before check-in; ..." */
+function describePolicy(snapshot) {
+  const rules = Array.isArray(snapshot?.rules) ? [...snapshot.rules] : [];
+  if (rules.length === 0) return "";
+  return rules
+    .sort((a, b) => Number(b.minHoursBeforeCheckIn) - Number(a.minHoursBeforeCheckIn))
+    .map((r) => {
+      const hours = Number(r.minHoursBeforeCheckIn);
+      const pct = Number(r.refundPercentage);
+      if (pct > 0) return hours > 0 ? `${pct}% refund if cancelled ${hours}+ hours before check-in` : `${pct}% refund before check-in`;
+      return hours > 0 ? `no refund within ${hours} hours of check-in` : "no refund for later cancellations";
+    })
+    .join("; ");
+}
+
+/**
+ * Builds the data an e-mail template needs from the live booking.
+ * The outbox payload only stores a few fields (number, raw dates, amount); without this the e-mail showed
+ * "Our Lodge", an empty room list and ISO timestamps. Payload values stay as fallbacks, and event-specific
+ * fields (refund amount, reason, ...) are kept as they were.
+ */
+export async function buildTemplatePayload(record) {
+  let payload = record.payload;
+  if (typeof payload === "string") {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      payload = {};
+    }
+  }
+  payload = payload && typeof payload === "object" ? payload : {};
+
+  const bookingId = record.aggregateType === "BOOKING" ? record.aggregateId : payload.bookingId;
+  if (!bookingId || !UUID_REGEX.test(String(bookingId))) return payload;
+
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: bookingId },
+      include: {
+        bookingRooms: { include: { room: { include: { roomType: { select: { name: true } } } } } },
+        payments: { where: { status: "SUCCESS" }, orderBy: { createdAt: "asc" }, take: 1 },
+      },
+    });
+    if (!booking) return payload;
+
+    const lodgeId = booking.bookingRooms[0]?.room?.lodgeId;
+    const lodge = lodgeId ? await prisma.lodge.findUnique({ where: { id: lodgeId } }) : null;
+    const ymd = (d) => new Date(d).toISOString().slice(0, 10);
+    const nights = Math.max(1, Math.round((new Date(booking.checkOutDate) - new Date(booking.checkInDate)) / 86400000));
+    const payment = booking.payments[0] || null;
+
+    return {
+      ...payload,
+      bookingId: booking.id,
+      bookingNumber: payload.bookingNumber || booking.bookingNumber,
+      customerName: payload.customerName || booking.contactName,
+      checkInDate: ymd(booking.checkInDate),
+      checkOutDate: ymd(booking.checkOutDate),
+      nights,
+      guestCount: booking.bookingRooms.reduce((sum, br) => sum + (br.adults || 0) + (br.children || 0), 0) || undefined,
+      rooms: booking.bookingRooms.map((br) => ({
+        roomNumber: br.room.roomNumber,
+        name: br.room.name,
+        roomType: br.room.roomType?.name || null,
+        pricePerNight: Number(br.pricePerNight),
+      })),
+      totalAmount: Number(booking.totalAmount),
+      paymentState: payment ? "PAID" : booking.source === "WALK_IN" ? "PAY_AT_DESK" : "PAID",
+      paymentMethod: payment?.method || null,
+      source: booking.source,
+      lodgeName: lodge?.name || payload.lodgeName,
+      lodgePhone: lodge?.phone || payload.lodgePhone || "",
+      lodgeEmail: lodge?.email || payload.lodgeEmail || "",
+      lodgeAddress:
+        (lodge && [lodge.addressLine, lodge.city, lodge.state, lodge.pincode].filter(Boolean).join(", ")) ||
+        payload.lodgeAddress ||
+        "",
+      checkInTime: lodge?.checkInTime || payload.checkInTime,
+      checkOutTime: lodge?.checkOutTime || payload.checkOutTime,
+      googleMapsUrl: lodge?.googleMapsUrl || payload.googleMapsUrl || "",
+      cancellationPolicy: payload.cancellationPolicy || describePolicy(booking.cancellationPolicySnapshot),
+      cancellationReason: payload.cancellationReason || booking.cancellationReason || undefined,
+      bookingDetailsUrl: payload.bookingDetailsUrl || `${config.frontendUrl}/my-bookings/${booking.id}`,
+    };
+  } catch (err) {
+    logger.warn(
+      { event: "notification.payload_enrichment_failed", notificationId: record.id, error: err.message },
+      "Could not load booking details for the e-mail; sending with the stored payload"
+    );
+    return payload;
+  }
+}
+
 function getBackoffDelayMs(attemptNumber) {
   const index = Math.min(Math.max(0, attemptNumber - 1), BACKOFF_DELAYS_MS.length - 1);
   return BACKOFF_DELAYS_MS[index];
@@ -115,6 +208,9 @@ export class NotificationWorker {
               { lockedUntil: null },
               { lockedUntil: { lt: now } }, // Recover stale leases from crashed workers
             ],
+            // A skipped (ineligible) notification is final. Rows skipped by older builds kept attemptCount 0 and
+            // an old nextAttemptAt, so they were re-claimed on every tick and starved the queue.
+            NOT: { status: "FAILED", lastError: { startsWith: "Skipped:" } },
           },
           take: batchSize,
           orderBy: { nextAttemptAt: "asc" },
@@ -174,20 +270,20 @@ export class NotificationWorker {
   /**
    * Processes an individual outbox record.
    */
-  async processSingleRecord(record, maxAttempts) {
+  async processSingleRecord(record, maxAttempts = config.notification?.maxAttempts || 5) {
     const now = new Date();
 
-    // Never send the same notification twice: the caller's copy may be stale (e.g. a duplicate enqueue), so re-read it
-    const current = await prisma.notificationOutbox.findUnique({ where: { id: record.id }, select: { status: true } });
-    if (!current || current.status === "SENT") {
-      logger.info(
-        { event: "notification_worker.already_sent", notificationId: record.id, eventType: record.eventType },
-        `Skipped notification ${record.id}: already sent`
-      );
-      return;
-    }
-
     try {
+      // Never send the same notification twice: the caller's copy may be stale (e.g. a duplicate enqueue), so re-read it
+      const current = await prisma.notificationOutbox.findUnique({ where: { id: record.id }, select: { status: true } });
+      if (!current || current.status === "SENT") {
+        logger.info(
+          { event: "notification_worker.already_sent", notificationId: record.id, eventType: record.eventType },
+          `Skipped notification ${record.id}: already sent`
+        );
+        return;
+      }
+
       // Re-validate eligibility before sending email
       const isEligible = await this.validateEligibility(record);
 
@@ -202,12 +298,14 @@ export class NotificationWorker {
           `Skipped notification ${record.id}: ${isEligible.reason}`
         );
 
+        // Final: attempts are exhausted so the record is never claimed again (it used to be re-claimed forever)
         await prisma.notificationOutbox.update({
           where: { id: record.id },
           data: {
             status: "FAILED",
             sentAt: null,
             lockedUntil: null,
+            attemptCount: Math.max(record.attemptCount || 0, maxAttempts, record.maxAttempts || 0),
             lastError: `Skipped: ${isEligible.reason}`,
           },
         });
@@ -221,7 +319,7 @@ export class NotificationWorker {
         throw new Error(`Unsupported event type template: ${record.eventType}`);
       }
 
-      const rendered = templateGenerator(record.payload);
+      const rendered = templateGenerator(await buildTemplatePayload(record));
 
       // Generate confirmation PDF attachment for confirmed booking notifications
       const attachments = [];
@@ -343,7 +441,8 @@ export class NotificationWorker {
         where: { id: record.id },
         data: {
           status: "FAILED",
-          attemptCount: nextAttemptCount,
+          // A permanent failure (e.g. invalid recipient) exhausts the attempts so it is not retried on the next tick
+          attemptCount: isPermanentFailure ? Math.max(nextAttemptCount, maxAttempts) : nextAttemptCount,
           nextAttemptAt: isPermanentFailure ? now : nextAttemptAt,
           lockedUntil: null,
           lastError: error.message || "Email send failure",

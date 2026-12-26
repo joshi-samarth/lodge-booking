@@ -26,24 +26,35 @@ export class AuthService {
       where: { email: normalizedEmail },
     });
 
-    if (existingUser) {
+    // A guest account the front desk created for a walk-in booking (no password, no Google link, never verified)
+    // can be claimed by registering with the same email. Ownership is still proven by the email OTP below, and
+    // the account cannot log in until it is verified.
+    const isClaimableGuestAccount =
+      existingUser &&
+      existingUser.role === "CUSTOMER" &&
+      existingUser.isActive &&
+      !existingUser.passwordHash &&
+      !existingUser.googleId &&
+      !existingUser.emailVerified;
+
+    if (existingUser && !isClaimableGuestAccount) {
       throw new AppError("User with this email already exists", 400);
     }
 
     // 2. Securely hash password
     const passwordHash = await hashPassword(input.password);
 
-    // 3. Create User in database
-    const user = await prisma.user.create({
-      data: {
-        name: input.name.trim(),
-        email: normalizedEmail,
-        passwordHash,
-        phone: input.phone ? input.phone.trim() : null,
-        emailVerified: false,
-        authProvider: "LOCAL",
-      },
-    });
+    // 3. Create User in database (or claim the front-desk guest account)
+    const userData = {
+      name: input.name.trim(),
+      passwordHash,
+      phone: input.phone ? input.phone.trim() : existingUser?.phone || null,
+      emailVerified: false,
+      authProvider: "LOCAL",
+    };
+    const user = isClaimableGuestAccount
+      ? await prisma.user.update({ where: { id: existingUser.id }, data: userData })
+      : await prisma.user.create({ data: { ...userData, email: normalizedEmail } });
 
     // 4. Generate cryptographically secure OTP
     const rawOtp = generateOtp();
@@ -323,6 +334,11 @@ export class AuthService {
       throw new AppError("Invalid email or password", 401);
     }
 
+    // Deactivated (e.g. former staff) accounts cannot sign in. Checked after the password so it reveals nothing.
+    if (!user.isActive) {
+      throw new AppError("This account has been deactivated. Please contact the administrator.", 403);
+    }
+
     // 3. Require email verification before allowing login
     if (!user.emailVerified) {
       throw new AppError(
@@ -413,15 +429,39 @@ export class AuthService {
           throw new AppError("Account is already linked to a different Google account", 400);
         }
 
-        // Safe Account Linking: Link googleId to existing user (preserving password, role, etc.)
-        user = await prisma.user.update({
-          where: { id: existingEmailUser.id },
-          data: {
-            googleId: googleSub,
-            emailVerified: true,
-            profileImage: existingEmailUser.profileImage || payload.picture || null,
-          },
+        // Safe Account Linking: link googleId to the existing user (role, bookings, etc. are kept).
+        // The password is kept only if the owner had already proven the address. An UNVERIFIED account may
+        // have been pre-registered by someone else with the victim's email ("pre-account hijacking"): Google
+        // now proves who owns the inbox, so that unproven password and any sessions are discarded.
+        const wasUnverified = !existingEmailUser.emailVerified;
+        user = await prisma.$transaction(async (tx) => {
+          if (wasUnverified) {
+            await tx.session.updateMany({
+              where: { userId: existingEmailUser.id, revokedAt: null },
+              data: { revokedAt: new Date() },
+            });
+            await tx.otpVerification.updateMany({
+              where: { userId: existingEmailUser.id, usedAt: null },
+              data: { expiresAt: new Date() },
+            });
+          }
+          return tx.user.update({
+            where: { id: existingEmailUser.id },
+            data: {
+              googleId: googleSub,
+              emailVerified: true,
+              profileImage: existingEmailUser.profileImage || payload.picture || null,
+              ...(wasUnverified ? { passwordHash: null, authProvider: "GOOGLE" } : {}),
+            },
+          });
         });
+
+        if (wasUnverified && existingEmailUser.passwordHash) {
+          logger.warn(
+            { event: "auth.google.unverified_password_discarded", userId: existingEmailUser.id, email: maskEmail(normalizedEmail) },
+            "Google sign-in linked to an unverified account; its unproven password was removed."
+          );
+        }
       } else {
         // Create new Google User
         user = await prisma.user.create({
@@ -437,6 +477,10 @@ export class AuthService {
           },
         });
       }
+    }
+
+    if (!user.isActive) {
+      throw new AppError("This account has been deactivated. Please contact the administrator.", 403);
     }
 
     // 3. Create Session & Tokens using exact same infrastructure as normal login
@@ -516,7 +560,7 @@ export class AuthService {
     }
 
     // 4. Check user validity
-    if (!session.user || !session.user.emailVerified) {
+    if (!session.user || !session.user.emailVerified || !session.user.isActive) {
       throw new AppError("User is not authorized", 401);
     }
 
@@ -569,6 +613,7 @@ export class AuthService {
       authProvider: user.authProvider,
       hasPassword: Boolean(user.passwordHash),
       emailVerified: user.emailVerified,
+      isActive: user.isActive,
       profileImage: user.profileImage,
       createdAt: user.createdAt,
     };
@@ -615,8 +660,8 @@ export class AuthService {
       where: { email: normalizedEmail },
     });
 
-    // 2. Prevent account enumeration
-    if (!user) {
+    // 2. Prevent account enumeration (a deactivated account gets the same generic answer and no code)
+    if (!user || !user.isActive) {
       logger.info(
         { event: "auth.forgot_password.nonexistent_email", email: maskEmail(normalizedEmail) },
         "Forgot password requested for non-existent email."
@@ -779,7 +824,8 @@ export class AuthService {
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
-        data: { passwordHash: newPasswordHash },
+        // The reset code was delivered to this inbox, so the address is proven
+        data: { passwordHash: newPasswordHash, emailVerified: true },
       }),
       prisma.otpVerification.update({
         where: { id: otpRecord.id },

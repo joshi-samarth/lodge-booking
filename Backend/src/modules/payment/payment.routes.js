@@ -22,6 +22,7 @@ const adminPaymentRouter = Router();
 paymentRouter.post(
   "/verify",
   authenticate,
+  authorizeRoles("CUSTOMER", "ADMIN"),
   paymentLimiter,
   validateRequest(verifyPaymentSchema),
   paymentController.verifyPayment
@@ -35,6 +36,7 @@ paymentRouter.post(
 paymentRouter.post(
   "/failure",
   authenticate,
+  authorizeRoles("CUSTOMER", "ADMIN"),
   paymentController.recordPaymentFailure
 );
 
@@ -51,8 +53,8 @@ webhookRouter.post(
 
 /**
  * @route POST /admin/bookings/:bookingId/refund
- * @desc Process admin refund via Razorpay & update ledger
- * @access Private (ADMIN only)
+ * @desc Process admin refund via Razorpay (online payments) or settle an offline refund by hand (cash/UPI/card/bank)
+ * @access Private (ADMIN only). Receptionists can never move money out.
  */
 adminPaymentRouter.post(
   "/bookings/:bookingId/refund",
